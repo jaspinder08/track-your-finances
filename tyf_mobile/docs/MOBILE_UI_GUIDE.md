@@ -1,0 +1,26 @@
+# Mobile UI & Design System Guide (`MOBILE_UI_GUIDE.md`)
+
+Single Source of Truth for UI components, tokens, and theming in `tyf_mobile/`.
+
+## 1. Always Import the Design Barrel
+```dart
+import 'package:tyf_mobile/core/design/design.dart';
+```
+*(Or relative `core/design/design.dart`.)*
+
+## 2. Reusable Components (Use Before Creating New Ones)
+| Component | File | Usage |
+| :--- | :--- | :--- |
+| **Background** | `app_background.dart` | `AppBackground` (neutral `#F5F6FA` light / `#0D0F14` dark canvas). |
+| **Buttons** | `app_button.dart` | `AppButton` (`primary`, `tonal`, `outlined`, `text`, `loading`, `icon`). |
+| **Cards** | `app_card.dart`, `hero_card.dart`, `option_row.dart` | `AppCard`, `HeroCard`, `OptionPanel`, `OptionRow`, `OptionSection`. |
+| **Text Fields** | `app_text_field.dart` | `AppTextField` (`0.75px` border, `1.2px` focused, `cardFill()`). |
+| **Dropdowns** | `app_dropdown.dart` | `AppDropdown<T>` (matches `AppTextField` hairline borders). |
+| **Icons & Badges** | `app_icons.dart`, `category_icons.dart`, `icon_badge.dart` | `AppIcons` (Phosphor), `CategoryIcons`, `CategoryTile`, `IconBadge`. |
+| **Layout & Motion** | `tokens.dart`, `surface.dart`, `motion.dart`, `section_header.dart` | `AppSpace`, `AppRadius`, `CardSurface`, `FadeSlideIn`, `AnimatedMoney`, `SectionHeader`. |
+| **Sheets & States** | `empty_state.dart`, `date_sheet.dart` | `EmptyState`, `showDateSheet`. |
+
+## 3. Theme Rules
+- Default accent: `AccentColor.blue` (`#2E6BE6`).
+- **Dark mode surfaces must stay neutral charcoal** (`#0D0F14` canvas, `#13161E`–`#282E3D` surfaces) with **no accent wash**.
+- Semantic money colours: `FinanceColors.incomeOf(context)` and `FinanceColors.expenseOf(context)` for readable contrast in both light and dark modes.
