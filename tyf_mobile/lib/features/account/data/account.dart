@@ -94,23 +94,27 @@ class AccountNotifier extends Notifier<AccountState> {
       );
     }
     final trial = p.getString(_kTrial);
+    final rawName = p.getString(_kName);
     return AccountState(
       onboarded: p.getBool(_kOnboarded) ?? false,
-      name: p.getString(_kName),
+      name: (rawName == null || rawName.trim().isEmpty) ? null : rawName,
       trialStartedAt: trial == null ? null : DateTime.tryParse(trial),
       lastPromptDate: p.getString(_kPrompt),
       email: p.getString(_kEmail),
     );
   }
 
-  /// Finishes onboarding: saves the name and starts the trial today.
-  /// The sign-in screen follows straight away (first-run wording), where
-  /// the user picks an account or "Continue as guest".
+  /// Finishes onboarding: saves the name (if provided) and starts the trial
+  /// today. The sign-in screen follows straight away (first-run wording),
+  /// where the user picks an account or "Continue as guest".
   Future<void> completeOnboarding(String name, {DateTime? now}) async {
     final t = now ?? DateTime.now();
     final p = _prefs;
     await p?.setBool(_kOnboarded, true);
-    await p?.setString(_kName, name.trim());
+    final trimmed = name.trim();
+    if (trimmed.isNotEmpty) {
+      await p?.setString(_kName, trimmed);
+    }
     if (p?.getString(_kTrial) == null) {
       await p?.setString(_kTrial, t.toIso8601String());
     }

@@ -70,6 +70,8 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _amountKey = GlobalKey<FormFieldState<String>>();
+  final _categoryKey = GlobalKey<FormFieldState<CategoryOption>>();
   final _amount = TextEditingController();
   final _amountFocus = FocusNode();
   final _name = TextEditingController();
@@ -184,6 +186,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   void _changeType(EntryType type) {
     if (type == _type) return;
+    _categoryKey.currentState?.reset();
     setState(() {
       // Categories differ between income and expense, so clear them.
       _type = type;
@@ -219,8 +222,26 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   bool _done = false;
 
   Future<void> _save({bool another = false}) async {
-    if (_saving || !_formKey.currentState!.validate()) {
-      HapticFeedback.heavyImpact(); // something's missing
+    if (_saving) return;
+
+    // 1. Check amount first — don't show other errors if amount is missing.
+    if (!(_amountKey.currentState?.validate() ?? true)) {
+      _categoryKey.currentState?.reset();
+      _amountFocus.requestFocus();
+      HapticFeedback.heavyImpact();
+      return;
+    }
+
+    // 2. Check category next (for Expense / Income). Paid to / Received from
+    //    is optional and never blocks saving.
+    if (_isMoneyFlow && !(_categoryKey.currentState?.validate() ?? true)) {
+      HapticFeedback.heavyImpact();
+      return;
+    }
+
+    // 3. For Goal / Transfer, validate remaining form fields (e.g. goal name).
+    if (!_isMoneyFlow && !_formKey.currentState!.validate()) {
+      HapticFeedback.heavyImpact();
       return;
     }
     HapticFeedback.mediumImpact();
@@ -451,12 +472,12 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       EntryType.goal => 'Goal name',
     };
     final nameHint = switch (_type) {
-      EntryType.expense => 'Name or place',
-      EntryType.income => 'e.g. November salary',
+      EntryType.expense => 'Optional (e.g. Swiggy)',
+      EntryType.income => 'Optional (e.g. Salary)',
       EntryType.transfer => 'Optional',
       EntryType.goal => 'e.g. New laptop',
     };
-    final needsName = _type != EntryType.transfer;
+    final needsName = _type == EntryType.goal;
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
@@ -470,6 +491,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           ),
           const SizedBox(height: 4),
           _AmountInput(
+            fieldKey: _amountKey,
             controller: _amount,
             focusNode: _amountFocus,
             style: big,
@@ -510,34 +532,62 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   endIndent: 16,
                   color: scheme.outlineVariant.withValues(alpha: 0.4),
                 ),
-                _Row(
-                  label: nameLabel,
-                  trailing: Expanded(
-                    child: TextFormField(
-                      controller: _name,
-                      textAlign: TextAlign.right,
-                      textCapitalization: TextCapitalization.sentences,
-                      maxLength: 60,
-                      style: theme.textTheme.bodyLarge,
-                      decoration: InputDecoration(
-                        filled: false,
-                        isDense: true,
-                        counterText: '',
-                        hintText: nameHint,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                        errorStyle: const TextStyle(height: 0.8),
+                FormField<String>(
+                  initialValue: _name.text,
+                  validator: (_) =>
+                      needsName && _name.text.trim().isEmpty
+                      ? (_type == EntryType.goal
+                            ? 'Name your goal'
+                            : 'Give it a name')
+                      : null,
+                  builder: (field) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Row(
+                        label: nameLabel,
+                        trailing: Expanded(
+                          child: TextField(
+                            controller: _name,
+                            textAlign: TextAlign.right,
+                            textCapitalization: TextCapitalization.sentences,
+                            maxLength: 60,
+                            onChanged: field.didChange,
+                            style: theme.textTheme.bodyLarge,
+                            decoration: InputDecoration(
+                              filled: false,
+                              isDense: true,
+                              isCollapsed: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                vertical: 8,
+                              ),
+                              counterText: '',
+                              hintText: nameHint,
+                              hintStyle: field.hasError
+                                  ? TextStyle(
+                                      color: scheme.error.withValues(
+                                        alpha: 0.7,
+                                      ),
+                                    )
+                                  : null,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                            ),
+                          ),
+                        ),
                       ),
-                      validator: (v) =>
-                          needsName && (v == null || v.trim().isEmpty)
-                          ? (_type == EntryType.goal
-                                ? 'Name your goal'
-                                : 'Give it a name')
-                          : null,
-                    ),
+                      if (field.hasError)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                          child: Text(
+                            field.errorText!,
+                            textAlign: TextAlign.right,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -678,7 +728,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       const SizedBox(height: 12),
       // Category: a row with +, or the chosen one; grid opens in a sheet.
       _CategoryField(
-        key: ValueKey(_type),
+        key: _categoryKey,
         selected: _category,
         onTap: () async {
           FocusScope.of(context).unfocus();
@@ -710,6 +760,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             ),
           );
           if (c != null && c != _category) {
+            _categoryKey.currentState?.didChange(c);
             setState(() {
               _category = c;
               _subcategory = null;
@@ -955,11 +1006,13 @@ class _TypeChips extends StatelessWidget {
 /// "₹ 1,250" centred as one unit, with an underline that grows with it.
 class _AmountInput extends StatelessWidget {
   const _AmountInput({
+    required this.fieldKey,
     required this.controller,
     required this.focusNode,
     required this.style,
     required this.onChanged,
   });
+  final GlobalKey<FormFieldState<String>> fieldKey;
   final TextEditingController controller;
   final FocusNode focusNode;
   final TextStyle? style;
@@ -969,6 +1022,7 @@ class _AmountInput extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return FormField<String>(
+      key: fieldKey,
       validator: (_) => parsePaise(controller.text) == null
           ? 'Enter an amount, e.g. 250 or 99.50'
           : null,
