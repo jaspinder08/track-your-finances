@@ -15,6 +15,9 @@ class AppCard extends StatelessWidget {
     this.tint,
     this.radius = AppRadius.card,
     this.border = true,
+    this.borderColor,
+    this.borderWidth = 1,
+    this.showShadow = true,
   });
 
   final Widget child;
@@ -23,6 +26,9 @@ class AppCard extends StatelessWidget {
   final Color? tint;
   final double radius;
   final bool border;
+  final Color? borderColor;
+  final double borderWidth;
+  final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +36,10 @@ class AppCard extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(radius),
       side: border && tint == null
-          ? BorderSide(color: scheme.cardBorder)
+          ? BorderSide(
+              color: borderColor ?? scheme.cardBorder,
+              width: borderWidth,
+            )
           : BorderSide.none,
     );
     final material = Material(
@@ -46,7 +55,7 @@ class AppCard extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       ),
     );
-    if (tint != null || !scheme.isLight) return material;
+    if (!showShadow || tint != null || !scheme.isLight) return material;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),

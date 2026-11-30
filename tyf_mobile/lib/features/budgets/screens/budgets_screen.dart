@@ -31,27 +31,21 @@ class BudgetsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(budgetProgressProvider);
-    final spend = ref.watch(monthSpendProvider);
-    final budgeted = {for (final p in progress) p.budget.category};
-    final unbudgeted =
-        spend.entries.where((e) => !budgeted.contains(e.key)).toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    final overview = ref.watch(budgetOverviewProvider);
+    final unbudgeted = ref.watch(unbudgetedSpendProvider);
 
     if (progress.isEmpty) {
       return _Empty(topSpend: unbudgeted.map((e) => e.key).take(3).toList());
     }
 
-    // Sort by % used descending so over-limit / warning categories appear first.
-    final sorted = [...progress]..sort((a, b) => b.ratio.compareTo(a.ratio));
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
       children: [
-        FadeSlideIn(child: _Overview(progress: sorted)),
+        FadeSlideIn(child: _Overview(overview: overview)),
         const SizedBox(height: 22),
         const _SectionTitle(),
         const SizedBox(height: 10),
-        for (final (i, p) in sorted.indexed) ...[
+        for (final (i, p) in progress.indexed) ...[
           FadeSlideIn(
             index: i + 1,
             child: _BudgetCard(p: p),
@@ -88,31 +82,29 @@ class BudgetsView extends ConsumerWidget {
 /// The month card: what's left to spend, pace pill, a "% used" ring, and a
 /// clean Budgeted · Spent · Per day band.
 class _Overview extends StatelessWidget {
-  const _Overview({required this.progress});
-  final List<BudgetProgress> progress;
+  const _Overview({required this.overview});
+  final BudgetOverview overview;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final limit = progress.fold(0, (s, p) => s + p.budget.limitPaise);
-    final spent = progress.fold(0, (s, p) => s + p.spentPaise);
-    final left = limit - spent;
-    final ratio = limit == 0 ? 0.0 : spent / limit;
-    final now = DateTime.now();
-    final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
-    final daysLeft = daysInMonth - now.day + 1;
-    final perDay = left > 0 ? left ~/ daysLeft : 0;
-    final monthElapsed = now.day / daysInMonth;
+    final limit = overview.limitPaise;
+    final spent = overview.spentPaise;
+    final left = overview.leftPaise;
+    final ratio = overview.ratio;
+    final now = overview.month;
+    final daysLeft = overview.daysLeft;
+    final perDay = overview.perDayPaise;
     final isDark = theme.brightness == Brightness.dark;
     final on = scheme.onSurface;
     final dim = scheme.onSurfaceVariant;
 
-    final (paceLabel, paceColor) = ratio > 1
-        ? ('Over budget', FinanceColors.expenseOf(context))
-        : ratio > monthElapsed + 0.08
-        ? ('Spending fast', budgetWarning)
-        : ('On track', FinanceColors.incomeOf(context));
+    final (paceLabel, paceColor) = switch (overview.pace) {
+      BudgetPace.overBudget => ('Over budget', FinanceColors.expenseOf(context)),
+      BudgetPace.spendingFast => ('Spending fast', budgetWarning),
+      BudgetPace.onTrack => ('On track', FinanceColors.incomeOf(context)),
+    };
 
     final ringColor = ratio > 1
         ? FinanceColors.expenseOf(context)

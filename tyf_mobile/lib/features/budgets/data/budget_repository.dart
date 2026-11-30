@@ -216,3 +216,68 @@ final budgetProgressProvider = Provider<List<BudgetProgress>>((ref) {
   ]..sort((a, b) => b.ratio.compareTo(a.ratio));
   return list;
 });
+
+enum BudgetPace { onTrack, spendingFast, overBudget }
+
+/// Precomputed monthly overview totals & pace for [BudgetsView].
+@immutable
+class BudgetOverview {
+  const BudgetOverview({
+    required this.month,
+    required this.limitPaise,
+    required this.spentPaise,
+    required this.leftPaise,
+    required this.ratio,
+    required this.daysLeft,
+    required this.perDayPaise,
+    required this.pace,
+  });
+
+  final DateTime month;
+  final int limitPaise;
+  final int spentPaise;
+  final int leftPaise;
+  final double ratio;
+  final int daysLeft;
+  final int perDayPaise;
+  final BudgetPace pace;
+}
+
+final budgetOverviewProvider = Provider<BudgetOverview>((ref) {
+  final progress = ref.watch(budgetProgressProvider);
+  final limit = progress.fold(0, (s, p) => s + p.budget.limitPaise);
+  final spent = progress.fold(0, (s, p) => s + p.spentPaise);
+  final left = limit - spent;
+  final ratio = limit == 0 ? 0.0 : spent / limit;
+  final now = DateTime.now();
+  final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
+  final daysLeft = daysInMonth - now.day + 1;
+  final perDay = left > 0 ? left ~/ daysLeft : 0;
+  final monthElapsed = now.day / daysInMonth;
+
+  final pace = ratio > 1
+      ? BudgetPace.overBudget
+      : ratio > monthElapsed + 0.08
+      ? BudgetPace.spendingFast
+      : BudgetPace.onTrack;
+
+  return BudgetOverview(
+    month: now,
+    limitPaise: limit,
+    spentPaise: spent,
+    leftPaise: left,
+    ratio: ratio,
+    daysLeft: daysLeft,
+    perDayPaise: perDay,
+    pace: pace,
+  );
+});
+
+/// Expense categories that have spending this month but no budget yet.
+final unbudgetedSpendProvider = Provider<List<MapEntry<String, int>>>((ref) {
+  final progress = ref.watch(budgetProgressProvider);
+  final spend = ref.watch(monthSpendProvider);
+  final budgeted = {for (final p in progress) p.budget.category};
+  return spend.entries.where((e) => !budgeted.contains(e.key)).toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+});

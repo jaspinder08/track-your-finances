@@ -10,9 +10,10 @@
 - [x] **Add Transaction Sequential Validation:** Validates Amount first, then Category (Expense/Income); `Paid to` / `Received from` is optional and never blocks saving.
 - [x] **Onboarding & Launcher Icons:** Unified 3-page `OnboardingScreen` with top segmented progress bar, icon-only Next button, direct route to `SignInScreen`, and generated Android/iOS launcher icons via `flutter_launcher_icons`.
 - [x] **Design System Library & Governance Docs:** Added `AppButton`, `AppTextField`, `AppDropdown`, `.agents/AGENTS.md`, and `docs/`.
+- [x] **Separation of Concerns & Initial Design Consolidation:** Extracted Calendar, Budget, and AddTransaction logic into Riverpod providers / `TransactionFormLogic`, adopted `AppDropdown`, `AppTextField`, and `AppCard` in key forms, and aligned `AppTheme.inputDecorationTheme` hairline borders.
 
 ## Active / Next Tasks
-- [ ] **Adopt New Design Components:** Refactor existing forms (`add_transaction_screen.dart`, `setup_flow.dart`, `sign_in_screen.dart`, `budget_sheet.dart`) to use `AppButton`, `AppTextField`, and `AppDropdown`.
+- [ ] **Complete Design System Adoption:** Migrate remaining raw `TextField` / `FilledButton.styleFrom` / `analytics_screen.dart` `_Panel` / `_OnbColors` in `onboarding_screen.dart` to shared design components and tokens.
 - [ ] **Sync & End-to-End Verification:** Verify multi-device Firestore sync and retry queue edge cases.
 - [ ] **Test Suite Execution:** Restore local Flutter SDK test runner artifacts (`flutter precache`) and run full `flutter test` + `flutter analyze`.
 

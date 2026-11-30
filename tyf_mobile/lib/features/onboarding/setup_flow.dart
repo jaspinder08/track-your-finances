@@ -617,7 +617,7 @@ class SetupButton extends StatelessWidget {
   }
 }
 
-/// A selectable panel: card fill, hairline border, 2px accent when on.
+/// A selectable panel backed by [AppCard]: hairline border, 1.5px accent when on.
 class _Panel extends StatelessWidget {
   const _Panel({required this.child, this.selected = false, this.onTap});
   final Widget child;
@@ -627,26 +627,15 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(14);
-    return Material(
-      color: scheme.cardFill(),
-      borderRadius: radius,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(
-              color: selected ? scheme.primary : scheme.cardBorder,
-              width: selected ? 1.5 : 0.75,
-            ),
-          ),
-          // Keeps content still when the border thickens.
-          padding: EdgeInsets.all(selected ? 15.25 : 16),
-          child: child,
-        ),
-      ),
+    return AppCard(
+      onTap: onTap,
+      radius: 14,
+      showShadow: false,
+      borderColor: selected ? scheme.primary : scheme.cardBorder,
+      borderWidth: selected ? 1.5 : 0.75,
+      // Keeps content still when the border thickens.
+      padding: EdgeInsets.all(selected ? 15.25 : 16),
+      child: child,
     );
   }
 }
@@ -702,29 +691,18 @@ class _NameStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _FieldLabel('Your first name'),
-        TextField(
+        AppTextField(
           controller: controller,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
           textInputAction: TextInputAction.done,
-          autofillHints: const [AutofillHints.givenName],
           maxLength: 30,
-          onSubmitted: (_) => onSubmit(),
-          style: theme.textTheme.titleMedium,
-          decoration: _fieldDecoration(context).copyWith(
-            counterText: '',
-            helperText: 'Shown on your home screen and in monthly reports.',
-            helperStyle: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-            semanticCounterText: '',
-          ),
+          onFieldSubmitted: (_) => onSubmit(),
+          helperText: 'Shown on your home screen and in monthly reports.',
         ),
       ],
     );

@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'surface.dart';
+import 'tokens.dart';
+
+/// Reusable text field with TYF's thin hairline borders and card-tinted fill.
+class AppTextField extends StatelessWidget {
+  const AppTextField({
+    super.key,
+    this.controller,
+    this.focusNode,
+    this.label,
+    this.hint,
+    this.helperText,
+    this.prefixIcon,
+    this.suffixIcon,
+    this.keyboardType,
+    this.textInputAction,
+    this.textCapitalization = TextCapitalization.none,
+    this.obscureText = false,
+    this.autofocus = false,
+    this.maxLength,
+    this.maxLines = 1,
+    this.inputFormatters,
+    this.validator,
+    this.onChanged,
+    this.onFieldSubmitted,
+  });
+
+  final TextEditingController? controller;
+  final FocusNode? focusNode;
+  final String? label;
+  final String? hint;
+  final String? helperText;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
+  final TextInputType? keyboardType;
+  final TextInputAction? textInputAction;
+  final TextCapitalization textCapitalization;
+  final bool obscureText;
+  final bool autofocus;
+  final int? maxLength;
+  final int? maxLines;
+  final List<TextInputFormatter>? inputFormatters;
+  final FormFieldValidator<String>? validator;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onFieldSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.hero),
+      borderSide: BorderSide(color: c, width: w),
+    );
+
+    return TextFormField(
+      controller: controller,
+      focusNode: focusNode,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      textCapitalization: textCapitalization,
+      obscureText: obscureText,
+      autofocus: autofocus,
+      maxLength: maxLength,
+      maxLines: maxLines,
+      inputFormatters: inputFormatters,
+      validator: validator,
+      onChanged: onChanged,
+      onFieldSubmitted: onFieldSubmitted,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        helperText: helperText,
+        counterText: '',
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+        filled: true,
+        fillColor: scheme.cardFill(),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.lg,
+        ),
+        border: border(scheme.cardBorder, 0.75),
+        enabledBorder: border(scheme.cardBorder, 0.75),
+        focusedBorder: border(scheme.primary, 1.2),
+        errorBorder: border(scheme.error, 0.75),
+        focusedErrorBorder: border(scheme.error, 1.2),
+      ),
+    );
+  }
+}

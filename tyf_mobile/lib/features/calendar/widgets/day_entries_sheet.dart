@@ -9,10 +9,10 @@ import '../../../core/design/surface.dart';
 import '../../../core/utils/money.dart';
 import '../../categories/data/category_repository.dart';
 import '../../transactions/data/entry.dart';
-import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../../transactions/screens/add_transaction_screen.dart';
 import '../../transactions/widgets/swipe_entry.dart';
+import '../calendar_month_provider.dart';
 
 /// Lists one day's entries. Tap to edit; swipe left to delete (with
 /// Undo), right to duplicate to today.
@@ -38,16 +38,13 @@ class DayEntriesSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
-    final entries = ref.watch(entriesByDayProvider)[day] ?? const <Entry>[];
-    final spent = entries
-        .where((e) => e.type == EntryType.expense)
-        .fold(0, (s, e) => s + e.amountPaise);
-    final income = entries
-        .where((e) => e.type == EntryType.income)
-        .fold(0, (s, e) => s + e.amountPaise);
-    final net = entries.fold(0, (s, e) => s + e.balanceEffect);
+    final summary = ref.watch(daySummaryProvider(day));
+    final entries = summary.entries;
+    final spent = summary.spent;
+    final income = summary.income;
+    final net = summary.net;
 
-    final headerAmount = spent > 0 ? spent : net.abs();
+    final headerAmount = summary.headerAmount;
     final txCountLabel =
         '${entries.length} ${entries.length == 1 ? 'transaction' : 'transactions'}';
 

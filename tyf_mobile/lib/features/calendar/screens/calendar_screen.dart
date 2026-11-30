@@ -8,7 +8,6 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../../core/utils/money.dart';
-import '../../accounts/account_balances.dart';
 import '../../accounts/accounts_screen.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
@@ -25,68 +24,24 @@ class CalendarScreen extends ConsumerWidget {
   void _open(BuildContext context, DateTime day) =>
       showDayEntriesSheet(context, day);
 
-  static int _computeStreak(Map<DateTime, List<Entry>> byDay, DateTime today) {
-    var cursor = byDay.containsKey(today)
-        ? today
-        : today.subtract(const Duration(days: 1));
-    var streak = 0;
-    while (byDay.containsKey(cursor) && byDay[cursor]!.isNotEmpty) {
-      streak++;
-      cursor = cursor.subtract(const Duration(days: 1));
-    }
-    return streak;
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final light = scheme.isLight;
-    final month = ref.watch(selectedMonthProvider);
-    final entries = ref.watch(entriesProvider).value ?? const <Entry>[];
+    final summary = ref.watch(calendarMonthSummaryProvider);
     final byDay = ref.watch(entriesByDayProvider);
-    final today = DateUtils.dateOnly(DateTime.now());
-    final isCurrentMonth =
-        month.year == today.year && month.month == today.month;
-    final asOf = isCurrentMonth
-        ? today
-        : DateTime(month.year, month.month + 1, 0);
-    final balancePaise = accountBalances(
-      entries,
-      asOf,
-    ).values.fold(0, (s, v) => s + v);
     final hidden = ref.watch(hideBalanceProvider);
 
-    // Grid: Monday on/before the 1st to Sunday on/after the last day.
-    final first = DateTime(month.year, month.month, 1);
-    final start = first.subtract(Duration(days: first.weekday - 1));
-    final last = DateTime(month.year, month.month + 1, 0);
-    final end = last.add(Duration(days: 7 - last.weekday));
-    final days = List.generate(
-      end.difference(start).inDays + 1,
-      (i) => DateTime(start.year, start.month, start.day + i),
-    );
-
-    var monthIncome = 0, monthExpense = 0, maxDayExpense = 0;
-    final categorySpend = <String, int>{};
-    for (final e in byDay.entries) {
-      if (e.key.year != month.year || e.key.month != month.month) continue;
-      var dayExpense = 0;
-      for (final x in e.value) {
-        if (x.type == EntryType.income) monthIncome += x.amountPaise;
-        if (x.type == EntryType.expense) {
-          dayExpense += x.amountPaise;
-          final cat = x.data.category ?? 'Other';
-          categorySpend[cat] = (categorySpend[cat] ?? 0) + x.amountPaise;
-        }
-      }
-      monthExpense += dayExpense;
-      if (dayExpense > maxDayExpense) maxDayExpense = dayExpense;
-    }
-
-    final streak = _computeStreak(byDay, today);
-    final sortedCategories = categorySpend.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final month = summary.month;
+    final today = summary.today;
+    final days = summary.days;
+    final balancePaise = summary.balancePaise;
+    final monthIncome = summary.monthIncome;
+    final monthExpense = summary.monthExpense;
+    final maxDayExpense = summary.maxDayExpense;
+    final streak = summary.streak;
+    final sortedCategories = summary.sortedCategories;
 
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(

@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+
+import 'tokens.dart';
+
+/// Visual variant of [AppButton].
+enum AppButtonVariant { primary, tonal, outlined, text }
+
+/// Reusable button following TYF's spacing, radius, and loading conventions.
+class AppButton extends StatelessWidget {
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.variant = AppButtonVariant.primary,
+    this.loading = false,
+    this.fullWidth = true,
+    this.height = 52,
+    this.radius = AppRadius.hero,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final AppButtonVariant variant;
+  final bool loading;
+  final bool fullWidth;
+  final double height;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final effectiveOnPressed = loading ? null : onPressed;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+    );
+    final minSize = Size(fullWidth ? double.infinity : 0, height);
+
+    final Widget child = loading
+        ? SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.2,
+              color: variant == AppButtonVariant.primary
+                  ? scheme.onPrimary
+                  : scheme.primary,
+            ),
+          )
+        : icon == null
+        ? Text(label)
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18),
+              const SizedBox(width: AppSpace.sm),
+              Text(label),
+            ],
+          );
+
+    return switch (variant) {
+      AppButtonVariant.primary => FilledButton(
+        onPressed: effectiveOnPressed,
+        style: FilledButton.styleFrom(minimumSize: minSize, shape: shape),
+        child: child,
+      ),
+      AppButtonVariant.tonal => FilledButton.tonal(
+        onPressed: effectiveOnPressed,
+        style: FilledButton.styleFrom(minimumSize: minSize, shape: shape),
+        child: child,
+      ),
+      AppButtonVariant.outlined => OutlinedButton(
+        onPressed: effectiveOnPressed,
+        style: OutlinedButton.styleFrom(
+          minimumSize: minSize,
+          shape: shape,
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        child: child,
+      ),
+      AppButtonVariant.text => TextButton(
+        onPressed: effectiveOnPressed,
+        style: TextButton.styleFrom(minimumSize: minSize, shape: shape),
+        child: child,
+      ),
+    };
+  }
+}

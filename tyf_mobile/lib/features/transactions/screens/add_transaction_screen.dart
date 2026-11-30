@@ -12,6 +12,7 @@ import '../../../core/widgets/date_sheet.dart';
 import '../../categories/data/category_repository.dart';
 import '../data/entry.dart';
 import '../data/entry_repository.dart';
+import '../data/transaction_form_logic.dart';
 import '../data/transaction_options.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/widgets/inner_app_bar.dart';
@@ -195,28 +196,22 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     });
   }
 
-  EntryDraft _draft() {
-    String? text(TextEditingController c) =>
-        c.text.trim().isEmpty ? null : c.text.trim();
-    return EntryDraft(
-      type: _type,
-      amountPaise: parsePaise(_amount.text)!,
-      date: _date,
-      name: text(_name),
-      description: text(_description),
-      category: _isMoneyFlow ? _category?.name : null,
-      subcategory: _isMoneyFlow ? _subcategory : null,
-      paymentMethod: _isMoneyFlow ? _paymentMethod : null,
-      fromAccount: _type == EntryType.transfer ? _fromAccount : null,
-      toAccount: _type == EntryType.transfer ? _toAccount : null,
-      repeat: _isMoneyFlow && _recurring
-          ? Repeat(every: _repeatEvery, unit: _repeatUnit)
-          : null,
-      savedSoFarPaise: _type == EntryType.goal
-          ? parsePaise(_savedSoFar.text)
-          : null,
-    );
-  }
+  EntryDraft _draft() => TransactionFormLogic.buildDraft(
+    type: _type,
+    amountText: _amount.text,
+    date: _date,
+    nameText: _name.text,
+    descriptionText: _description.text,
+    savedSoFarText: _savedSoFar.text,
+    category: _category,
+    subcategory: _subcategory,
+    paymentMethod: _paymentMethod,
+    fromAccount: _fromAccount,
+    toAccount: _toAccount,
+    recurring: _recurring,
+    repeatEvery: _repeatEvery,
+    repeatUnit: _repeatUnit,
+  );
 
   /// Validates and saves. With [another], clears the form and stays open.
   bool _done = false;
@@ -534,12 +529,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 ),
                 FormField<String>(
                   initialValue: _name.text,
-                  validator: (_) =>
-                      needsName && _name.text.trim().isEmpty
-                      ? (_type == EntryType.goal
-                            ? 'Name your goal'
-                            : 'Give it a name')
-                      : null,
+                  validator: (_) => TransactionFormLogic.validateName(
+                    type: _type,
+                    rawName: _name.text,
+                  ),
                   builder: (field) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -769,16 +762,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         },
         subcategory: subs.isEmpty
             ? null
-            : DropdownButtonFormField<String?>(
+            : AppDropdown<String?>(
                 // New key per category => the dropdown rebuilds empty
                 // with that category's subcategories.
                 key: ValueKey(_category!.name),
                 value: _subcategory,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Subcategory (optional)',
-                  prefixIcon: Icon(AppIcons.subdirectoryArrowRightRounded),
-                ),
+                label: 'Subcategory (optional)',
+                prefixIcon: const Icon(AppIcons.subdirectoryArrowRightRounded),
                 items: [
                   const DropdownMenuItem<String?>(
                     value: null,
@@ -1023,9 +1013,7 @@ class _AmountInput extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return FormField<String>(
       key: fieldKey,
-      validator: (_) => parsePaise(controller.text) == null
-          ? 'Enter an amount, e.g. 250 or 99.50'
-          : null,
+      validator: (_) => TransactionFormLogic.validateAmount(controller.text),
       builder: (field) => Column(
         children: [
           ListenableBuilder(
@@ -1115,7 +1103,7 @@ class _CategoryField extends FormField<CategoryOption> {
     required VoidCallback onTap,
     Widget? subcategory,
   }) : super(
-         validator: (_) => selected == null ? 'Pick a category' : null,
+         validator: (_) => TransactionFormLogic.validateCategory(selected),
          builder: (field) {
            final theme = Theme.of(field.context);
            final scheme = theme.colorScheme;
@@ -1283,15 +1271,8 @@ class _RepeatRow extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: DropdownButtonFormField<RepeatUnit>(
+                child: AppDropdown<RepeatUnit>(
                   value: unit,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                  ),
                   items: [
                     for (final u in RepeatUnit.values)
                       DropdownMenuItem(

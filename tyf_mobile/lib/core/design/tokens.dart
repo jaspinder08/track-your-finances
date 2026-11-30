@@ -26,4 +26,10 @@ abstract final class AppRadius {
 
   /// Hero cards and bottom sheets.
   static const double hero = 12;
+
+  /// Rounded containers / onboarding cards.
+  static const double cardLarge = 18;
+
+  /// Full pill / stadium corners.
+  static const double pill = 100;
 }
