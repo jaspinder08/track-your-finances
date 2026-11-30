@@ -12,7 +12,7 @@ import '../../transactions/data/entry.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../../transactions/screens/add_transaction_screen.dart';
 import '../../transactions/widgets/swipe_entry.dart';
-import '../calendar_month_provider.dart';
+import '../data/calendar_month_provider.dart';
 
 /// Lists one day's entries. Tap to edit; swipe left to delete (with
 /// Undo), right to duplicate to today.

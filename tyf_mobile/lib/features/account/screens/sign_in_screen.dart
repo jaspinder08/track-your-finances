@@ -232,27 +232,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             ],
           ),
           const SizedBox(height: AppSpace.lg),
-          TextFormField(
+          AppTextField(
             controller: _email,
             enabled: _step == _Step.email,
             keyboardType: TextInputType.emailAddress,
             autofillHints: const [AutofillHints.email],
             textInputAction: TextInputAction.next,
             onFieldSubmitted: (_) => _continue(),
-            decoration: InputDecoration(
-              labelText: 'Email',
-              prefixIcon: const Icon(AppIcons.mailOutlineRounded),
-              suffixIcon: _step == _Step.email
-                  ? null
-                  : TextButton(
-                      onPressed: () => setState(() {
-                        _step = _Step.email;
-                        _password.clear();
-                        _error = null;
-                      }),
-                      child: const Text('Change'),
-                    ),
-            ),
+            label: 'Email',
+            prefixIcon: const Icon(AppIcons.mailOutlineRounded),
+            suffixIcon: _step == _Step.email
+                ? null
+                : TextButton(
+                    onPressed: () => setState(() {
+                      _step = _Step.email;
+                      _password.clear();
+                      _error = null;
+                    }),
+                    child: const Text('Change'),
+                  ),
             validator: (v) => _emailRe.hasMatch(v?.trim() ?? '')
                 ? null
                 : 'Enter a valid email, e.g. name@gmail.com',
@@ -264,28 +262,24 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 ? const SizedBox(width: double.infinity)
                 : Padding(
                     padding: const EdgeInsets.only(top: AppSpace.md),
-                    child: TextFormField(
+                    child: AppTextField(
                       controller: _password,
                       autofocus: true,
                       obscureText: !_showPassword,
-                      autofillHints: [AutofillHints.password],
+                      autofillHints: const [AutofillHints.password],
                       onFieldSubmitted: (_) => _continue(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        helperText:
-                            'New here? Choose one, at least 8 characters',
-                        prefixIcon: const Icon(AppIcons.lockOutlineRounded),
-                        suffixIcon: IconButton(
-                          tooltip: _showPassword
-                              ? 'Hide password'
-                              : 'Show password',
-                          onPressed: () =>
-                              setState(() => _showPassword = !_showPassword),
-                          icon: Icon(
-                            _showPassword
-                                ? AppIcons.visibilityOffOutlined
-                                : AppIcons.visibilityOutlined,
-                          ),
+                      label: 'Password',
+                      helperText: 'New here? Choose one, at least 8 characters',
+                      prefixIcon: const Icon(AppIcons.lockOutlineRounded),
+                      suffixIcon: IconButton(
+                        tooltip:
+                            _showPassword ? 'Hide password' : 'Show password',
+                        onPressed: () =>
+                            setState(() => _showPassword = !_showPassword),
+                        icon: Icon(
+                          _showPassword
+                              ? AppIcons.visibilityOffOutlined
+                              : AppIcons.visibilityOutlined,
                         ),
                       ),
                       validator: (v) => (v ?? '').length < 8
@@ -332,30 +326,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 ),
               ),
               const SizedBox(height: AppSpace.xs),
-              FilledButton.tonal(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
+              AppButton(
+                label: 'Create account with ${_email.text.trim()}',
+                variant: AppButtonVariant.tonal,
+                height: 48,
                 onPressed: _busy ? null : _create,
-                child: Text('Create account with ${_email.text.trim()}'),
               ),
             ],
           ],
           const SizedBox(height: AppSpace.xl),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-            ),
-            onPressed: _busy ? null : _continue,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : const Text('Continue'),
+          AppButton(
+            label: 'Continue',
+            loading: _busy,
+            radius: AppRadius.md,
+            onPressed: _continue,
           ),
           if (widget.mode == SignInMode.daily) ...[
             const SizedBox(height: AppSpace.sm),

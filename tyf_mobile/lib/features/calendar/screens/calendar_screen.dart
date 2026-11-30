@@ -13,7 +13,7 @@ import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../../../core/design/surface.dart';
-import '../calendar_month_provider.dart';
+import '../data/calendar_month_provider.dart';
 import '../widgets/day_entries_sheet.dart';
 
 /// Home tab: month summary header, category spend bar, and month calendar.
@@ -50,138 +50,138 @@ class CalendarScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Summary header: Balance line, Spent in <Month>, big total, earned + streak
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => Navigator.of(
-                          context,
-                        ).push(appPageRoute<void>(const AccountsScreen())),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Balance',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              hidden
-                                  ? '₹ • • • • •'
-                                  : '${balancePaise < 0 ? '−' : ''}${Money.format(balancePaise.abs())}',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: balancePaise < 0
-                                    ? FinanceColors.expenseOf(context)
-                                    : scheme.onSurface,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      InkResponse(
-                        radius: 16,
-                        onTap: () =>
-                            ref.read(hideBalanceProvider.notifier).toggle(),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            hidden
-                                ? AppIcons.visibilityOffOutlined
-                                : AppIcons.visibilityOutlined,
-                            size: 15,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Spent in ${DateFormat('MMMM').format(month)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    Money.format(monthExpense),
-                    style: theme.textTheme.displaySmall?.copyWith(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.8,
-                      height: 1.15,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Text(
-                        '+${Money.format(monthIncome)} earned',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: FinanceColors.incomeOf(context),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Spacer(),
-                      if (streak > 0)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: scheme.primary.withValues(
-                              alpha: light ? 0.10 : 0.22,
-                            ),
-                            borderRadius: BorderRadius.circular(100),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                AppIcons.trackChangesRounded,
-                                size: 13,
-                                color: scheme.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '$streak-day streak',
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                  color: scheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _CategorySpendBar(
-                    categories: sortedCategories,
-                    totalExpense: monthExpense,
-                  ),
-                ],
-              ),
-            ),
-            if (byDay.isEmpty) ...[
-              const SizedBox(height: 14),
-              const _FirstRunHint(),
-            ],
-            const SizedBox(height: 14),
+            // Padding(
+            //   padding: const EdgeInsets.symmetric(horizontal: 4),
+            //   child: Column(
+            //     crossAxisAlignment: CrossAxisAlignment.start,
+            //     children: [
+            //       Row(
+            //         mainAxisSize: MainAxisSize.min,
+            //         children: [
+            //           GestureDetector(
+            //             behavior: HitTestBehavior.opaque,
+            //             onTap: () => Navigator.of(
+            //               context,
+            //             ).push(appPageRoute<void>(const AccountsScreen())),
+            //             child: Row(
+            //               mainAxisSize: MainAxisSize.min,
+            //               children: [
+            //                 Text(
+            //                   'Balance',
+            //                   style: theme.textTheme.bodySmall?.copyWith(
+            //                     color: scheme.onSurfaceVariant,
+            //                     fontWeight: FontWeight.w500,
+            //                   ),
+            //                 ),
+            //                 const SizedBox(width: 6),
+            //                 Text(
+            //                   hidden
+            //                       ? '₹ • • • • •'
+            //                       : '${balancePaise < 0 ? '−' : ''}${Money.format(balancePaise.abs())}',
+            //                   style: theme.textTheme.titleSmall?.copyWith(
+            //                     fontWeight: FontWeight.w700,
+            //                     color: balancePaise < 0
+            //                         ? FinanceColors.expenseOf(context)
+            //                         : scheme.onSurface,
+            //                   ),
+            //                 ),
+            //               ],
+            //             ),
+            //           ),
+            //           const SizedBox(width: 4),
+            //           InkResponse(
+            //             radius: 16,
+            //             onTap: () =>
+            //                 ref.read(hideBalanceProvider.notifier).toggle(),
+            //             child: Padding(
+            //               padding: const EdgeInsets.all(4),
+            //               child: Icon(
+            //                 hidden
+            //                     ? AppIcons.visibilityOffOutlined
+            //                     : AppIcons.visibilityOutlined,
+            //                 size: 15,
+            //                 color: scheme.onSurfaceVariant,
+            //               ),
+            //             ),
+            //           ),
+            //         ],
+            //       ),
+            //       const SizedBox(height: 10),
+            //       Text(
+            //         'Spent in ${DateFormat('MMMM').format(month)}',
+            //         style: theme.textTheme.bodySmall?.copyWith(
+            //           color: scheme.onSurfaceVariant,
+            //           fontWeight: FontWeight.w500,
+            //         ),
+            //       ),
+            //       const SizedBox(height: 2),
+            //       Text(
+            //         Money.format(monthExpense),
+            //         style: theme.textTheme.displaySmall?.copyWith(
+            //           fontSize: 32,
+            //           fontWeight: FontWeight.w800,
+            //           letterSpacing: -0.8,
+            //           height: 1.15,
+            //           color: scheme.onSurface,
+            //         ),
+            //       ),
+            //       const SizedBox(height: 6),
+            //       Row(
+            //         children: [
+            //           Text(
+            //             '+${Money.format(monthIncome)} earned',
+            //             style: theme.textTheme.bodyMedium?.copyWith(
+            //               color: FinanceColors.incomeOf(context),
+            //               fontWeight: FontWeight.w600,
+            //             ),
+            //           ),
+            //           const Spacer(),
+            //           if (streak > 0)
+            //             Container(
+            //               padding: const EdgeInsets.symmetric(
+            //                 horizontal: 10,
+            //                 vertical: 4,
+            //               ),
+            //               decoration: BoxDecoration(
+            //                 color: scheme.primary.withValues(
+            //                   alpha: light ? 0.10 : 0.22,
+            //                 ),
+            //                 borderRadius: BorderRadius.circular(100),
+            //               ),
+            //               child: Row(
+            //                 mainAxisSize: MainAxisSize.min,
+            //                 children: [
+            //                   Icon(
+            //                     AppIcons.trackChangesRounded,
+            //                     size: 13,
+            //                     color: scheme.primary,
+            //                   ),
+            //                   const SizedBox(width: 4),
+            //                   Text(
+            //                     '$streak-day streak',
+            //                     style: theme.textTheme.labelSmall?.copyWith(
+            //                       color: scheme.primary,
+            //                       fontWeight: FontWeight.w600,
+            //                     ),
+            //                   ),
+            //                 ],
+            //               ),
+            //             ),
+            //         ],
+            //       ),
+            //       const SizedBox(height: 12),
+            //       _CategorySpendBar(
+            //         categories: sortedCategories,
+            //         totalExpense: monthExpense,
+            //       ),
+            //     ],
+            //   ),
+            // ),
+            // if (byDay.isEmpty) ...[
+            //   const SizedBox(height: 14),
+            //   const _FirstRunHint(),
+            // ],
+            // const SizedBox(height: 14),
             // The month grid, on its own panel (unchanged).
             Container(
               padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),

@@ -18,7 +18,8 @@ import '../notifications/notifications.dart';
 import '../sms/sms_scan_screen.dart';
 import '../sms/sms_tracking.dart';
 import '../transactions/data/entry_repository.dart';
-import 'setup_prefs.dart';
+import 'data/setup_controller.dart';
+import 'data/setup_prefs.dart';
 
 /// First-run setup: name → accounts → budget → tracking → "All set".
 /// Each step saves as soon as it's continued (or skipped) and records
@@ -189,7 +190,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
   // ── Saving ────────────────────────────────────────────────────────
 
   Future<void> _saveName() =>
-      ref.read(accountProvider.notifier).rename(_name.text);
+      ref.read(setupControllerProvider.notifier).saveName(_name.text);
 
   /// Saves the picked accounts and makes each one's balance read its
   /// starting amount (through the app's balance-adjustment entries, so
@@ -203,60 +204,23 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
         c.clear();
       }
     }
-    await ref.read(sharedPreferencesProvider)?.setStringList(
-      SetupKeys.accounts,
-      [
+    await ref.read(setupControllerProvider.notifier).saveAccounts(
+      orderedAccounts: [for (final c in _accountChoices) c.account],
+      picked: _picked,
+      balancesRupees: {
         for (final c in _accountChoices)
-          if (_picked.contains(c.account)) c.account,
-      ],
+          c.account: _parseRupees(_balances[c.account]!.text),
+      },
     );
-    final now = DateTime.now();
-    final notifier = ref.read(entriesProvider.notifier);
-    final balances = accountBalances(
-      await ref.read(entriesProvider.future),
-      now,
-    );
-    for (final c in _accountChoices) {
-      final typed = _parseRupees(_balances[c.account]!.text) * 100;
-      var target = _picked.contains(c.account) ? typed : 0;
-      // A card balance is money owed.
-      if (c.account == 'Credit card') target = -target;
-      final draft = adjustmentFor(
-        c.account,
-        balances[c.account] ?? 0,
-        target,
-        now,
-      );
-      if (draft != null) await notifier.add(draft);
-    }
   }
 
   /// Saves one budget per category in the split (or clears them).
-  Future<void> _saveBudget({bool skip = false}) async {
-    await ref.read(categoriesProvider.future); // creates the defaults
-    final budgets = ref.read(budgetsProvider.notifier);
-    final existing = await ref.read(budgetsProvider.future);
-    final total = skip ? 0 : _totalRupees;
-    for (final name in _defaultSplit.keys) {
-      final share = _split[name];
-      if (total > 0 && share != null) {
-        await budgets.save(
-          CategoryBudget(
-            category: name,
-            limitPaise: (total * share).round() * 100,
-          ),
-        );
-      } else if (existing.any((b) => b.category == name)) {
-        await budgets.remove(name);
-      }
-    }
-    await ref
-        .read(sharedPreferencesProvider)
-        ?.setInt(
-          SetupKeys.budgetTotal,
-          total > 0 && _split.isNotEmpty ? total * 100 : 0,
-        );
-  }
+  Future<void> _saveBudget({bool skip = false}) =>
+      ref.read(setupControllerProvider.notifier).saveBudget(
+        totalRupees: skip ? 0 : _totalRupees,
+        split: _split,
+        allDefaultKeys: _defaultSplit.keys,
+      );
 
   /// Turns the reminder on if it's still switched on (this is when the
   /// notification permission is asked for).
@@ -726,22 +690,6 @@ class _FieldLabel extends StatelessWidget {
   );
 }
 
-InputDecoration _fieldDecoration(BuildContext context) {
-  final scheme = Theme.of(context).colorScheme;
-  OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(AppRadius.hero),
-    borderSide: BorderSide(color: c, width: w),
-  );
-  return InputDecoration(
-    filled: true,
-    fillColor: scheme.cardFill(),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    enabledBorder: border(scheme.cardBorder, 0.75),
-    border: border(scheme.cardBorder, 0.75),
-    focusedBorder: border(scheme.primary, 1.2),
-  );
-}
-
 // ═════════════════════════════════════════════════════════════════════
 // Step 2 · Accounts
 // ═════════════════════════════════════════════════════════════════════
@@ -872,17 +820,15 @@ class _AccountCard extends StatelessWidget {
                 ? const SizedBox(width: double.infinity)
                 : Padding(
                     padding: const EdgeInsets.only(top: 12),
-                    child: TextField(
+                    child: AppTextField(
                       controller: balance,
                       keyboardType: TextInputType.number,
                       inputFormatters: const [_IndianDigits()],
                       textInputAction: TextInputAction.done,
                       onChanged: (_) => onBalanceChanged(),
-                      decoration: _fieldDecoration(context).copyWith(
-                        labelText: '$what (optional)',
-                        prefixText: '₹ ',
-                        isDense: true,
-                      ),
+                      label: '$what (optional)',
+                      prefixText: '₹ ',
+                      isDense: true,
                     ),
                   ),
           ),
@@ -1235,15 +1181,14 @@ class _SplitEditorState extends State<_SplitEditor> {
             ),
           ),
           const SizedBox(height: 16),
-          TextField(
+          AppTextField(
             controller: _c,
             autofocus: true,
             keyboardType: TextInputType.number,
             inputFormatters: const [_IndianDigits(max: 9999999)],
-            decoration: _fieldDecoration(
-              context,
-            ).copyWith(labelText: 'Amount per month', prefixText: '₹ '),
-            onSubmitted: (s) => Navigator.pop(context, _parseRupees(s)),
+            label: 'Amount per month',
+            prefixText: '₹ ',
+            onFieldSubmitted: (s) => Navigator.pop(context, _parseRupees(s)),
           ),
           const SizedBox(height: 16),
           Row(

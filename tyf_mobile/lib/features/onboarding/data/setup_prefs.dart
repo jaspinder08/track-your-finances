@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/theme/theme_controller.dart';
+import '../../../app/theme/theme_controller.dart';
 
 /// shared_preferences keys for the first-run setup and the Home hints.
 abstract final class SetupKeys {

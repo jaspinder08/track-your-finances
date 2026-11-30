@@ -6,7 +6,7 @@ import '../../core/design/motion.dart';
 
 import '../../features/budgets/screens/budgets_screen.dart';
 import '../../features/budgets/widgets/budget_sheet.dart';
-import '../../features/calendar/calendar_month_provider.dart';
+import '../../features/calendar/data/calendar_month_provider.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../features/budgets/data/budget_repository.dart';
 import '../../core/navigation/page_route.dart';

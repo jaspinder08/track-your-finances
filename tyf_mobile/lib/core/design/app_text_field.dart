@@ -13,12 +13,16 @@ class AppTextField extends StatelessWidget {
     this.label,
     this.hint,
     this.helperText,
+    this.prefixText,
     this.prefixIcon,
     this.suffixIcon,
+    this.isDense = false,
+    this.autofillHints,
     this.keyboardType,
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.obscureText = false,
+    this.enabled = true,
     this.autofocus = false,
     this.maxLength,
     this.maxLines = 1,
@@ -33,12 +37,16 @@ class AppTextField extends StatelessWidget {
   final String? label;
   final String? hint;
   final String? helperText;
+  final String? prefixText;
   final Widget? prefixIcon;
   final Widget? suffixIcon;
+  final bool isDense;
+  final Iterable<String>? autofillHints;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final bool obscureText;
+  final bool enabled;
   final bool autofocus;
   final int? maxLength;
   final int? maxLines;
@@ -58,10 +66,12 @@ class AppTextField extends StatelessWidget {
     return TextFormField(
       controller: controller,
       focusNode: focusNode,
+      autofillHints: autofillHints,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       textCapitalization: textCapitalization,
       obscureText: obscureText,
+      enabled: enabled,
       autofocus: autofocus,
       maxLength: maxLength,
       maxLines: maxLines,
@@ -73,6 +83,8 @@ class AppTextField extends StatelessWidget {
         labelText: label,
         hintText: hint,
         helperText: helperText,
+        prefixText: prefixText,
+        isDense: isDense,
         counterText: '',
         prefixIcon: prefixIcon,
         suffixIcon: suffixIcon,

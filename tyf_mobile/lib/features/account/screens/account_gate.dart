@@ -6,7 +6,7 @@ import '../../../app/theme/theme_controller.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../onboarding/onboarding_screen.dart';
 import '../../onboarding/setup_flow.dart';
-import '../../onboarding/setup_prefs.dart';
+import '../../onboarding/data/setup_prefs.dart';
 import '../../onboarding/splash_screen.dart';
 import '../../sync/sync_controller.dart';
 import '../data/account.dart';

@@ -9,7 +9,7 @@ import '../account/data/account.dart';
 import '../account/screens/sign_in_screen.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
-import 'setup_prefs.dart';
+import 'data/setup_prefs.dart';
 
 // ── "Tap + to add your first expense" ──────────────────────────────────
 

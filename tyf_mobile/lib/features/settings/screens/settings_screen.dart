@@ -12,7 +12,7 @@ import '../../../core/widgets/option_row.dart';
 import '../../help/how_to_screen.dart';
 import '../../support/support.dart';
 import '../../notifications/notifications.dart';
-import '../../onboarding/setup_prefs.dart';
+import '../../onboarding/data/setup_prefs.dart';
 import '../../sms/sms_tracking.dart';
 import '../../../core/widgets/inner_app_bar.dart';
 

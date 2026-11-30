@@ -27,7 +27,7 @@
 
 7. **Strict Separation of UI, Business Logic & State Management**
    - UI screens and shared widgets handle **presentation only** (layout, styling, and displaying state).
-   - Keep calculations, business rules, validation logic, and DB/API calls inside Riverpod providers/notifiers, repositories, and domain helpers—never inside `build()` or shared design widgets.
+   - Keep calculations, business rules, validation logic, and DB/API calls inside `lib/features/<feature>/data/` (Riverpod providers/notifiers, repositories, and domain helpers, like `account/data/`)—never inside `build()` or shared design widgets.
    - Shared widgets in `core/design/` and `core/widgets/` must stay feature-agnostic and accept data/callbacks via parameters.
 
 8. **Post-Task Documentation**
