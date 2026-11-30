@@ -81,35 +81,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final scheme = theme.colorScheme;
     final c = _OnbColors.of(context);
 
+    final reduce = MediaQuery.of(context).disableAnimations;
+
     return Scaffold(
       backgroundColor: c.bg,
       body: SafeArea(
         child: Column(
           children: [
-            // Brand + Skip
+            // Fixed top bar: Brand + Skip
             SizedBox(
               height: 56,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.asset(
-                        'assets/icon/tyf-brand-192.png',
-                        width: 28,
-                        height: 28,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'TYF',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
-                    ),
+                    
                     const Spacer(),
                     if (!_isLast)
                       TextButton(
@@ -122,7 +108,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           'Skip',
                           style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -130,6 +116,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
             ),
+            // Swipeable illustrations in a fixed-layout frame
             Expanded(
               child: PageView.builder(
                 controller: _controller,
@@ -144,74 +131,97 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     1 => _SmsArt(active: _page == 1),
                     _ => _BudgetArt(active: _page == 2),
                   };
-                  return _OnbPage(data: _pages[i], art: art);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Center(child: art),
+                  );
                 },
               ),
             ),
+            // Fixed-position heading & description (only text changes per page)
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-              child: _isLast
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _Dots(count: _pages.length, index: _page),
-                        const SizedBox(height: 18),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton(
-                            onPressed: widget.onGetStarted,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(54),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: SizedBox(
+                height: 156,
+                width: double.infinity,
+                child: AnimatedSwitcher(
+                  duration: reduce
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (currentChild, previousChildren) => Stack(
+                    alignment: Alignment.topLeft,
+                    children: [
+                      ...previousChildren,
+                      if (currentChild != null) currentChild,
+                    ],
+                  ),
+                  child: Column(
+                    key: ValueKey(_page),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          _pages[_page].title,
+                          style: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 30,
+                            height: 1.12,
+                            letterSpacing: -0.8,
+                            color: c.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        _pages[_page].body,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: c.sub,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Unified bottom bar across all 3 pages: Dots on left, action on right
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              child: Row(
+                children: [
+                  _Dots(count: _pages.length, index: _page),
+                  const Spacer(),
+
+                  Semantics(
+                          button: true,
+                          label: 'Next',
+                          child: Tooltip(
+                            message: 'Next',
+                            child: Material(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(100),
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(100),
+                                onTap:  _isLast?widget.onGetStarted: _next,
+                                child: SizedBox(
+                                  width: 54,
+                                  height: 54,
+                                  child: Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 26,
+                                    color: scheme.onPrimary,
+                                  ),
+                                ),
                               ),
                             ),
-                            child: const Text('Get started'),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        TextButton(
-                          onPressed: widget.onSignIn,
-                          style: TextButton.styleFrom(
-                            foregroundColor: c.accentText,
-                            minimumSize: const Size(48, 48),
-                          ),
-                          child: const Text(
-                            'I already have an account',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        _Dots(count: _pages.length, index: _page),
-                        const Spacer(),
-                        FilledButton(
-                          onPressed: _next,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(120, 54),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('Next'),
-                              SizedBox(width: 6),
-                              Icon(Icons.chevron_right_rounded, size: 22),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                 
+                ],
+              ),
             ),
           ],
         ),
@@ -224,49 +234,6 @@ class _PageData {
   const _PageData({required this.title, required this.body});
   final String title;
   final String body;
-}
-
-class _OnbPage extends StatelessWidget {
-  const _OnbPage({required this.data, required this.art});
-  final _PageData data;
-  final Widget art;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final c = _OnbColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: Center(child: art)),
-          Semantics(
-            header: true,
-            child: Text(
-              data.title,
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                fontSize: 30,
-                height: 1.12,
-                letterSpacing: -0.8,
-                color: c.text,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            data.body,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: c.sub,
-              height: 1.5,
-            ),
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
 }
 
 class _Dots extends StatelessWidget {

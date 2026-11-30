@@ -16,10 +16,8 @@ import '../../features/history/history_screen.dart';
 import '../../features/insights/insights_sheet.dart';
 import '../../features/notifications/notifications.dart';
 import '../../features/sms/sms_scan_screen.dart';
-import '../../features/onboarding/setup_sheet.dart';
-import '../../features/sync/sync_controller.dart';
+import '../../features/onboarding/home_hints.dart';
 import '../../features/analytics/analytics_screen.dart';
-import '../../features/transactions/data/entry_repository.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
 import 'app_drawer.dart';
 import 'floating_nav_bar.dart';
@@ -90,36 +88,11 @@ class _AppShellState extends ConsumerState<AppShell>
   ];
 
   @override
-  void initState() {
-    super.initState();
-    // After a sign-in from the daily/locked screen, the shell is built
-    // fresh with the request already pending.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowSetup());
-  }
-
-  /// Shows the setup sheet only for an account with nothing in it yet:
-  /// first bring down what the account already has (e.g. a new phone).
-  Future<void> _maybeShowSetup() async {
-    if (!mounted || !ref.read(setupPromptProvider)) return;
-    ref.read(setupPromptProvider.notifier).consume();
-    await ref.read(syncProvider.notifier).syncNow();
-    if (!mounted) return;
-    final entries = await ref.read(entriesProvider.future);
-    final budgets = await ref.read(budgetsProvider.future);
-    if (!mounted || entries.isNotEmpty || budgets.isNotEmpty) return;
-    showSetupSheet(context);
-  }
-
-  @override
   Widget build(BuildContext context) {
     ref.watch(budgetAlertsProvider); // notifies on budget thresholds
-    // After a sign-in from the sidebar, the shell is already on screen.
-    ref.listen(setupPromptProvider, (_, pending) {
-      if (pending) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowSetup());
-      }
-    });
-    return Scaffold(
+    final showAddHint = ref.watch(addHintProvider);
+    final backupCount = _index == 0 ? ref.watch(backupPromptProvider) : null;
+    final scaffold = Scaffold(
       key: _scaffoldKey,
       drawer: const AppDrawer(),
       extendBody: true, // content scrolls behind the floating nav bar
@@ -209,6 +182,7 @@ class _AppShellState extends ConsumerState<AppShell>
         onTap: _go,
         // + matches the tab: Budgets sets a budget, others add an entry.
         onAdd: () {
+          if (showAddHint) ref.read(addHintProvider.notifier).dismiss();
           if (_index == 1) {
             showBudgetSheet(context);
           } else {
@@ -216,6 +190,25 @@ class _AppShellState extends ConsumerState<AppShell>
           }
         },
       ),
+    );
+
+    if (!showAddHint) return scaffold;
+    // One-time hint above the + button (nav bar: 72 tall, 12 from the
+    // bottom inset).
+    return Stack(
+      children: [
+        scaffold,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: MediaQuery.paddingOf(context).bottom + 12 + 72 + 6,
+          child: Center(
+            child: AddHintTooltip(
+              onDismiss: () => ref.read(addHintProvider.notifier).dismiss(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

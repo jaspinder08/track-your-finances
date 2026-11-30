@@ -51,6 +51,11 @@ const smsNotificationPayload = 'sms';
 /// Handles one incoming message: if it's a bank debit/credit, notify.
 Future<void> handleIncomingSms(String? body, int? dateMs) async {
   if (body == null) return;
+  // Switched off in setup or Settings.
+  if ((await SharedPreferences.getInstance()).getBool('sms_tracking') ==
+      false) {
+    return;
+  }
   final date = dateMs == null
       ? DateTime.now()
       : DateTime.fromMillisecondsSinceEpoch(dateMs);
@@ -86,6 +91,10 @@ bool _listening = false;
 Future<void> startSmsWatch() async {
   if (_listening) return;
   if (!await Permission.sms.isGranted) return;
+  if ((await SharedPreferences.getInstance()).getBool('sms_tracking') ==
+      false) {
+    return;
+  }
   _listening = true;
   Telephony.instance.listenIncomingSms(
     onNewMessage: (m) => unawaited(handleIncomingSms(m.body, m.date)),

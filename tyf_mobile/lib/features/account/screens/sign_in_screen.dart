@@ -5,7 +5,6 @@ import '../../../core/design/design.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../data/account.dart';
 import '../data/csv_export.dart';
-import '../../onboarding/setup_sheet.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/widgets/inner_app_bar.dart';
 
@@ -112,11 +111,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _done(String email) async {
-    final setup = ref.read(setupPromptProvider.notifier);
     await ref.read(accountProvider.notifier).signedIn(email);
     if (mounted && widget.mode == SignInMode.voluntary) Navigator.pop(context);
-    // Shown by the app shell once it's on screen again.
-    setup.request();
   }
 
   Future<void> _google() async {
@@ -364,13 +360,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           if (widget.mode == SignInMode.daily) ...[
             const SizedBox(height: AppSpace.sm),
             TextButton(
-              onPressed: () {
-                // First run: guests get the setup sheet too.
-                if (account.isFirstRun) {
-                  ref.read(setupPromptProvider.notifier).request();
-                }
-                ref.read(accountProvider.notifier).dismissForToday();
-              },
+              onPressed: () =>
+                  ref.read(accountProvider.notifier).dismissForToday(),
               child: Text(
                 account.isFirstRun
                     ? 'Continue as guest · $trialDays-day free trial'

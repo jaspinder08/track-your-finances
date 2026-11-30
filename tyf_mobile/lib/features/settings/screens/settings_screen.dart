@@ -12,6 +12,8 @@ import '../../../core/widgets/option_row.dart';
 import '../../help/how_to_screen.dart';
 import '../../support/support.dart';
 import '../../notifications/notifications.dart';
+import '../../onboarding/setup_prefs.dart';
+import '../../sms/sms_tracking.dart';
 import '../../../core/widgets/inner_app_bar.dart';
 
 const _appVersion = '1.0.0';
@@ -252,8 +254,70 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
 
+          if (smsSupported)
+            Consumer(
+              builder: (context, ref, _) {
+                final sms = ref.watch(smsTrackingProvider);
+                final ctl = ref.read(smsTrackingProvider.notifier);
+                return OptionRow(
+                  icon: AppIcons.chatText,
+                  color: const Color(0xFF2496C4),
+                  title: 'Read bank SMS',
+                  subtitle: switch (sms) {
+                    SmsAccess.off => 'Turn payment SMS into entries',
+                    SmsAccess.allowed => 'On · read on your phone only',
+                    SmsAccess.notAllowed =>
+                      'SMS access not allowed · Tap to retry',
+                    SmsAccess.blocked =>
+                      'SMS access blocked · Tap to open phone settings',
+                  },
+                  trailing: Switch(
+                    value: sms != SmsAccess.off,
+                    onChanged: (v) => v ? ctl.enable() : ctl.disable(),
+                  ),
+                  onTap: () =>
+                      sms == SmsAccess.allowed ? ctl.disable() : ctl.enable(),
+                );
+              },
+            ),
+
           // ── General ───────────────────────────────────────────────
           const OptionSection(AppIcons.settingsOutlined, 'General'),
+          Consumer(
+            builder: (context, ref, _) {
+              final day = ref.watch(monthStartDayProvider);
+              return OptionRow(
+                icon: AppIcons.calendarMonthOutlined,
+                color: const Color(0xFF2E6BE6),
+                title: 'My month starts on',
+                subtitle: 'The ${ordinal(day)} of each month',
+                onTap: () async {
+                  final picked = await showModalBottomSheet<int>(
+                    context: context,
+                    showDragHandle: true,
+                    useSafeArea: true,
+                    builder: (context) => ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (var d = 1; d <= 28; d++)
+                          ListTile(
+                            title: Text(ordinal(d)),
+                            selected: d == day,
+                            trailing: d == day
+                                ? const Icon(AppIcons.checkRounded)
+                                : null,
+                            onTap: () => Navigator.pop(context, d),
+                          ),
+                      ],
+                    ),
+                  );
+                  if (picked != null) {
+                    await ref.read(monthStartDayProvider.notifier).set(picked);
+                  }
+                },
+              );
+            },
+          ),
           const OptionRow(
             icon: AppIcons.currencyRupeeRounded,
             color: Color(0xFF2EC4C4),
