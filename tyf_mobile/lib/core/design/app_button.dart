@@ -17,6 +17,7 @@ class AppButton extends StatelessWidget {
     this.fullWidth = true,
     this.height = 52,
     this.radius = AppRadius.hero,
+    this.foregroundColor,
   });
 
   final String label;
@@ -27,6 +28,7 @@ class AppButton extends StatelessWidget {
   final bool fullWidth;
   final double height;
   final double radius;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -61,12 +63,20 @@ class AppButton extends StatelessWidget {
     return switch (variant) {
       AppButtonVariant.primary => FilledButton(
         onPressed: effectiveOnPressed,
-        style: FilledButton.styleFrom(minimumSize: minSize, shape: shape),
+        style: FilledButton.styleFrom(
+          minimumSize: minSize,
+          shape: shape,
+          foregroundColor: foregroundColor,
+        ),
         child: child,
       ),
       AppButtonVariant.tonal => FilledButton.tonal(
         onPressed: effectiveOnPressed,
-        style: FilledButton.styleFrom(minimumSize: minSize, shape: shape),
+        style: FilledButton.styleFrom(
+          minimumSize: minSize,
+          shape: shape,
+          foregroundColor: foregroundColor,
+        ),
         child: child,
       ),
       AppButtonVariant.outlined => OutlinedButton(
@@ -74,13 +84,18 @@ class AppButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           minimumSize: minSize,
           shape: shape,
+          foregroundColor: foregroundColor,
           side: BorderSide(color: scheme.outlineVariant),
         ),
         child: child,
       ),
       AppButtonVariant.text => TextButton(
         onPressed: effectiveOnPressed,
-        style: TextButton.styleFrom(minimumSize: minSize, shape: shape),
+        style: TextButton.styleFrom(
+          minimumSize: minSize,
+          shape: shape,
+          foregroundColor: foregroundColor,
+        ),
         child: child,
       ),
     };

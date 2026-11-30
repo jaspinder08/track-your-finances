@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../../categories/data/category_repository.dart';
@@ -222,15 +223,14 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                       ],
                     ),
                   ),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    onPressed: _saving ? null : _save,
-                    icon: const Icon(AppIcons.checkRounded, size: 18),
-                    label: const Text('Save'),
+                  AppButton(
+                    label: 'Save',
+                    icon: AppIcons.checkRounded,
+                    fullWidth: false,
+                    height: 40,
+                    radius: AppRadius.pill,
+                    loading: _saving,
+                    onPressed: _save,
                   ),
                 ],
               ),

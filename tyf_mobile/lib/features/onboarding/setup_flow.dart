@@ -551,32 +551,11 @@ class SetupButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return SizedBox(
+    return AppButton(
+      label: label,
       height: 54,
-      child: FilledButton(
-        onPressed: busy ? () {} : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
-          disabledBackgroundColor: scheme.surfaceContainerHighest,
-          disabledForegroundColor: scheme.onSurfaceVariant,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.hero),
-          ),
-          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
-        child: busy
-            ? SizedBox.square(
-                dimension: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: scheme.onPrimary,
-                  semanticsLabel: 'Saving',
-                ),
-              )
-            : Text(label),
-      ),
+      loading: busy,
+      onPressed: onPressed,
     );
   }
 }
@@ -1194,26 +1173,21 @@ class _SplitEditorState extends State<_SplitEditor> {
           Row(
             children: [
               Expanded(
-                child: SizedBox(
+                child: AppButton(
+                  label: 'Remove',
+                  variant: AppButtonVariant.outlined,
                   height: 48,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context, 0),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: FinanceColors.expenseOf(context),
-                    ),
-                    child: const Text('Remove'),
-                  ),
+                  foregroundColor: FinanceColors.expenseOf(context),
+                  onPressed: () => Navigator.pop(context, 0),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: SizedBox(
+                child: AppButton(
+                  label: 'Save',
                   height: 48,
-                  child: FilledButton(
-                    onPressed: () =>
-                        Navigator.pop(context, _parseRupees(_c.text)),
-                    child: const Text('Save'),
-                  ),
+                  onPressed: () =>
+                      Navigator.pop(context, _parseRupees(_c.text)),
                 ),
               ),
             ],

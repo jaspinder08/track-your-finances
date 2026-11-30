@@ -12,8 +12,10 @@
 - [x] **Design System Library & Governance Docs:** Added `AppButton`, `AppTextField`, `AppDropdown`, `.agents/AGENTS.md`, and `docs/`.
 - [x] **Separation of Concerns & Design Consolidation:** Extracted Calendar, Budget, AddTransaction, and SetupFlow logic into `features/*/data/`, adopted `AppButton`, `AppDropdown`, `AppTextField` (removed `_fieldDecoration` completely), and `AppCard` across key forms, and aligned `AppTheme.inputDecorationTheme` hairline borders.
 
+- [x] **Design System Consolidation:** Migrated `analytics_screen.dart` `_Panel` to `AppCard` and adopted `AppButton` in `budget_sheet.dart` and `goal_sheet.dart`.
+
 ## Active / Next Tasks
-- [ ] **Remaining UI Polish:** Optionally migrate `analytics_screen.dart` `_Panel` and `onboarding_screen.dart` `_OnbColors` to shared design tokens.
+- [ ] **Feature `data/` Consistency:** Move `accounts/account_balances.dart` and `analytics/analytics_data.dart` into their respective `data/` folders.
 - [ ] **Sync & End-to-End Verification:** Verify multi-device Firestore sync and retry queue edge cases.
 - [ ] **Test Suite Execution:** Restore local Flutter SDK test runner artifacts (`flutter precache`) and run full `flutter test` + `flutter analyze`.
 

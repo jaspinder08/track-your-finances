@@ -131,27 +131,9 @@ class _Panel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
+    return AppCard(
+      radius: 20,
       padding: padding,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            scheme.cardFill(0.75),
-            scheme.isLight
-                ? Color.lerp(Colors.white, scheme.primary, 0.035)!
-                : Color.lerp(
-                    scheme.surfaceContainerHigh,
-                    scheme.primary,
-                    0.08,
-                  )!.withValues(alpha: 0.75),
-          ],
-        ),
-        border: Border.all(color: scheme.cardBorder),
-        boxShadow: scheme.cardShadow,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

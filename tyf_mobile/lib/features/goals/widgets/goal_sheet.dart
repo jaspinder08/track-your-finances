@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/screens/add_transaction_screen.dart';
@@ -141,27 +142,24 @@ class GoalSheet extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: FilledButton.tonalIcon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 52),
-                    ),
+                  child: AppButton(
+                    label: 'Withdraw',
+                    icon: AppIcons.removeRounded,
+                    variant: AppButtonVariant.tonal,
+                    radius: AppRadius.md,
                     onPressed: goal.savedPaise > 0
                         ? () => _contribute(context, ref, goal, withdraw: true)
                         : null,
-                    icon: const Icon(AppIcons.removeRounded),
-                    label: const Text('Withdraw'),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   flex: 2,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 52),
-                    ),
+                  child: AppButton(
+                    label: 'Add savings',
+                    icon: AppIcons.addRounded,
+                    radius: AppRadius.md,
                     onPressed: () => _contribute(context, ref, goal),
-                    icon: const Icon(AppIcons.addRounded),
-                    label: const Text('Add savings'),
                   ),
                 ),
               ],
