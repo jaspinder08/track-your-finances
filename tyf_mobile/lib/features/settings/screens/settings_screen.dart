@@ -223,10 +223,9 @@ class SettingsScreen extends ConsumerWidget {
               },
             ),
             onTap: () async {
-              final t = await showTimePicker(
-                context: context,
+              final t = await showWheelTimePickerSheet(
+                context,
                 initialTime: notif.reminderTime,
-                helpText: 'Remind me at',
               );
               if (t == null) return;
               await notifCtl.setReminderTime(t);
@@ -292,22 +291,10 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'My month starts on',
                 subtitle: 'The ${ordinal(day)} of each month',
                 onTap: () async {
-                  final picked = await showAppSheet<int>(
-                    context: context,
-                    builder: (context) => ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (var d = 1; d <= 28; d++)
-                          ListTile(
-                            title: Text(ordinal(d)),
-                            selected: d == day,
-                            trailing: d == day
-                                ? const Icon(AppIcons.checkRounded)
-                                : null,
-                            onTap: () => Navigator.pop(context, d),
-                          ),
-                      ],
-                    ),
+                  final picked = await showMonthStartDaySheet(
+                    context,
+                    initialDay: day,
+                    formatDay: ordinal,
                   );
                   if (picked != null) {
                     await ref.read(monthStartDayProvider.notifier).set(picked);
