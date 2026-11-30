@@ -18,7 +18,7 @@ import 'package:tyf_mobile/core/design/design.dart';
 | **Dropdowns** | `app_dropdown.dart` | `AppDropdown<T>` (matches `AppTextField` hairline borders). |
 | **Icons & Badges** | `app_icons.dart`, `category_icons.dart`, `icon_badge.dart` | `AppIcons` (Phosphor), `CategoryIcons`, `CategoryTile`, `IconBadge`. |
 | **Layout & Motion** | `tokens.dart`, `surface.dart`, `motion.dart`, `section_header.dart` | `AppSpace`, `AppRadius`, `CardSurface`, `FadeSlideIn`, `AnimatedMoney`, `SectionHeader`. |
-| **Sheets & States** | `empty_state.dart`, `date_sheet.dart` | `EmptyState`, `showDateSheet`. |
+| **Sheets & States** | `app_sheet.dart`, `empty_state.dart`, `date_sheet.dart` | `showAppSheet` (`20px` top radius, drag handle, safe area), `EmptyState`, `showDateSheet`. |
 
 ## 3. Theme Rules
 - Default accent: `AccentColor.blue` (`#2E6BE6`).

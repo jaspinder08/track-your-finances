@@ -13,14 +13,8 @@ import '../../../core/design/app_icons.dart';
 
 /// Goal details: big ring, plan, and Add savings / Withdraw / Edit.
 Future<void> showGoalSheet(BuildContext context, String goalId) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      ),
       builder: (_) => GoalSheet(goalId: goalId),
     );
 

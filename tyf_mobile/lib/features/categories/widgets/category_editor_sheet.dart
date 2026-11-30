@@ -5,6 +5,7 @@ import '../../../core/design/category_icons.dart';
 
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
+import '../../../core/design/design.dart';
 import '../data/category_repository.dart';
 import '../../../core/design/app_icons.dart';
 
@@ -15,14 +16,8 @@ Future<void> showCategoryEditor(
   CategoryOption? existing,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
-  final msg = await showModalBottomSheet<String>(
+  final msg = await showAppSheet<String>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-    ),
     builder: (_) => CategoryEditorSheet(kind: kind, existing: existing),
   );
   if (msg != null) {

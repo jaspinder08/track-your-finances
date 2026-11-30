@@ -125,10 +125,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       if (_filter.type != EntryType.income) ...cats.expense,
       if (_filter.type != EntryType.expense) ...cats.income,
     ];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showAppSheet<String>(
       context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
       builder: (c) => ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(c).height * 0.7,

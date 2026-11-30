@@ -202,10 +202,8 @@ List<Insight> buildInsights({
 Future<void> showInsightsSheet(
   BuildContext context, {
   required VoidCallback onOpenReports,
-}) => showModalBottomSheet<void>(
+}) => showAppSheet<void>(
   context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
   builder: (_) => InsightsSheet(onOpenReports: onOpenReports),
 );
 

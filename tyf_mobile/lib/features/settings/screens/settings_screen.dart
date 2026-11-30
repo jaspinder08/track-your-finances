@@ -292,10 +292,8 @@ class SettingsScreen extends ConsumerWidget {
                 title: 'My month starts on',
                 subtitle: 'The ${ordinal(day)} of each month',
                 onTap: () async {
-                  final picked = await showModalBottomSheet<int>(
+                  final picked = await showAppSheet<int>(
                     context: context,
-                    showDragHandle: true,
-                    useSafeArea: true,
                     builder: (context) => ListView(
                       shrinkWrap: true,
                       children: [
@@ -384,9 +382,8 @@ class SettingsScreen extends ConsumerWidget {
 
 /// Feedback or bug report, sent by email.
 Future<void> _feedback(BuildContext context) async {
-  final kind = await showModalBottomSheet<FeedbackKind>(
+  final kind = await showAppSheet<FeedbackKind>(
     context: context,
-    showDragHandle: true,
     builder: (c) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,

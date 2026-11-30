@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/app_icons.dart';
+import '../../../core/widgets/app_sheet.dart';
 import '../../accounts/account_balances.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
@@ -162,10 +163,8 @@ Future<void> showMonthPickerSheet(
   required DateTime selected,
   required ValueChanged<DateTime> onSelected,
 }) async {
-  await showModalBottomSheet<void>(
+  await showAppSheet<void>(
     context: context,
-    showDragHandle: true,
-    useSafeArea: true,
     builder: (ctx) => _MonthPickerSheet(
       initial: selected,
       onSelected: (m) {

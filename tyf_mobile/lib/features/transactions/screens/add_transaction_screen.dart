@@ -725,11 +725,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         selected: _category,
         onTap: () async {
           FocusScope.of(context).unfocus();
-          final c = await showModalBottomSheet<CategoryOption>(
+          final c = await showAppSheet<CategoryOption>(
             context: context,
-            showDragHandle: true,
-            isScrollControlled: true,
-            useSafeArea: true,
             builder: (ctx) => SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               child: Column(

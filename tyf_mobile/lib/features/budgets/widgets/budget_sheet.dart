@@ -14,14 +14,8 @@ import '../../../core/design/category_icons.dart';
 /// (or start a new one with that category already picked).
 Future<void> showBudgetSheet(BuildContext context, {String? category}) async {
   final messenger = ScaffoldMessenger.of(context);
-  final message = await showModalBottomSheet<String>(
+  final message = await showAppSheet<String>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-    ),
     builder: (_) => BudgetSheet(initialCategory: category),
   );
   if (message != null) {

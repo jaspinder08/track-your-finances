@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../design/tokens.dart';
+import 'app_sheet.dart';
 
 /// Picks a day: quick picks for the last week, then a month calendar.
 /// Returns null if dismissed.
@@ -10,10 +11,8 @@ Future<DateTime?> showDateSheet(
   required DateTime initial,
   DateTime? first,
   DateTime? last,
-}) => showModalBottomSheet<DateTime>(
+}) => showAppSheet<DateTime>(
   context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
   builder: (_) => DateSheet(
     initial: initial,
     first: first ?? DateTime(2000),

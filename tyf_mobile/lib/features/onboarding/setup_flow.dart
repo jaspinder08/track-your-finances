@@ -840,11 +840,8 @@ class _BudgetStep extends ConsumerWidget {
 
   Future<void> _edit(BuildContext context, String name) async {
     final current = (totalRupees * split[name]!).round();
-    final result = await showModalBottomSheet<int>(
+    final result = await showAppSheet<int>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
       builder: (_) => _SplitEditor(name: name, rupees: current),
     );
     if (result == null) return;

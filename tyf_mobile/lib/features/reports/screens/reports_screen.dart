@@ -586,11 +586,8 @@ class _CategoryRow extends ConsumerWidget {
   }
 
   void _showEntries(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
       builder: (_) => Consumer(
         builder: (context, ref, _) {
           final list =

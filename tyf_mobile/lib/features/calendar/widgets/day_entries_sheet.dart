@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/category_icons.dart';
+import '../../../core/design/design.dart';
 import '../../../core/design/surface.dart';
 import '../../../core/utils/money.dart';
 import '../../categories/data/category_repository.dart';
@@ -17,11 +18,8 @@ import '../data/calendar_month_provider.dart';
 /// Lists one day's entries. Tap to edit; swipe left to delete (with
 /// Undo), right to duplicate to today.
 Future<void> showDayEntriesSheet(BuildContext context, DateTime day) async {
-  final addMore = await showModalBottomSheet<bool>(
+  final addMore = await showAppSheet<bool>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
     builder: (_) => DayEntriesSheet(day: day),
   );
   if (addMore == true && context.mounted) {

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/design/app_icons.dart';
+import '../../core/widgets/app_sheet.dart';
 import '../transactions/data/entry_repository.dart';
 import 'pdf_report.dart';
 
@@ -12,10 +13,8 @@ Future<void> pickAndShareReport(BuildContext context, WidgetRef ref) async {
   final months = [
     for (var i = 0; i < 12; i++) DateTime(now.year, now.month - i),
   ];
-  final month = await showModalBottomSheet<DateTime>(
+  final month = await showAppSheet<DateTime>(
     context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
     builder: (c) => ConstrainedBox(
       constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.7),
       child: ListView(

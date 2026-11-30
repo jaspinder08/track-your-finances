@@ -1,6 +1,7 @@
 /// TYF design system: tokens and shared components. Import this one file.
 library;
 
+export '../widgets/app_sheet.dart';
 export '../widgets/empty_state.dart';
 export '../widgets/hero_card.dart';
 export 'add_button.dart';
