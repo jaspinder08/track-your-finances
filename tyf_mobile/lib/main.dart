@@ -13,6 +13,7 @@ import 'app/app.dart';
 import 'app/theme/theme_controller.dart';
 import 'features/account/data/account.dart';
 import 'features/account/data/firebase_auth_repository.dart';
+
 import 'core/navigation/page_route.dart';
 import 'features/notifications/notifications.dart';
 import 'features/sms/sms_scan_screen.dart';

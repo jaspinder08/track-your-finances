@@ -75,6 +75,15 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/tyf-icon-ios-1024.png"
+  adaptive_icon_background: "#2E6BE6"
+  adaptive_icon_foreground: "assets/icon/tyf-icon-foreground-1024.png"
+  remove_alpha_ios: true
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -90,6 +99,7 @@ flutter:
   assets:
     - assets/fonts/Inter-400.ttf
     - assets/fonts/Inter-700.ttf
+    - assets/icon/tyf-brand-192.png
 
   # Manrope for headings and amounts, Inter for text, one file per
   # weight. Licences: assets/fonts/OFL-*.txt
