@@ -16,6 +16,7 @@ import '../transactions/data/transaction_options.dart';
 import 'sms_parser.dart';
 import 'sms_watch.dart';
 import '../../core/widgets/inner_app_bar.dart';
+import '../../core/widgets/round_icon_button.dart';
 
 /// Scans bank and UPI SMS as soon as it opens, then lists what moved.
 /// Transactions not seen before are labelled "New"; add one or all.
@@ -161,10 +162,10 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
         title: const Text('Scan SMS'),
         actions: [
           if (_stage == _Stage.done)
-            IconButton(
+            RoundIconButton(
               tooltip: 'Scan again',
               onPressed: _scan,
-              icon: const Icon(AppIcons.cloudSyncOutlined),
+              icon: AppIcons.cloudSyncOutlined,
             ),
           if (widget.onboarding && _stage != _Stage.scanning)
             TextButton(

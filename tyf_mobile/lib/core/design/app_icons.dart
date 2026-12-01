@@ -68,6 +68,7 @@ abstract final class AppIcons {
   static const insightsOutlined = PhosphorIconsRegular.chartLineUp;
   static const insightsRounded = PhosphorIconsFill.chartLineUp;
   static const labelOutline = PhosphorIconsRegular.tag;
+  static const lightbulbOutlined = PhosphorIconsRegular.lightbulb;
   static const lockClockRounded = PhosphorIconsRegular.lockKey;
   static const lockOutlineRounded = PhosphorIconsRegular.lockSimple;
   static const logoutRounded = PhosphorIconsRegular.signOut;

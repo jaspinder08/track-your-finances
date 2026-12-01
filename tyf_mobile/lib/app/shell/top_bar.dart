@@ -26,22 +26,38 @@ class HideBalance extends Notifier<bool> {
   }
 }
 
-class TopBar extends ConsumerWidget {
+class TopBar extends ConsumerWidget implements PreferredSizeWidget {
   const TopBar({
     super.key,
-    required this.balancePaise,
-    required this.onMenu,
-    required this.onReports,
+    required int this.balancePaise,
+    required VoidCallback this.onMenu,
+    required VoidCallback this.onReports,
     this.onBalance,
     this.compact = false,
     this.onScanSms,
     this.selectedMonth,
     this.onMonthTap,
-  });
+  }) : title = null,
+       actions = null,
+       leading = null,
+       _isPage = false;
 
-  final int balancePaise;
-  final VoidCallback onMenu;
-  final VoidCallback onReports;
+  /// Inner-page header sharing the same [RoundIconButton] style, spacing,
+  /// and centered title alignment as the main shell's top bar.
+  const TopBar.page({super.key, this.title, this.actions, this.leading})
+    : balancePaise = null,
+      onMenu = null,
+      onReports = null,
+      onBalance = null,
+      compact = false,
+      onScanSms = null,
+      selectedMonth = null,
+      onMonthTap = null,
+      _isPage = true;
+
+  final int? balancePaise;
+  final VoidCallback? onMenu;
+  final VoidCallback? onReports;
 
   /// Tapping the balance pill (opens Accounts).
   final VoidCallback? onBalance;
@@ -57,11 +73,70 @@ class TopBar extends ConsumerWidget {
   final DateTime? selectedMonth;
   final VoidCallback? onMonthTap;
 
+  /// Inner-page fields when constructed via [TopBar.page].
+  final Widget? title;
+  final List<Widget>? actions;
+  final Widget? leading;
+  final bool _isPage;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(60);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hidden = ref.watch(hideBalanceProvider);
     final theme = Theme.of(context);
+    if (_isPage) {
+      final canPop = ModalRoute.of(context)?.canPop ?? false;
+      return SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: SizedBox(
+            height: 44,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Row(
+                  children: [
+                    if (leading != null)
+                      leading!
+                    else if (canPop)
+                      RoundIconButton(
+                        icon: AppIcons.arrowBackRounded,
+                        onPressed: () => Navigator.maybePop(context),
+                        tooltip: 'Back',
+                      ),
+                    const Spacer(),
+                    if (actions != null)
+                      for (var i = 0; i < actions!.length; i++) ...[
+                        if (i > 0) const SizedBox(width: 4),
+                        actions![i],
+                      ],
+                  ],
+                ),
+                if (title != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 52),
+                    child: DefaultTextStyle.merge(
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                      child: title!,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final hidden = ref.watch(hideBalanceProvider);
     final isCalendar = selectedMonth != null;
+    final balance = balancePaise ?? 0;
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 200),
@@ -74,7 +149,7 @@ class TopBar extends ConsumerWidget {
             children: [
               RoundIconButton(
                 icon: AppIcons.menuRounded,
-                onPressed: onMenu,
+                onPressed: onMenu!,
                 tooltip: 'Menu',
               ),
               const Spacer(),
@@ -87,8 +162,8 @@ class TopBar extends ConsumerWidget {
                 const SizedBox(width: 4),
               ],
               RoundIconButton(
-                icon: AppIcons.autoAwesomeRounded,
-                onPressed: onReports,
+                icon: AppIcons.lightbulbOutlined,
+                onPressed: onReports!,
                 tooltip: 'Insights',
               ),
             ],
@@ -142,7 +217,7 @@ class TopBar extends ConsumerWidget {
               button: onBalance != null,
               label: hidden
                   ? 'Balance hidden'
-                  : 'Balance ${balancePaise < 0 ? 'minus ' : ''}${Money.format(balancePaise.abs())}',
+                  : 'Balance ${balance < 0 ? 'minus ' : ''}${Money.format(balance.abs())}',
               hint: onBalance != null ? 'Open accounts' : null,
               onTap: onBalance,
               child: GestureDetector(
@@ -184,14 +259,14 @@ class TopBar extends ConsumerWidget {
                           ),
                         ),
                         child: ExcludeSemantics(
-                          key: ValueKey('$hidden$balancePaise'),
+                          key: ValueKey('$hidden$balance'),
                           child: Text(
                             hidden
                                 ? '₹ • • • • •'
-                                : '${balancePaise < 0 ? '−' : ''}${Money.format(balancePaise.abs())}',
+                                : '${balance < 0 ? '−' : ''}${Money.format(balance.abs())}',
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: balancePaise < 0
+                              color: balance < 0
                                   ? FinanceColors.expenseOf(context)
                                   : theme.colorScheme.onSurface,
                             ),

@@ -15,6 +15,7 @@ import '../transactions/screens/add_transaction_screen.dart';
 import 'account_balances.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
+import '../../core/widgets/round_icon_button.dart';
 
 /// Each account's look: tile colour and a short description.
 const _accountStyle = <String, (Color, String)>{
@@ -51,10 +52,10 @@ class AccountsScreen extends ConsumerWidget {
       appBar: InnerAppBar(
         title: const Text('Accounts'),
         actions: [
-          IconButton(
+          RoundIconButton(
             tooltip: 'Add a transaction',
             onPressed: () => showAddTransactionScreen(context),
-            icon: const Icon(AppIcons.addRounded),
+            icon: AppIcons.addRounded,
           ),
         ],
       ),
