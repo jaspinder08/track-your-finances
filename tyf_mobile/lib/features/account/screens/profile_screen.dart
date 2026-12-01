@@ -24,7 +24,11 @@ import '../../../core/widgets/inner_app_bar.dart';
 
 /// Who you are in TYF: name, account and backup, a few numbers.
 class ProfileScreen extends ConsumerWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.asTab = false});
+
+  /// True when embedded inside [AppShell] (which already provides `TopBar`
+  /// and the floating nav bar).
+  final bool asTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,11 +49,9 @@ class ProfileScreen extends ConsumerWidget {
         .length;
     final since = account.trialStartedAt;
 
-    return Scaffold(
-      appBar: const InnerAppBar(title: Text('Profile')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
+    final list = ListView(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, asTab ? 120 : 32),
+      children: [
           FadeSlideIn(
             child: HeroCard(
               child: Row(
@@ -265,7 +267,12 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ],
         ],
-      ),
+    );
+
+    if (asTab) return list;
+    return Scaffold(
+      appBar: const InnerAppBar(title: Text('Profile')),
+      body: list,
     );
   }
 

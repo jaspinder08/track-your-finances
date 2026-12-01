@@ -46,21 +46,8 @@ class FinanceColors {
       _light(context) ? expenseOnLight : expense;
 }
 
-/// Text colour for content on an accent fill: white when it reaches 4.5:1,
-/// otherwise near-black (which passes for every accent in [AccentColor]).
-Color onAccent(Color accent) {
-  const light = Colors.white;
-  const dark = Color(0xFF0A0A0D);
-  double ratio(Color a, Color b) {
-    final la = a.computeLuminance(), lb = b.computeLuminance();
-    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
-  }
-
-  final onLight = ratio(light, accent);
-  if (onLight >= 4.5) return light;
-  final onDark = ratio(dark, accent);
-  return onDark >= onLight ? dark : light;
-}
+/// Text colour for content on an accent fill: white across all accent themes.
+Color onAccent(Color accent) => Colors.white;
 
 /// TYF appearance themes: light and dark, with dynamic accent colours
 /// that tint surfaces and backgrounds (see AppBackground).

@@ -13,6 +13,7 @@ import '../../features/accounts/accounts_screen.dart';
 import '../../features/help/how_to_screen.dart';
 import '../../features/categories/screens/categories_screen.dart';
 import '../../features/goals/screens/goals_screen.dart';
+import '../../features/history/history_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../core/design/app_icons.dart';
 
@@ -279,6 +280,11 @@ class AppDrawer extends ConsumerWidget {
                 ),
               ),
               item(
+                AppIcons.receiptLongOutlined,
+                'All transactions',
+                () => open(const HistoryScreen()),
+              ),
+              item(
                 AppIcons.accountBalanceWalletOutlined,
                 'Accounts',
                 () => open(const AccountsScreen()),
@@ -292,11 +298,6 @@ class AppDrawer extends ConsumerWidget {
                 AppIcons.flagOutlined,
                 'Goals',
                 () => open(const GoalsScreen()),
-              ),
-              item(
-                AppIcons.personOutlineRounded,
-                'Profile',
-                () => open(const ProfileScreen()),
               ),
               item(
                 AppIcons.settingsOutlined,

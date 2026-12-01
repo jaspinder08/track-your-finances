@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/theme/theme_controller.dart';
+import '../../core/navigation/page_route.dart';
 import '../account/data/account.dart';
 import '../accounts/account_balances.dart';
 import '../notifications/notifications.dart';
+import '../sms/sms_scan_screen.dart';
+import '../sms/sms_tracking.dart';
 import '../transactions/data/entry_repository.dart';
 import 'data/setup_controller.dart';
 import 'data/setup_prefs.dart';
@@ -253,7 +256,18 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           setState(() => _reminderOn = false);
           await _saveTracking();
         }),
-        onContinue: () => _run(_saveTracking),
+        onContinue: () async {
+          // _run saves, then moves to "All set" (step 4). Push Scan SMS
+          // only once that's done, so Back/Done returns to "All set".
+          await _run(_saveTracking);
+          if (mounted &&
+              _step == _stepCount &&
+              ref.read(smsTrackingProvider) == SmsAccess.allowed) {
+            await Navigator.of(
+              context,
+            ).push(appPageRoute<void>(const SmsScanScreen(onboarding: true)));
+          }
+        },
         child: SetupTrackingStep(
           reminderOn: _reminderOn,
           reminderError: _reminderError,

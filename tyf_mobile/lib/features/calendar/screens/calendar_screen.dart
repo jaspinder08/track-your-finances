@@ -3,268 +3,156 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/shell/top_bar.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
-import '../../../core/navigation/page_route.dart';
+import '../../../core/design/surface.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/utils/money.dart';
-import '../../accounts/accounts_screen.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
-import '../../../core/design/surface.dart';
 import '../data/calendar_month_provider.dart';
 import '../widgets/day_entries_sheet.dart';
 
+enum _CalendarFilter { all, income, expense }
+
 /// Home tab: month summary header, category spend bar, and month calendar.
-/// Tap any day to open its bottom sheet.
-class CalendarScreen extends ConsumerWidget {
+/// Tap any day to select it and open its bottom sheet.
+class CalendarScreen extends ConsumerStatefulWidget {
   const CalendarScreen({super.key});
 
-  void _open(BuildContext context, DateTime day) =>
-      showDayEntriesSheet(context, day);
+  @override
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  DateTime? _selectedDay;
+  _CalendarFilter _filter = _CalendarFilter.all;
+  bool _heatmapOn = false;
+
+  void _open(BuildContext context, DateTime day) {
+    setState(() => _selectedDay = day);
+    showDayEntriesSheet(context, day);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final light = scheme.isLight;
     final summary = ref.watch(calendarMonthSummaryProvider);
     final byDay = ref.watch(entriesByDayProvider);
-    final hidden = ref.watch(hideBalanceProvider);
 
     final month = summary.month;
     final today = summary.today;
+    final selectedDay = _selectedDay ?? today;
     final days = summary.days;
-    final balancePaise = summary.balancePaise;
-    final monthIncome = summary.monthIncome;
-    final monthExpense = summary.monthExpense;
     final maxDayExpense = summary.maxDayExpense;
-    final streak = summary.streak;
-    final sortedCategories = summary.sortedCategories;
+    final rows = (days.length / 7).ceil();
 
-    return LayoutBuilder(
-      builder: (context, box) => SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        4,
+        12,
+        MediaQuery.paddingOf(context).bottom + 4,
+      ),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+        decoration: BoxDecoration(
+          color: light ? scheme.surface : scheme.cardFill(0.45),
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          border: Border.all(color: scheme.cardBorder),
+        ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Summary header: Balance line, Spent in <Month>, big total, earned + streak
-            // Padding(
-            //   padding: const EdgeInsets.symmetric(horizontal: 4),
-            //   child: Column(
-            //     crossAxisAlignment: CrossAxisAlignment.start,
-            //     children: [
-            //       Row(
-            //         mainAxisSize: MainAxisSize.min,
-            //         children: [
-            //           GestureDetector(
-            //             behavior: HitTestBehavior.opaque,
-            //             onTap: () => Navigator.of(
-            //               context,
-            //             ).push(appPageRoute<void>(const AccountsScreen())),
-            //             child: Row(
-            //               mainAxisSize: MainAxisSize.min,
-            //               children: [
-            //                 Text(
-            //                   'Balance',
-            //                   style: theme.textTheme.bodySmall?.copyWith(
-            //                     color: scheme.onSurfaceVariant,
-            //                     fontWeight: FontWeight.w500,
-            //                   ),
-            //                 ),
-            //                 const SizedBox(width: 6),
-            //                 Text(
-            //                   hidden
-            //                       ? '₹ • • • • •'
-            //                       : '${balancePaise < 0 ? '−' : ''}${Money.format(balancePaise.abs())}',
-            //                   style: theme.textTheme.titleSmall?.copyWith(
-            //                     fontWeight: FontWeight.w700,
-            //                     color: balancePaise < 0
-            //                         ? FinanceColors.expenseOf(context)
-            //                         : scheme.onSurface,
-            //                   ),
-            //                 ),
-            //               ],
-            //             ),
-            //           ),
-            //           const SizedBox(width: 4),
-            //           InkResponse(
-            //             radius: 16,
-            //             onTap: () =>
-            //                 ref.read(hideBalanceProvider.notifier).toggle(),
-            //             child: Padding(
-            //               padding: const EdgeInsets.all(4),
-            //               child: Icon(
-            //                 hidden
-            //                     ? AppIcons.visibilityOffOutlined
-            //                     : AppIcons.visibilityOutlined,
-            //                 size: 15,
-            //                 color: scheme.onSurfaceVariant,
-            //               ),
-            //             ),
-            //           ),
-            //         ],
-            //       ),
-            //       const SizedBox(height: 10),
-            //       Text(
-            //         'Spent in ${DateFormat('MMMM').format(month)}',
-            //         style: theme.textTheme.bodySmall?.copyWith(
-            //           color: scheme.onSurfaceVariant,
-            //           fontWeight: FontWeight.w500,
-            //         ),
-            //       ),
-            //       const SizedBox(height: 2),
-            //       Text(
-            //         Money.format(monthExpense),
-            //         style: theme.textTheme.displaySmall?.copyWith(
-            //           fontSize: 32,
-            //           fontWeight: FontWeight.w800,
-            //           letterSpacing: -0.8,
-            //           height: 1.15,
-            //           color: scheme.onSurface,
-            //         ),
-            //       ),
-            //       const SizedBox(height: 6),
-            //       Row(
-            //         children: [
-            //           Text(
-            //             '+${Money.format(monthIncome)} earned',
-            //             style: theme.textTheme.bodyMedium?.copyWith(
-            //               color: FinanceColors.incomeOf(context),
-            //               fontWeight: FontWeight.w600,
-            //             ),
-            //           ),
-            //           const Spacer(),
-            //           if (streak > 0)
-            //             Container(
-            //               padding: const EdgeInsets.symmetric(
-            //                 horizontal: 10,
-            //                 vertical: 4,
-            //               ),
-            //               decoration: BoxDecoration(
-            //                 color: scheme.primary.withValues(
-            //                   alpha: light ? 0.10 : 0.22,
-            //                 ),
-            //                 borderRadius: BorderRadius.circular(100),
-            //               ),
-            //               child: Row(
-            //                 mainAxisSize: MainAxisSize.min,
-            //                 children: [
-            //                   Icon(
-            //                     AppIcons.trackChangesRounded,
-            //                     size: 13,
-            //                     color: scheme.primary,
-            //                   ),
-            //                   const SizedBox(width: 4),
-            //                   Text(
-            //                     '$streak-day streak',
-            //                     style: theme.textTheme.labelSmall?.copyWith(
-            //                       color: scheme.primary,
-            //                       fontWeight: FontWeight.w600,
-            //                     ),
-            //                   ),
-            //                 ],
-            //               ),
-            //             ),
-            //         ],
-            //       ),
-            //       const SizedBox(height: 12),
-            //       _CategorySpendBar(
-            //         categories: sortedCategories,
-            //         totalExpense: monthExpense,
-            //       ),
-            //     ],
-            //   ),
-            // ),
-            // if (byDay.isEmpty) ...[
-            //   const SizedBox(height: 14),
-            //   const _FirstRunHint(),
-            // ],
-            // const SizedBox(height: 14),
-            // The month grid, on its own panel (unchanged).
-            Container(
-              padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-              decoration: BoxDecoration(
-                color: scheme.cardFill(0.45),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: scheme.cardBorder),
+            _CalendarToolbar(
+              month: month,
+              filter: _filter,
+              heatmapOn: _heatmapOn,
+              onMonthTap: () => showMonthPickerSheet(
+                context,
+                selected: month,
+                onSelected: ref.read(selectedMonthProvider.notifier).setMonth,
               ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      for (final d in [
-                        'Mon',
-                        'Tue',
-                        'Wed',
-                        'Thu',
-                        'Fri',
-                        'Sat',
-                        'Sun',
-                      ])
-                        Expanded(
-                          child: Text(
-                            d,
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                    ],
+              onFilterChanged: (f) {
+                HapticFeedback.selectionClick();
+                setState(() => _filter = f);
+              },
+              onToggleHeatmap: () {
+                HapticFeedback.selectionClick();
+                setState(() => _heatmapOn = !_heatmapOn);
+              },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final d in [
+                  'Mon',
+                  'Tue',
+                  'Wed',
+                  'Thu',
+                  'Fri',
+                  'Sat',
+                  'Sun',
+                ])
+                  Expanded(
+                    child: Text(
+                      d,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 10),
-                  LayoutBuilder(
-                    builder: (context, grid) {
-                      final rows = (days.length / 7).ceil();
-                      // Space left for the grid (summary ≈ 140, panel +
-                      // weekday row ≈ 60, nav bar ≈ 110).
-                      final avail = box.maxHeight - 140 - 60 - 110;
-                      final cellW = (grid.maxWidth - 6 * 6) / 7;
-                      final cellH = ((avail - 6 * (rows - 1)) / rows)
-                          .clamp(cellW * 1.1, cellW * 1.9)
-                          .toDouble();
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 7,
-                          mainAxisSpacing: 6,
-                          crossAxisSpacing: 6,
-                          childAspectRatio: cellW / cellH,
+              ],
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, grid) {
+                  final cellW = (grid.maxWidth - 6 * 6) / 7;
+                  final cellH = (grid.maxHeight - 6 * (rows - 1)) / rows;
+                  return GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 7,
+                      mainAxisSpacing: 6,
+                      crossAxisSpacing: 6,
+                      childAspectRatio: cellW / cellH,
+                    ),
+                    itemCount: days.length,
+                    itemBuilder: (context, i) {
+                      final day = days[i];
+                      final entries = byDay[day] ?? const <Entry>[];
+                      int total(EntryType t) => entries
+                          .where((e) => e.type == t)
+                          .fold(0, (s, e) => s + e.amountPaise);
+                      final expense = total(EntryType.expense);
+                      return _DayCell(
+                        day: day,
+                        inMonth: day.month == month.month,
+                        isToday: day == today,
+                        isSelected: DateUtils.isSameDay(day, selectedDay),
+                        income: total(EntryType.income),
+                        expense: expense,
+                        heat: day.month == month.month && maxDayExpense > 0
+                            ? expense / maxDayExpense
+                            : 0,
+                        heatmapOn: _heatmapOn,
+                        filter: _filter,
+                        hasTransfer: entries.any(
+                          (e) => e.type == EntryType.transfer,
                         ),
-                        itemCount: days.length,
-                        itemBuilder: (context, i) {
-                          final day = days[i];
-                          final entries = byDay[day] ?? const <Entry>[];
-                          int total(EntryType t) => entries
-                              .where((e) => e.type == t)
-                              .fold(0, (s, e) => s + e.amountPaise);
-                          final expense = total(EntryType.expense);
-                          return _DayCell(
-                            day: day,
-                            inMonth: day.month == month.month,
-                            isToday: day == today,
-                            income: total(EntryType.income),
-                            expense: expense,
-                            heat: day.month == month.month && maxDayExpense > 0
-                                ? expense / maxDayExpense
-                                : 0,
-                            hasTransfer: entries.any(
-                              (e) => e.type == EntryType.transfer,
-                            ),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              _open(context, day);
-                            },
-                          );
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          _open(context, day);
                         },
                       );
                     },
-                  ),
-                ],
+                  );
+                },
               ),
             ),
           ],
@@ -274,184 +162,256 @@ class CalendarScreen extends ConsumerWidget {
   }
 }
 
-/// Colourful segmented spending bar + legend dots for top categories.
-class _CategorySpendBar extends StatelessWidget {
-  const _CategorySpendBar({
-    required this.categories,
-    required this.totalExpense,
+class _CalendarToolbar extends StatelessWidget {
+  const _CalendarToolbar({
+    required this.month,
+    required this.filter,
+    required this.heatmapOn,
+    required this.onMonthTap,
+    required this.onFilterChanged,
+    required this.onToggleHeatmap,
   });
 
-  final List<MapEntry<String, int>> categories;
-  final int totalExpense;
-
-  static const _palette = [
-    Color(0xFFF06A35), // coral/orange
-    Color(0xFFE5A01D), // amber
-    Color(0xFF1F9EB3), // teal
-    Color(0xFFE5457A), // pink
-    Color(0xFF8B5CF6), // violet
-  ];
+  final DateTime month;
+  final _CalendarFilter filter;
+  final bool heatmapOn;
+  final VoidCallback onMonthTap;
+  final ValueChanged<_CalendarFilter> onFilterChanged;
+  final VoidCallback onToggleHeatmap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final light = scheme.isLight;
+    final showYear = month.year != DateTime.now().year;
+    final monthLabel = DateFormat(showYear ? 'MMM y' : 'MMMM').format(month);
 
-    if (totalExpense <= 0 || categories.isEmpty) {
-      return Container(
-        height: 8,
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(100),
+    Widget chip(String label, _CalendarFilter value) {
+      final selected = filter == value;
+      return InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        onTap: () => onFilterChanged(value),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected
+                ? scheme.primary.withValues(alpha: light ? 0.12 : 0.22)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            border: Border.all(
+              color: selected
+                  ? scheme.primary.withValues(alpha: 0.45)
+                  : scheme.cardBorder,
+              width: 0.75,
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+          ),
         ),
       );
     }
 
-    final top = categories.take(4).toList();
-    final rest = categories.skip(4).fold<int>(0, (s, e) => s + e.value);
-    final segments = <MapEntry<String, int>>[
-      ...top,
-      if (rest > 0) MapEntry('Other', rest),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < segments.length; i++) ...[
-              if (i > 0) const SizedBox(width: 3),
-              Expanded(
-                flex: segments[i].value.clamp(1, 1 << 30),
-                child: Container(
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: _palette[i % _palette.length],
-                    borderRadius: BorderRadius.circular(100),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                chip('All', _CalendarFilter.all),
+                const SizedBox(width: 5),
+                chip('Income', _CalendarFilter.income),
+                const SizedBox(width: 5),
+                chip('Expense', _CalendarFilter.expense),
+                const SizedBox(width: 5),
+                Tooltip(
+                  message: 'Spending heatmap',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    onTap: onToggleHeatmap,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: heatmapOn
+                            ? const Color(
+                                0xFFF5A97F,
+                              ).withValues(alpha: light ? 0.24 : 0.20)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        border: Border.all(
+                          color: heatmapOn
+                              ? const Color(0xFFF5A97F).withValues(alpha: 0.6)
+                              : scheme.cardBorder,
+                          width: 0.75,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: heatmapOn
+                                  ? const Color(0xFFE07A48)
+                                  : scheme.onSurfaceVariant.withValues(
+                                      alpha: 0.6,
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Heat',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontWeight: heatmapOn
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: heatmapOn
+                                  ? scheme.onSurface
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ],
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            for (var i = 0; i < top.length; i++)
-              Row(
+        const SizedBox(width: 8),
+        Semantics(
+          button: true,
+          label: 'Select month, ${DateFormat('MMMM y').format(month)}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            onTap: onMonthTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 7,
-                    height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _palette[i % _palette.length],
+                  Text(
+                    monthLabel,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
                     ),
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    top[i].key,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  const SizedBox(width: 2),
+                  Icon(
+                    AppIcons.expandMoreRounded,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ],
               ),
-          ],
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// One day tile. Spending days glow (stronger for heavier days), today
-/// has an accent outline, the selected day a filled accent tint.
+/// Neutral day cell with subtle borders, clean income/expense text,
+/// primary-blue selection highlight, and optional peach spending heatmap.
 class _DayCell extends StatelessWidget {
   const _DayCell({
     required this.day,
     required this.inMonth,
     required this.isToday,
+    required this.isSelected,
     required this.income,
     required this.expense,
     required this.heat,
+    required this.heatmapOn,
+    required this.filter,
     required this.hasTransfer,
     required this.onTap,
   });
   final DateTime day;
   final bool inMonth;
   final bool isToday;
+  final bool isSelected;
   final int income;
   final int expense;
   final double heat;
+  final bool heatmapOn;
+  final _CalendarFilter filter;
   final bool hasTransfer;
   final VoidCallback onTap;
+
+  Color? _heatmapColor(bool light) {
+    if (!heatmapOn || !inMonth || expense <= 0) return null;
+    const peach = Color(0xFFF5A97F);
+    if (heat <= 0.33) {
+      return peach.withValues(alpha: light ? 0.12 : 0.10);
+    }
+    if (heat <= 0.66) {
+      return peach.withValues(alpha: light ? 0.22 : 0.17);
+    }
+    return peach.withValues(alpha: light ? 0.34 : 0.25);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final spent = expense > 0 && inMonth;
     final light = scheme.isLight;
-    final active = income > 0 || expense > 0 || hasTransfer;
 
-    final Gradient? gradient = spent && light
-        // Light mode: a clean red wash that deepens with spending.
-        ? LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              FinanceColors.expense.withValues(alpha: 0.07 + 0.22 * heat),
-              FinanceColors.expense.withValues(alpha: 0.04 + 0.14 * heat),
-            ],
-          )
-        : spent
-        ? LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.lerp(
-                scheme.primary,
-                FinanceColors.expenseOf(context),
-                0.35,
-              )!.withValues(alpha: 0.25 + 0.4 * heat),
-              FinanceColors.expense.withValues(alpha: 0.12 + 0.3 * heat),
-            ],
-          )
-        : null;
-    final Color? fill = spent
-        ? null
-        : isToday
-        ? scheme.primary.withValues(alpha: 0.12)
-        : inMonth
-        ? (light
-              ? const Color(0xFFF5F6F9)
-              : scheme.surfaceContainerHighest.withValues(alpha: 0.35))
-        : scheme.surfaceContainerHighest.withValues(alpha: 0.12);
-    final borderColor = isToday
+    final showIncome =
+        income > 0 &&
+        (filter == _CalendarFilter.all || filter == _CalendarFilter.income);
+    final showExpense =
+        expense > 0 &&
+        (filter == _CalendarFilter.all || filter == _CalendarFilter.expense);
+    final showTransfer = hasTransfer && filter == _CalendarFilter.all;
+    final active = showIncome || showExpense || showTransfer;
+
+    final baseFill = inMonth
+        ? (light ? scheme.surface : scheme.cardFill(0.35))
+        : (light ? scheme.surfaceContainerLowest : scheme.cardFill(0.14));
+
+    final heatFill = _heatmapColor(light);
+    final selectedFill = scheme.primary.withValues(alpha: light ? 0.10 : 0.18);
+
+    final Color fill = isSelected
+        ? Color.alphaBlend(selectedFill, heatFill ?? baseFill)
+        : (heatFill != null ? Color.alphaBlend(heatFill, baseFill) : baseFill);
+
+    final borderColor = isSelected
         ? scheme.primary
-        : spent
-        ? FinanceColors.expense.withValues(
-            alpha: light ? 0.18 + 0.4 * heat : 0.35 + 0.5 * heat,
-          )
-        : Colors.transparent;
+        : inMonth
+        ? scheme.cardBorder
+        : scheme.cardBorder.withValues(alpha: 0.45);
 
     // One announcement per day instead of loose numbers: date, what
     // happened, and what a tap does.
     final label = [
       DateFormat('EEEE d MMMM').format(day),
       if (isToday) 'today',
-      if (expense > 0) 'spent ${Money.format(expense)}',
-      if (income > 0) 'earned ${Money.format(income)}',
-      if (hasTransfer) 'has a transfer',
+      if (isSelected) 'selected',
+      if (showExpense) 'spent ${Money.format(expense)}',
+      if (showIncome) 'earned ${Money.format(income)}',
+      if (showTransfer) 'has a transfer',
       if (!active) 'nothing added',
     ].join(', ');
 
     return Semantics(
       button: true,
+      selected: isSelected,
       label: label,
       hint: active ? 'Show entries' : 'Add an entry',
       excludeSemantics: true,
@@ -463,57 +423,81 @@ class _DayCell extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
             color: fill,
-            gradient: gradient,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: borderColor, width: isToday ? 2 : 1),
-            boxShadow: [
-              if (spent && heat > 0.5 && !light)
-                BoxShadow(
-                  color: FinanceColors.expense.withValues(alpha: 0.25 * heat),
-                  blurRadius: 14,
-                  spreadRadius: -4,
-                ),
-            ],
-          ),
-          padding: const EdgeInsets.all(3),
-          // Scales down rather than overflow on small screens.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${day.day}',
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: active || isToday
-                        ? FontWeight.w800
-                        : FontWeight.w600,
-                    color: inMonth
-                        ? scheme.onSurface
-                        : scheme.onSurface.withValues(alpha: 0.3),
-                  ),
-                ),
-                if (income > 0)
-                  _CellAmount(
-                    '+${Money.compact(income)}',
-                    FinanceColors.incomeOf(context),
-                  ),
-                if (expense > 0)
-                  _CellAmount(
-                    '−${Money.compact(expense)}',
-                    spent && !light
-                        ? const Color(0xFFFF8A92)
-                        : FinanceColors.expenseOf(context),
-                  ),
-                if (hasTransfer)
-                  Icon(
-                    AppIcons.swapHorizRounded,
-                    size: 12,
-                    color: scheme.primary,
-                    semanticLabel: 'Transfer',
-                  ),
-              ],
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(
+              color: borderColor,
+              width: isSelected ? 1.5 : 0.75,
             ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${day.day}',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontSize: 12,
+                      fontWeight: isSelected || isToday
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isSelected || isToday
+                          ? scheme.primary
+                          : inMonth
+                          ? scheme.onSurface
+                          : scheme.onSurface.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  if (isToday && !isSelected) ...[
+                    const SizedBox(width: 2),
+                    Container(
+                      width: 4,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (active) ...[
+                const SizedBox(height: 2),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (showIncome)
+                          _CellAmount(
+                            '+${Money.compact(income)}',
+                            FinanceColors.incomeOf(context),
+                          ),
+                        if (showExpense)
+                          _CellAmount(
+                            '−${Money.compact(expense)}',
+                            FinanceColors.expenseOf(context),
+                          ),
+                        if (showTransfer)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Icon(
+                              AppIcons.swapHorizRounded,
+                              size: 11,
+                              color: scheme.primary,
+                              semanticLabel: 'Transfer',
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -542,47 +526,4 @@ class _CellAmount extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Shown until the first entry: what to do, instead of ₹0 cards.
-class _FirstRunHint extends StatelessWidget {
-  const _FirstRunHint();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          const Text('👋', style: TextStyle(fontSize: 26)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add your first transaction',
-                  style: theme.textTheme.titleSmall,
-                ),
-                Text(
-                  'Tap any day below, or the + button, to note what you '
-                  'spent or earned.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

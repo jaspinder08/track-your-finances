@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../core/design/app_icons.dart';
+import '../../core/design/design.dart';
 import '../../core/utils/money.dart';
 import '../transactions/data/entry.dart';
 import '../transactions/data/entry_repository.dart';
@@ -20,7 +21,11 @@ import '../../core/widgets/inner_app_bar.dart';
 /// Transactions not seen before are labelled "New"; add one or all.
 /// Messages never leave the phone.
 class SmsScanScreen extends ConsumerStatefulWidget {
-  const SmsScanScreen({super.key});
+  const SmsScanScreen({super.key, this.onboarding = false});
+
+  /// When true, shows a clear Done/Continue path back to onboarding's
+  /// "You're all set" screen.
+  final bool onboarding;
 
   @override
   ConsumerState<SmsScanScreen> createState() => _SmsScanScreenState();
@@ -73,12 +78,15 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
     await startSmsWatch();
     try {
       final since = DateTime.now().subtract(const Duration(days: _days));
-      final msgs = await SmsQuery().querySms(
-        kinds: [SmsQueryKind.inbox],
-        count: 600,
-      );
-      final seen = await loadSeen();
-      final done = await loadDone();
+      final results = await Future.wait<dynamic>([
+        SmsQuery().querySms(kinds: [SmsQueryKind.inbox], count: 600),
+        loadSeen(),
+        loadDone(),
+        Future<void>.delayed(const Duration(milliseconds: 2000)),
+      ]);
+      final msgs = results[0] as List<SmsMessage>;
+      final seen = results[1] as Set<String>;
+      final done = results[2] as Set<String>;
       final found = <SmsTxn>[];
       for (final m in msgs) {
         final date = m.date;
@@ -158,6 +166,11 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
               onPressed: _scan,
               icon: const Icon(AppIcons.cloudSyncOutlined),
             ),
+          if (widget.onboarding && _stage != _Stage.scanning)
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
         ],
       ),
       bottomNavigationBar: _stage == _Stage.done && toAdd.length > 1
@@ -172,6 +185,16 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
                   onPressed: () => _add(toAdd),
                   icon: const Icon(AppIcons.addRounded),
                   label: Text('Add all ${toAdd.length}'),
+                ),
+              ),
+            )
+          : widget.onboarding && _stage == _Stage.done && toAdd.isEmpty
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: AppButton(
+                  label: 'Continue',
+                  onPressed: () => Navigator.pop(context),
                 ),
               ),
             )

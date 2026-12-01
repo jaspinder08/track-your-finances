@@ -78,20 +78,19 @@ class TopBar extends ConsumerWidget {
                 tooltip: 'Menu',
               ),
               const Spacer(),
-              if (onScanSms != null)
+              if (onScanSms != null) ...[
                 RoundIconButton(
                   icon: AppIcons.chatText,
                   onPressed: onScanSms!,
                   tooltip: 'Scan SMS',
                 ),
-              if (!isCalendar) ...[
-                if (onScanSms != null) const SizedBox(width: 4),
-                RoundIconButton(
-                  icon: AppIcons.autoAwesomeRounded,
-                  onPressed: onReports,
-                  tooltip: 'Insights',
-                ),
+                const SizedBox(width: 4),
               ],
+              RoundIconButton(
+                icon: AppIcons.autoAwesomeRounded,
+                onPressed: onReports,
+                tooltip: 'Insights',
+              ),
             ],
           ),
           if (isCalendar)
@@ -184,50 +183,19 @@ class TopBar extends ConsumerWidget {
                             child: c,
                           ),
                         ),
-                        child: Row(
+                        child: ExcludeSemantics(
                           key: ValueKey('$hidden$balancePaise'),
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ExcludeSemantics(
-                              child: Text(
-                                hidden
-                                    ? '₹ • • • • •'
-                                    : '${balancePaise < 0 ? '−' : ''}${Money.format(balancePaise.abs())}',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  color: balancePaise < 0
-                                      ? FinanceColors.expenseOf(context)
-                                      : theme.colorScheme.onSurface,
-                                ),
-                              ),
+                          child: Text(
+                            hidden
+                                ? '₹ • • • • •'
+                                : '${balancePaise < 0 ? '−' : ''}${Money.format(balancePaise.abs())}',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: balancePaise < 0
+                                  ? FinanceColors.expenseOf(context)
+                                  : theme.colorScheme.onSurface,
                             ),
-                            const SizedBox(width: 6),
-                            Semantics(
-                              container: true,
-                              button: true,
-                              label: hidden ? 'Show balance' : 'Hide balance',
-                              excludeSemantics: true,
-                              child: InkResponse(
-                                radius: 18,
-                                onTap: () => ref
-                                    .read(hideBalanceProvider.notifier)
-                                    .toggle(),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(5),
-                                  child: Icon(
-                                    hidden
-                                        ? AppIcons.visibilityOffOutlined
-                                        : AppIcons.visibilityOutlined,
-                                    size: 16,
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                    semanticLabel: hidden
-                                        ? 'Show balance'
-                                        : 'Hide balance',
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ],

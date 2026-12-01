@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-/// Plain icon button used in the top bar: no fill, border or shadow
-/// behind the icon, a standard 48×48 target and round ripple.
+import '../design/surface.dart';
+
+/// Round container icon button used in the top bar: subtle surface fill,
+/// hairline border, 42×42 touch target, and circular ripple.
 class RoundIconButton extends StatelessWidget {
   const RoundIconButton({
     super.key,
@@ -19,13 +21,26 @@ class RoundIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final button = IconButton(
-      icon: Icon(icon),
-      onPressed: onPressed,
-      tooltip: tooltip,
-      iconSize: 24,
-      color: scheme.onSurface,
+    final light = scheme.isLight;
+    Widget button = Material(
+      color: light ? scheme.surface : scheme.cardFill(0.65),
+      shape: CircleBorder(
+        side: BorderSide(color: scheme.cardBorder, width: 0.75),
+      ),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onPressed,
+        child: Container(
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
+          child: Icon(icon, size: 20, color: scheme.onSurface),
+        ),
+      ),
     );
+    if (tooltip != null) {
+      button = Tooltip(message: tooltip!, child: button);
+    }
     if (badge == null || badge == 0) return button;
     return Badge.count(
       count: badge!,

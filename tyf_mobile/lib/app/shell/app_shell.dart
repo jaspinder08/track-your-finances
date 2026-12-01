@@ -6,13 +6,11 @@ import '../../core/design/motion.dart';
 
 import '../../features/budgets/screens/budgets_screen.dart';
 import '../../features/budgets/widgets/budget_sheet.dart';
-import '../../features/calendar/data/calendar_month_provider.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
-import '../../features/budgets/data/budget_repository.dart';
 import '../../core/navigation/page_route.dart';
+import '../../features/account/screens/profile_screen.dart';
 import '../../features/accounts/account_balances.dart';
 import '../../features/accounts/accounts_screen.dart';
-import '../../features/history/history_screen.dart';
 import '../../features/insights/insights_sheet.dart';
 import '../../features/notifications/notifications.dart';
 import '../../features/sms/sms_scan_screen.dart';
@@ -66,25 +64,29 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   static const _items = [
-    NavItem(AppIcons.calendarMonthOutlined, AppIcons.calendarMonth, 'Calendar'),
+    NavItem(
+      AppIcons.calendarMonthOutlined,
+      AppIcons.calendarMonthOutlined,
+      'Calendar',
+    ),
+    NavItem(AppIcons.insightsOutlined, AppIcons.insightsOutlined, 'Analytics'),
     NavItem(
       AppIcons.pieChartOutlineRounded,
-      AppIcons.pieChartRounded,
+      AppIcons.pieChartOutlineRounded,
       'Budgets',
     ),
     NavItem(
-      AppIcons.receiptLongOutlined,
-      AppIcons.receiptLongRounded,
-      'History',
+      AppIcons.personOutlineRounded,
+      AppIcons.personOutlineRounded,
+      'Profile',
     ),
-    NavItem(AppIcons.insightsOutlined, AppIcons.insightsRounded, 'Analytics'),
   ];
 
   static const _pages = [
     CalendarScreen(),
-    BudgetsScreen(),
-    HistoryScreen(asTab: true),
     AnalyticsScreen(),
+    BudgetsScreen(),
+    ProfileScreen(asTab: true),
   ];
 
   @override
@@ -107,29 +109,15 @@ class _AppShellState extends ConsumerState<AppShell>
                   .values
                   .fold(0, (s, v) => s + v),
               compact: _scrolled[_index],
-              selectedMonth: _index == 0
-                  ? ref.watch(selectedMonthProvider)
-                  : null,
-              onMonthTap: _index == 0
-                  ? () => showMonthPickerSheet(
-                      context,
-                      selected: ref.read(selectedMonthProvider),
-                      onSelected: ref
-                          .read(selectedMonthProvider.notifier)
-                          .setMonth,
-                    )
-                  : null,
-              onScanSms: _index == 0
-                  ? () => Navigator.of(
-                      context,
-                    ).push(appPageRoute<void>(const SmsScanScreen()))
-                  : null,
+              onScanSms: () => Navigator.of(
+                context,
+              ).push(appPageRoute<void>(const SmsScanScreen())),
               onMenu: () => _scaffoldKey.currentState?.openDrawer(),
               onBalance: () => Navigator.of(
                 context,
               ).push(appPageRoute<void>(const AccountsScreen())),
               onReports: () =>
-                  showInsightsSheet(context, onOpenReports: () => _go(3)),
+                  showInsightsSheet(context, onOpenReports: () => _go(1)),
             ),
             Expanded(
               child: FadeTransition(
@@ -183,7 +171,7 @@ class _AppShellState extends ConsumerState<AppShell>
         // + matches the tab: Budgets sets a budget, others add an entry.
         onAdd: () {
           if (showAddHint) ref.read(addHintProvider.notifier).dismiss();
-          if (_index == 1) {
+          if (_index == 2) {
             showBudgetSheet(context);
           } else {
             showAddTransactionScreen(context);
