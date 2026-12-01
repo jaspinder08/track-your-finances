@@ -376,11 +376,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   ignoring: keyboard > 0,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerLow,
+                      color: scheme.surface,
                       border: Border(
-                        top: BorderSide(
-                          color: scheme.outlineVariant.withValues(alpha: 0.5),
-                        ),
+                        top: BorderSide(color: scheme.cardBorder, width: 0.75),
                       ),
                     ),
                     child: SafeArea(
@@ -392,52 +390,27 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                           children: [
                             if (!_isEditing)
                               Flexible(
-                                child: TextButton(
+                                child: AppButton(
+                                  label: 'Save & add another',
+                                  variant: AppButtonVariant.text,
+                                  fullWidth: false,
+                                  height: 48,
                                   onPressed: _saving
                                       ? null
                                       : () => _save(another: true),
-                                  child: const FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      'Save & add another',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
                                 ),
                               ),
                             const SizedBox(width: 8),
-                            FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(0, 48),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                ),
-                              ),
+                            AppButton(
+                              label: _done ? 'Saved' : 'Save',
+                              icon: _done
+                                  ? AppIcons.checkCircleOutlineRounded
+                                  : AppIcons.checkRounded,
+                              fullWidth: false,
                               // Stays enabled-looking while showing "Saved".
                               onPressed: _done
                                   ? () {}
                                   : (_saving ? null : _save),
-                              icon: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                transitionBuilder: (c, a) =>
-                                    ScaleTransition(scale: a, child: c),
-                                child: Icon(
-                                  _done
-                                      ? AppIcons.checkCircleOutlineRounded
-                                      : AppIcons.checkRounded,
-                                  key: ValueKey(_done),
-                                  size: 20,
-                                ),
-                              ),
-                              label: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
-                                child: Text(
-                                  _done ? 'Saved' : 'Save',
-                                  key: ValueKey(_done),
-                                ),
-                              ),
                             ),
                           ],
                         ),
@@ -617,75 +590,63 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         : ref.watch(categorySetProvider).income;
 
     return [
-      // Payment method + repeat, tinted with the accent.
-      Container(
+      // Payment method + repeat.
+      AppCard(
+        showShadow: false,
         padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-        decoration: BoxDecoration(
-          color: scheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-        ),
         child: Column(
           children: [
             Row(
               children: [
-                PopupMenuButton<String>(
-                  tooltip: isExpense ? 'Paid with' : 'Received via',
-                  initialValue: _paymentMethod,
-                  onSelected: (m) => setState(() => _paymentMethod = m),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  itemBuilder: (_) => [
-                    for (final m in paymentMethods)
-                      PopupMenuItem(
-                        value: m,
-                        child: Row(
+                InkWell(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  onTap: () => _pickPaymentMethod(context, isExpense),
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
+                          ),
+                          child: Icon(
+                            paymentMethodIcons[_paymentMethod],
+                            color: scheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(paymentMethodIcons[m], size: 20),
-                            const SizedBox(width: 12),
-                            Text(m),
+                            Text(
+                              isExpense ? 'Paid with' : 'Received via',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Text(
+                                  _paymentMethod,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  AppIcons.expandMoreRounded,
+                                  size: 18,
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
                           ],
                         ),
-                      ),
-                  ],
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: scheme.primary.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(
-                          paymentMethodIcons[_paymentMethod],
-                          color: scheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isExpense ? 'Paid with' : 'Received via',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              Text(
-                                _paymentMethod,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const Icon(AppIcons.arrowDropDownRounded),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -759,25 +720,279 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         },
         subcategory: subs.isEmpty
             ? null
-            : AppDropdown<String?>(
-                // New key per category => the dropdown rebuilds empty
-                // with that category's subcategories.
-                key: ValueKey(_category!.name),
-                value: _subcategory,
-                label: 'Subcategory (optional)',
-                prefixIcon: const Icon(AppIcons.subdirectoryArrowRightRounded),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('None'),
+            : InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.hero),
+                onTap: () => _pickSubcategory(context, subs),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: 'Subcategory (optional)',
+                    prefixIcon: const Icon(
+                      AppIcons.subdirectoryArrowRightRounded,
+                    ),
+                    suffixIcon: Icon(
+                      AppIcons.expandMoreRounded,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    filled: true,
+                    fillColor: scheme.cardFill(),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                      vertical: AppSpace.md,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.hero),
+                      borderSide: BorderSide(
+                        color: scheme.cardBorder,
+                        width: 0.75,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.hero),
+                      borderSide: BorderSide(
+                        color: scheme.cardBorder,
+                        width: 0.75,
+                      ),
+                    ),
                   ),
-                  for (final s in subs)
-                    DropdownMenuItem<String?>(value: s, child: Text(s)),
-                ],
-                onChanged: (s) => setState(() => _subcategory = s),
+                  child: Text(
+                    _subcategory ?? 'None',
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: _subcategory == null
+                          ? scheme.onSurfaceVariant
+                          : scheme.onSurface,
+                    ),
+                  ),
+                ),
               ),
       ),
     ];
+  }
+
+  Future<void> _pickSubcategory(BuildContext context, List<String> subs) async {
+    final options = <String?>[null, ...subs];
+    final picked = await showAppSheet<String?>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final scheme = theme.colorScheme;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            0,
+            AppSpace.lg,
+            AppSpace.xl + MediaQuery.paddingOf(ctx).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Subcategory',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Choose a subcategory for ${_category!.name}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(AppIcons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.md),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.45,
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpace.sm),
+                  itemBuilder: (_, i) {
+                    final s = options[i];
+                    final selected = s == _subcategory;
+                    return AppCard(
+                      showShadow: false,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.pop(ctx, s ?? '');
+                      },
+                      borderColor: selected ? scheme.primary : null,
+                      borderWidth: selected ? 1.5 : 0.75,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s ?? 'None',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: s == null
+                                    ? scheme.onSurfaceVariant
+                                    : scheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (selected)
+                            Icon(
+                              AppIcons.checkRounded,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _subcategory = picked.isEmpty ? null : picked);
+    }
+  }
+
+  Future<void> _pickPaymentMethod(BuildContext context, bool isExpense) async {
+    final picked = await showAppSheet<String>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final scheme = theme.colorScheme;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            0,
+            AppSpace.lg,
+            AppSpace.xl + MediaQuery.paddingOf(ctx).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isExpense ? 'Paid with' : 'Received via',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Choose an account',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(AppIcons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.md),
+              for (var i = 0; i < paymentMethods.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpace.sm),
+                Builder(
+                  builder: (_) {
+                    final m = paymentMethods[i];
+                    final selected = m == _paymentMethod;
+                    return AppCard(
+                      showShadow: false,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        Navigator.pop(ctx, m);
+                      },
+                      borderColor: selected ? scheme.primary : null,
+                      borderWidth: selected ? 1.5 : 0.75,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? scheme.primary.withValues(alpha: 0.14)
+                                  : scheme.surfaceContainerHighest.withValues(
+                                      alpha: 0.6,
+                                    ),
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                            child: Icon(
+                              paymentMethodIcons[m],
+                              size: 20,
+                              color: selected
+                                  ? scheme.primary
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpace.md),
+                          Expanded(
+                            child: Text(
+                              m,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          if (selected)
+                            Icon(
+                              AppIcons.checkRounded,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+    if (picked != null && mounted) {
+      setState(() => _paymentMethod = picked);
+    }
   }
 
   List<Widget> _goalCards(ThemeData theme) {
@@ -788,17 +1003,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextFormField(
+            AppTextField(
               controller: _savedSoFar,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'Already saved (optional)',
-                prefixIcon: Icon(AppIcons.savingsOutlined),
-                prefixText: '₹ ',
-              ),
+              label: 'Already saved (optional)',
+              prefixIcon: const Icon(AppIcons.savingsOutlined),
+              prefixText: '₹ ',
               validator: (v) {
                 if (v == null || v.trim().isEmpty) return null;
                 final s = parsePaise(v);
@@ -1267,7 +1480,8 @@ class _RepeatRow extends StatelessWidget {
                 tooltip: 'More',
               ),
               const SizedBox(width: 8),
-              Expanded(
+              SizedBox(
+                width: 128,
                 child: AppDropdown<RepeatUnit>(
                   value: unit,
                   items: [
@@ -1485,7 +1699,7 @@ class _ChipRow extends StatelessWidget {
             ),
             side: BorderSide(color: isSelected ? color : scheme.outlineVariant),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
           );
         },
@@ -1516,21 +1730,12 @@ class _TransferCard extends FormField<void> {
            return Column(
              crossAxisAlignment: CrossAxisAlignment.stretch,
              children: [
-               Container(
+               AppCard(
                  // No right padding: chip rows scroll to the card's edge,
                  // with space only after the last chip.
                  padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
-                 clipBehavior: Clip.antiAlias,
-                 decoration: BoxDecoration(
-                   color: scheme.isLight
-                       ? Colors.white
-                       : scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                   boxShadow: scheme.cardShadow,
-                   borderRadius: BorderRadius.circular(12),
-                   border: Border.all(
-                     color: field.hasError ? scheme.error : scheme.cardBorder,
-                   ),
-                 ),
+                 showShadow: false,
+                 borderColor: field.hasError ? scheme.error : null,
                  child: Column(
                    crossAxisAlignment: CrossAxisAlignment.stretch,
                    children: [

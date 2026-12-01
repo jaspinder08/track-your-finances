@@ -178,14 +178,10 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size.fromHeight(52),
-                  ),
+                child: AppButton(
+                  label: 'Add all ${toAdd.length}',
+                  icon: AppIcons.addRounded,
                   onPressed: () => _add(toAdd),
-                  icon: const Icon(AppIcons.addRounded),
-                  label: Text('Add all ${toAdd.length}'),
                 ),
               ),
             )
@@ -472,14 +468,13 @@ class _FoundTile extends StatelessWidget {
                     ),
                   ],
                 )
-              : FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    shape: const StadiumBorder(),
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                  ),
+              : AppButton(
+                  label: 'Add',
+                  variant: AppButtonVariant.tonal,
+                  fullWidth: false,
+                  height: 36,
+                  radius: AppRadius.md,
                   onPressed: onAdd,
-                  child: const Text('Add'),
                 ),
         ],
       ),

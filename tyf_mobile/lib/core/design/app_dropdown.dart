@@ -41,6 +41,10 @@ class AppDropdown<T> extends StatelessWidget {
       onChanged: onChanged,
       validator: validator,
       isExpanded: isExpanded,
+      borderRadius: BorderRadius.circular(AppRadius.hero),
+      dropdownColor: scheme.isLight
+          ? scheme.surface
+          : scheme.surfaceContainerHigh,
       icon: Icon(
         AppIcons.expandMoreRounded,
         size: 18,
