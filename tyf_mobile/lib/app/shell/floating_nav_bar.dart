@@ -48,7 +48,7 @@ class FloatingNavBar extends StatelessWidget {
               radius: 32,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                height: 52,
+                height: 46,
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -72,22 +72,22 @@ class FloatingNavBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 0, 32, 12),
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
         child: Container(
-          height: 72,
+          height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           // Flat surface with a hairline and a neutral lift: no accent
           // gradient or coloured glow.
           decoration: BoxDecoration(
             color: light ? Colors.white : scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(36),
+            borderRadius: BorderRadius.circular(32),
             border: Border.all(color: scheme.cardBorder),
             boxShadow: light
                 ? const [
                     BoxShadow(
                       color: Color(0x1A1B2333),
-                      blurRadius: 24,
-                      offset: Offset(0, 8),
+                      blurRadius: 20,
+                      offset: Offset(0, 6),
                       spreadRadius: -4,
                     ),
                   ]
@@ -99,15 +99,18 @@ class FloatingNavBar extends StatelessWidget {
               tab(1),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: FloatingActionButton(
-                  heroTag: 'add',
-                  onPressed: onAdd,
-                  elevation: 0,
-                  shape: const CircleBorder(),
-                  backgroundColor: scheme.primary,
-                  foregroundColor: scheme.onPrimary,
-                  tooltip: 'Add transaction',
-                  child: const Icon(AppIcons.addRounded, size: 32),
+                child: SizedBox.square(
+                  dimension: 50,
+                  child: FloatingActionButton(
+                    heroTag: 'add',
+                    onPressed: onAdd,
+                    elevation: 0,
+                    shape: const CircleBorder(),
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
+                    tooltip: 'Add transaction',
+                    child: const Icon(AppIcons.addRounded, size: 28),
+                  ),
                 ),
               ),
               tab(2),

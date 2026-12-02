@@ -82,18 +82,32 @@ class _AppShellState extends ConsumerState<AppShell>
     ),
   ];
 
-  static const _pages = [
-    CalendarScreen(),
-    AnalyticsScreen(),
-    BudgetsScreen(),
-    ProfileScreen(asTab: true),
-  ];
-
   @override
   Widget build(BuildContext context) {
     ref.watch(budgetAlertsProvider); // notifies on budget thresholds
     final showAddHint = ref.watch(addHintProvider);
     final backupCount = _index == 0 ? ref.watch(backupPromptProvider) : null;
+    final topBar = TopBar(
+      // Same total as the Accounts page (includes balances set there).
+      balancePaise: ref
+          .watch(accountBalancesProvider)
+          .values
+          .fold(0, (s, v) => s + v),
+      compact: _index != 1 && _scrolled[_index],
+      onScanSms: () =>
+          Navigator.of(context).push(appPageRoute<void>(const SmsScanScreen())),
+      onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+      onBalance: () => Navigator.of(
+        context,
+      ).push(appPageRoute<void>(const AccountsScreen())),
+      onReports: () => showInsightsSheet(context, onOpenReports: () => _go(1)),
+    );
+    final pages = [
+      const CalendarScreen(),
+      AnalyticsScreen(header: topBar),
+      const BudgetsScreen(),
+      const ProfileScreen(asTab: true),
+    ];
     final scaffold = Scaffold(
       key: _scaffoldKey,
       drawer: const AppDrawer(),
@@ -102,23 +116,7 @@ class _AppShellState extends ConsumerState<AppShell>
         bottom: false,
         child: Column(
           children: [
-            TopBar(
-              // Same total as the Accounts page (includes balances set there).
-              balancePaise: ref
-                  .watch(accountBalancesProvider)
-                  .values
-                  .fold(0, (s, v) => s + v),
-              compact: _scrolled[_index],
-              onScanSms: () => Navigator.of(
-                context,
-              ).push(appPageRoute<void>(const SmsScanScreen())),
-              onMenu: () => _scaffoldKey.currentState?.openDrawer(),
-              onBalance: () => Navigator.of(
-                context,
-              ).push(appPageRoute<void>(const AccountsScreen())),
-              onReports: () =>
-                  showInsightsSheet(context, onOpenReports: () => _go(1)),
-            ),
+            if (_index != 1) topBar,
             Expanded(
               child: FadeTransition(
                 opacity: CurvedAnimation(
@@ -139,7 +137,7 @@ class _AppShellState extends ConsumerState<AppShell>
                   child: IndexedStack(
                     index: _index,
                     children: [
-                      for (var i = 0; i < _pages.length; i++)
+                      for (var i = 0; i < pages.length; i++)
                         TabVisit(
                           visits: _visits[i],
                           child: NotificationListener<ScrollUpdateNotification>(
@@ -153,7 +151,7 @@ class _AppShellState extends ConsumerState<AppShell>
                               }
                               return false;
                             },
-                            child: _pages[i],
+                            child: pages[i],
                           ),
                         ),
                     ],

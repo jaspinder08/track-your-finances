@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyf_mobile/features/analytics/analytics_data.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
@@ -37,10 +38,10 @@ void main() {
     e(EntryType.expense, 1000, DateTime(2026, 2, 2), cat: 'Food', pay: 'UPI'),
   ];
 
-  test('this month: totals, categories, savings vs last month', () {
+  test('monthly: totals, categories, savings vs last month', () {
     final d = AnalyticsData.compute(
       entries,
-      AnalyticsPeriod.thisMonth,
+      AnalyticsPeriod.monthly,
       now: now,
     );
     expect(d.income, 1700000);
@@ -52,21 +53,46 @@ void main() {
     expect(d.savedChange, closeTo(2 / 3, 0.01)); // 5,000 vs 3,000
     expect(d.months, hasLength(6));
     expect(d.months.last.expense, 1200000);
+    expect(d.buckets, hasLength(5)); // W1..W5 in Nov
   });
 
-  test('last 6 months and this year cover the right spans', () {
+  test('6 months and yearly cover the right spans', () {
     final six = AnalyticsData.compute(
       entries,
-      AnalyticsPeriod.last6Months,
+      AnalyticsPeriod.sixMonths,
       now: now,
     );
     expect(six.expense, 1900000); // Oct + Nov, not Feb
     final year = AnalyticsData.compute(
       entries,
-      AnalyticsPeriod.thisYear,
+      AnalyticsPeriod.yearly,
       now: now,
     );
     expect(year.expense, 2000000);
     expect(year.months, hasLength(11)); // Jan–Nov
+  });
+
+  test('custom range and selected month filter accurately', () {
+    final oct = AnalyticsData.compute(
+      entries,
+      AnalyticsPeriod.monthly,
+      now: now,
+      selectedMonth: DateTime(2026, 10),
+    );
+    expect(oct.income, 1000000);
+    expect(oct.expense, 700000);
+
+    final custom = AnalyticsData.compute(
+      entries,
+      AnalyticsPeriod.custom,
+      now: now,
+      customRange: DateTimeRange(
+        start: DateTime(2026, 11, 1),
+        end: DateTime(2026, 11, 5),
+      ),
+    );
+    expect(custom.income, 1700000);
+    expect(custom.expense, 800000);
+    expect(custom.buckets, hasLength(5)); // daily buckets for 5-day span
   });
 }

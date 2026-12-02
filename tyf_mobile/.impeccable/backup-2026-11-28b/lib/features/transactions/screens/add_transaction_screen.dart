@@ -1253,7 +1253,7 @@ class _RepeatRow extends StatelessWidget {
                     ),
                   ),
                   items: [
-                    for (final u in RepeatUnit.values)
+                    for (final u in Rep.eatUnit.values)
                       DropdownMenuItem(
                         value: u,
                         child: Text(every == 1 ? u.one : u.many),
