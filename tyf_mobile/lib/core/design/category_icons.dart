@@ -218,8 +218,8 @@ Color categoryColor(String? name) {
   return categoryPalette[i % categoryPalette.length];
 }
 
-/// The one category tile used everywhere: a rounded square in the
-/// category's colour with a white icon.
+/// The one category tile used everywhere: a flat, softly tinted rounded
+/// square with a coloured icon.
 class CategoryTile extends StatelessWidget {
   const CategoryTile({
     super.key,
@@ -238,22 +238,16 @@ class CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = color ?? categoryColor(name);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.29),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            c.withValues(alpha: 0.95),
-            Color.lerp(c, Colors.black, 0.35)!,
-          ],
-        ),
+        borderRadius: BorderRadius.circular(size * 0.28),
+        color: c.withValues(alpha: isDark ? 0.18 : 0.12),
       ),
-      child: CategoryGlyph(glyph, size: size * 0.5, color: Colors.white),
+      child: CategoryGlyph(glyph, size: size * 0.52, color: c),
     );
   }
 }

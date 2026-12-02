@@ -68,10 +68,7 @@ class _WheelTimePickerSheetState extends State<_WheelTimePickerSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final hourLabel = _two(_hourIndex + 1);
-    final minuteLabel = _two(_minute);
-    final periodLabel = _periodIndex == 0 ? 'AM' : 'PM';
-
+ 
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpace.lg,

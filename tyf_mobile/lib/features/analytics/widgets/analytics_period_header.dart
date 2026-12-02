@@ -34,10 +34,10 @@ class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
   final VoidCallback onPickCustom;
 
   @override
-  double get minExtent => 96;
+  double get minExtent => value == AnalyticsPeriod.monthly ? 52 : 96;
 
   @override
-  double get maxExtent => 96;
+  double get maxExtent => value == AnalyticsPeriod.monthly ? 52 : 96;
 
   @override
   Widget build(
@@ -59,19 +59,22 @@ class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
       ),
       padding: const EdgeInsets.fromLTRB(AppSpace.lg, 6, AppSpace.lg, 8),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        mainAxisAlignment: value == AnalyticsPeriod.monthly
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.spaceBetween,
         children: [
           AnalyticsPeriodSwitch(value: value, onChanged: onChanged),
-          AnalyticsPeriodRangeBar(
-            period: value,
-            rangeLabel: rangeLabel,
-            isCurrentMonth: isCurrentMonth,
-            onPrevMonth: onPrevMonth,
-            onNextMonth: onNextMonth,
-            onPickMonth: onPickMonth,
-            onPickYear: onPickYear,
-            onPickCustom: onPickCustom,
-          ),
+          if (value != AnalyticsPeriod.monthly)
+            AnalyticsPeriodRangeBar(
+              period: value,
+              rangeLabel: rangeLabel,
+              isCurrentMonth: isCurrentMonth,
+              onPrevMonth: onPrevMonth,
+              onNextMonth: onNextMonth,
+              onPickMonth: onPickMonth,
+              onPickYear: onPickYear,
+              onPickCustom: onPickCustom,
+            ),
         ],
       ),
     );

@@ -26,6 +26,7 @@ class AppTextField extends StatelessWidget {
     this.autofocus = false,
     this.maxLength,
     this.maxLines = 1,
+    this.contentPadding,
     this.inputFormatters,
     this.validator,
     this.onChanged,
@@ -50,6 +51,7 @@ class AppTextField extends StatelessWidget {
   final bool autofocus;
   final int? maxLength;
   final int? maxLines;
+  final EdgeInsetsGeometry? contentPadding;
   final List<TextInputFormatter>? inputFormatters;
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
@@ -90,10 +92,12 @@ class AppTextField extends StatelessWidget {
         suffixIcon: suffixIcon,
         filled: true,
         fillColor: scheme.cardFill(),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.lg,
-          vertical: AppSpace.lg,
-        ),
+        contentPadding:
+            contentPadding ??
+            const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.lg,
+            ),
         border: border(scheme.cardBorder, 0.75),
         enabledBorder: border(scheme.cardBorder, 0.75),
         focusedBorder: border(scheme.primary, 1.2),

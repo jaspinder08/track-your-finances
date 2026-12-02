@@ -4,12 +4,9 @@ import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
-import '../../../core/design/category_icons.dart';
 import '../../../core/design/design.dart';
-import '../../../core/design/surface.dart';
 import '../../../core/utils/money.dart';
 import '../../categories/data/category_repository.dart';
-import '../../transactions/data/entry.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../../transactions/screens/add_transaction_screen.dart';
 import '../../transactions/widgets/swipe_entry.dart';

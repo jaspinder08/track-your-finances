@@ -13,11 +13,11 @@ class AppCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpace.lg),
     this.onTap,
     this.tint,
-    this.radius = AppRadius.card,
+    this.radius = AppRadius.cardLarge,
     this.border = true,
     this.borderColor,
     this.borderWidth = 1,
-    this.showShadow = true,
+    this.showShadow = false,
   });
 
   final Widget child;

@@ -166,7 +166,6 @@ const paymentMethods = [
   'Wallet',
 ];
 
-/// Places money can move between. TODO(phase 3): user-defined accounts.
 const accounts = [
   'Cash',
   'Bank account',

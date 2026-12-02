@@ -445,7 +445,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       EntryType.transfer => 'Optional',
       EntryType.goal => 'e.g. New laptop',
     };
-    final needsName = _type == EntryType.goal;
 
     return AppCard(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),

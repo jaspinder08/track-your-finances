@@ -2,45 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
-import '../../categories/data/category_repository.dart';
 import '../data/setup_prefs.dart';
 import 'setup_primitives.dart';
 
-/// The suggested budget split, as shares of the monthly total.
-const setupDefaultSplit = {
-  'Food': 0.32,
-  'Bills': 0.28,
-  'Travel': 0.20,
-  'Shopping': 0.20,
-};
-
 const setupQuickBudgets = [15000, 25000, 40000]; // rupees
-
-final _inr = NumberFormat.decimalPattern('en_IN');
 
 class SetupBudgetStep extends ConsumerStatefulWidget {
   const SetupBudgetStep({
     super.key,
     required this.totalRupees,
+    required this.repeatMonthly,
     required this.controller,
-    required this.split,
     required this.onTotal,
     required this.onQuick,
-    required this.onSplit,
+    required this.onRepeatChanged,
+    required this.onSubmit,
   });
 
   final int totalRupees;
+  final bool repeatMonthly;
   final TextEditingController controller;
-  final Map<String, double> split;
   final ValueChanged<int> onTotal;
   final ValueChanged<int> onQuick;
-  final ValueChanged<Map<String, double>> onSplit;
+  final ValueChanged<bool> onRepeatChanged;
+  final VoidCallback onSubmit;
 
   @override
   ConsumerState<SetupBudgetStep> createState() => _SetupBudgetStepState();
@@ -56,33 +45,13 @@ class _SetupBudgetStepState extends ConsumerState<SetupBudgetStep> {
     super.dispose();
   }
 
-  Future<void> _edit(BuildContext context, String name, String? glyph) async {
-    final current = (widget.totalRupees * widget.split[name]!).round();
-    final result = await showAppSheet<int>(
-      context: context,
-      builder: (_) => SetupSplitEditor(
-        name: name,
-        glyph: glyph,
-        rupees: current,
-      ),
-    );
-    if (result == null) return;
-    final next = Map.of(widget.split);
-    if (result <= 0 || widget.totalRupees == 0) {
-      next.remove(name);
-    } else {
-      next[name] = result / widget.totalRupees;
-    }
-    widget.onSplit(next);
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final cats = ref.watch(categorySetProvider).expense;
     final monthStart = ref.watch(monthStartDayProvider);
-    final entries = widget.split.entries.toList();
+    final now = DateTime.now();
+    final startingMonth = DateFormat('MMMM y').format(now);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,11 +73,13 @@ class _SetupBudgetStepState extends ConsumerState<SetupBudgetStep> {
                   keyboardType: _keyboardAllowed
                       ? TextInputType.number
                       : TextInputType.none,
+                  textInputAction: TextInputAction.done,
                   inputFormatters: const [IndianDigitsFormatter(max: 9999999)],
                   style: _amountStyle(context),
                   cursorColor: scheme.primary,
                   onTap: () {
                     if (_keyboardAllowed) return;
+                    _budgetFocus.unfocus();
                     setState(() => _keyboardAllowed = true);
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (!mounted) return;
@@ -117,6 +88,7 @@ class _SetupBudgetStepState extends ConsumerState<SetupBudgetStep> {
                     });
                   },
                   onChanged: (s) => widget.onTotal(parseRupees(s)),
+                  onSubmitted: (_) => widget.onSubmit(),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -146,53 +118,72 @@ class _SetupBudgetStepState extends ConsumerState<SetupBudgetStep> {
           ],
         ),
         const SizedBox(height: 24),
-        Row(
-          children: [
-            const Expanded(child: SetupFieldLabel('Suggested split')),
-            if (widget.split.length < setupDefaultSplit.length)
-              TextButton(
-                onPressed: () => widget.onSplit(Map.of(setupDefaultSplit)),
-                child: const Text('Reset'),
-              ),
-          ],
-        ),
         SetupPanel(
-          child: entries.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'No categories left. Tap Reset to split the budget again.',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Repeat every month',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.repeatMonthly
+                              ? 'Applies automatically from $startingMonth onward'
+                              : 'Applies only to $startingMonth',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Switch(
+                    value: widget.repeatMonthly,
+                    onChanged: widget.onRepeatChanged,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Divider(
+                height: 1,
+                color: scheme.outlineVariant.withValues(alpha: 0.35),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Icon(
+                    AppIcons.calendarMonthOutlined,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Starting month',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
-                )
-              : Column(
-                  children: [
-                    for (var i = 0; i < entries.length; i++) ...[
-                      if (i > 0)
-                        Divider(
-                          height: 1,
-                          color: scheme.outlineVariant.withValues(alpha: 0.4),
-                        ),
-                      Builder(
-                        builder: (_) {
-                          final glyph = cats
-                              .where((c) => c.name == entries[i].key)
-                              .firstOrNull
-                              ?.emoji;
-                          return SetupSplitRow(
-                            name: entries[i].key,
-                            glyph: glyph,
-                            rupees:
-                                (widget.totalRupees * entries[i].value).round(),
-                            onTap: () => _edit(context, entries[i].key, glyph),
-                          );
-                        },
-                      ),
-                    ],
-                  ],
-                ),
+                  const Spacer(),
+                  Text(
+                    startingMonth,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         InkWell(
@@ -299,163 +290,6 @@ class SetupQuickChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class SetupSplitRow extends StatelessWidget {
-  const SetupSplitRow({
-    super.key,
-    required this.name,
-    required this.glyph,
-    required this.rupees,
-    required this.onTap,
-  });
-
-  final String name;
-  final String? glyph;
-  final int rupees;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final amount = Money.format(rupees * 100);
-    return Semantics(
-      button: true,
-      label: '$name, $amount. Edit or remove',
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Row(
-            children: [
-              CategoryTile(name: name, glyph: glyph, size: 36),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  name,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Text(
-                amount,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                PhosphorIconsRegular.caretRight,
-                size: 16,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bottom sheet: change one category's amount.
-class SetupSplitEditor extends StatefulWidget {
-  const SetupSplitEditor({
-    super.key,
-    required this.name,
-    required this.glyph,
-    required this.rupees,
-  });
-  final String name;
-  final String? glyph;
-  final int rupees;
-
-  @override
-  State<SetupSplitEditor> createState() => _SetupSplitEditorState();
-}
-
-class _SetupSplitEditorState extends State<SetupSplitEditor> {
-  late final _c = TextEditingController(text: _inr.format(widget.rupees));
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              CategoryTile(
-                name: widget.name,
-                glyph: widget.glyph ?? '💸',
-                size: 48,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${widget.name} budget',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      'Monthly limit',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'Close',
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(AppIcons.close),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          AppTextField(
-            controller: _c,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            inputFormatters: const [IndianDigitsFormatter(max: 9999999)],
-            label: 'Amount per month',
-            prefixText: '₹ ',
-            onFieldSubmitted: (s) => Navigator.pop(context, parseRupees(s)),
-          ),
-          const SizedBox(height: 16),
-          AppButton(
-            label: 'Save',
-            height: 48,
-            onPressed: () => Navigator.pop(context, parseRupees(_c.text)),
-          ),
-        ],
       ),
     );
   }

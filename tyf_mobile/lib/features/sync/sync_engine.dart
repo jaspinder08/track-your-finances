@@ -44,7 +44,10 @@ const syncSpecs = [
   SyncSpec(
     CategoryBudgetTable.tableName,
     'budgets',
-    naturalKey: [CategoryBudgetTable.colCategory],
+    naturalKey: [
+      CategoryBudgetTable.colMonthKey,
+      CategoryBudgetTable.colCategory,
+    ],
   ),
   SyncSpec(EntryTable.tableName, 'entries'),
 ];

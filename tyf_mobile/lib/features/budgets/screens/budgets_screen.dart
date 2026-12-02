@@ -1,594 +1,419 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../core/utils/money.dart';
-import '../../../core/design/design.dart';
-import '../../../core/navigation/page_route.dart';
-import '../../categories/data/category_repository.dart';
-import '../../categories/screens/categories_screen.dart';
-import '../data/budget_repository.dart';
-import '../widgets/budget_progress_bar.dart';
-import '../widgets/budget_sheet.dart';
 import '../../../core/design/app_icons.dart';
+import '../../../core/design/design.dart';
+import '../../../core/utils/money.dart';
+import '../../calendar/data/calendar_month_provider.dart';
+import '../../transactions/data/entry_repository.dart';
+import '../data/budget_repository.dart';
+import '../widgets/budget_category_group.dart';
+import '../widgets/budget_summary_card.dart';
+import '../widgets/monthly_budget_sheet.dart';
+import '../widgets/unbudgeted_spending_card.dart';
 
 /// Budgets tab.
 class BudgetsScreen extends StatelessWidget {
-  const BudgetsScreen({super.key});
+  const BudgetsScreen({super.key, this.header});
+
+  /// Optional scrollable top bar (provided by `AppShell` so it collapses
+  /// naturally above the pinned month & edit row).
+  final Widget? header;
 
   @override
-  Widget build(BuildContext context) => const BudgetsView();
+  Widget build(BuildContext context) => BudgetsView(header: header);
 }
 
-/// Month overview card, one card per category budget, and spending in
-/// categories that don't have a budget yet.
+/// Collapsing TopBar, pinned month + Edit row, compact monthly summary card,
+/// grouped category budgets card, and actionable unbudgeted spending list.
 class BudgetsView extends ConsumerWidget {
-  const BudgetsView({super.key});
+  const BudgetsView({super.key, this.header});
+
+  final Widget? header;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final progress = ref.watch(budgetProgressProvider);
-    final overview = ref.watch(budgetOverviewProvider);
-    final unbudgeted = ref.watch(unbudgetedSpendProvider);
+    final budgetsAsync = ref.watch(budgetsProvider);
+    final entriesAsync = ref.watch(entriesProvider);
 
-    if (progress.isEmpty) {
-      return _Empty(topSpend: unbudgeted.map((e) => e.key).take(3).toList());
-    }
-
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-      children: [
-        FadeSlideIn(child: _Overview(overview: overview)),
-        const SizedBox(height: 22),
-        const _SectionTitle(),
-        const SizedBox(height: 10),
-        for (final (i, p) in progress.indexed) ...[
-          FadeSlideIn(
-            index: i + 1,
-            child: _BudgetCard(p: p),
-          ),
-          const SizedBox(height: 10),
-        ],
-        if (unbudgeted.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          const SectionHeader('Spending without a budget'),
-          AppCard(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(
-              children: [
-                for (final (i, e) in unbudgeted.indexed) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      indent: 68,
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.outlineVariant.withValues(alpha: 0.25),
-                    ),
-                  _UnbudgetedTile(name: e.key, paise: e.value),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// The month card: what's left to spend, pace pill, a "% used" ring, and a
-/// clean Budgeted · Spent · Per day band.
-class _Overview extends StatelessWidget {
-  const _Overview({required this.overview});
-  final BudgetOverview overview;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final limit = overview.limitPaise;
-    final spent = overview.spentPaise;
-    final left = overview.leftPaise;
-    final ratio = overview.ratio;
-    final now = overview.month;
-    final daysLeft = overview.daysLeft;
-    final perDay = overview.perDayPaise;
-    final isDark = theme.brightness == Brightness.dark;
-    final on = scheme.onSurface;
-    final dim = scheme.onSurfaceVariant;
-
-    final (paceLabel, paceColor) = switch (overview.pace) {
-      BudgetPace.overBudget => ('Over budget', FinanceColors.expenseOf(context)),
-      BudgetPace.spendingFast => ('Spending fast', budgetWarning),
-      BudgetPace.onTrack => ('On track', FinanceColors.incomeOf(context)),
-    };
-
-    final ringColor = ratio > 1
-        ? FinanceColors.expenseOf(context)
-        : ratio >= 0.8
-        ? budgetWarning
-        : scheme.primary;
-
-    return HeroCard(
-      padding: EdgeInsets.zero,
-      child: Column(
+    if (budgetsAsync.isLoading || entriesAsync.isLoading) {
+      return Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
-            child: Row(
-              children: [
-                Expanded(
+          ?header,
+          const Expanded(child: Center(child: CircularProgressIndicator())),
+        ],
+      );
+    }
+    if (budgetsAsync.hasError || entriesAsync.hasError) {
+      return Column(
+        children: [
+          ?header,
+          Expanded(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.xl),
+                child: AppCard(
+                  showShadow: false,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '${DateFormat.MMMM().format(now)} Budget',
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                color: dim,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: paceColor.withValues(
-                                alpha: isDark ? 0.20 : 0.12,
-                              ),
-                              borderRadius: BorderRadius.circular(100),
-                            ),
-                            child: Text(
-                              paceLabel,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: paceColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Icon(
+                        AppIcons.infoOutlineRounded,
+                        size: 28,
+                        color: FinanceColors.expenseOf(context),
                       ),
-                      const SizedBox(height: 10),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: AnimatedMoney(
-                          left.abs(),
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.8,
-                            color: on,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: AppSpace.sm),
                       Text(
-                        left >= 0
-                            ? 'left to spend this month'
-                            : 'over budget this month',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: left >= 0
-                              ? dim
-                              : FinanceColors.expenseOf(context),
-                        ),
+                        'Couldn\'t load budgets',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: AppSpace.md),
+                      AppButton(
+                        label: 'Retry',
+                        fullWidth: false,
+                        height: 40,
+                        onPressed: () {
+                          ref.invalidate(budgetsProvider);
+                          ref.invalidate(entriesProvider);
+                        },
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 14),
-                _Ring(ratio: ratio, color: ringColor),
-              ],
+              ),
             ),
           ),
-          // Clean 3-column stats band.
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(
-                alpha: isDark ? 0.35 : 0.45,
-              ),
-              border: Border(
-                top: BorderSide(
-                  color: scheme.outlineVariant.withValues(alpha: 0.2),
+        ],
+      );
+    }
+
+    final progress = ref.watch(budgetProgressProvider);
+    final overview = ref.watch(budgetOverviewProvider);
+    final unbudgeted = ref.watch(unbudgetedSpendProvider);
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return CustomScrollView(
+      slivers: [
+        if (header != null) SliverToBoxAdapter(child: header),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _MonthBarDelegate(
+            month: overview.month,
+            hasBudget: overview.hasBudget,
+            isCurrentMonth: overview.isCurrentMonth,
+            onPrevMonth: () => ref
+                .read(budgetSelectedMonthProvider.notifier)
+                .setMonth(
+                  DateTime(overview.month.year, overview.month.month - 1),
                 ),
-              ),
+            onNextMonth: () => ref
+                .read(budgetSelectedMonthProvider.notifier)
+                .setMonth(
+                  DateTime(overview.month.year, overview.month.month + 1),
+                ),
+            onPickMonth: () => showMonthPickerSheet(
+              context,
+              selected: overview.month,
+              onSelected: ref
+                  .read(budgetSelectedMonthProvider.notifier)
+                  .setMonth,
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                children: [
-                  _Stat(label: 'Budgeted', value: Money.format(limit)),
-                  _Divider(),
-                  _Stat(
-                    label: 'Spent',
-                    value: Money.format(spent),
-                    valueColor: FinanceColors.expenseOf(context),
-                  ),
-                  _Divider(),
-                  _Stat(
-                    label: perDay > 0 ? 'Safe / day' : 'Days left',
-                    value: perDay > 0 ? Money.format(perDay) : '$daysLeft',
-                    valueColor: FinanceColors.incomeOf(context),
+            onEditBudget: () =>
+                showMonthlyBudgetSheet(context, overview: overview),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.xs,
+            AppSpace.lg,
+            MediaQuery.paddingOf(context).bottom + 104,
+          ),
+          sliver: SliverList.list(
+            children: [
+              if (!overview.hasBudget) ...[
+                _NoMonthBudgetCard(
+                  overview: overview,
+                  onCreate: () =>
+                      showMonthlyBudgetSheet(context, overview: overview),
+                  onCopyPrevious: overview.hasPrevMonthBudget
+                      ? () => ref
+                            .read(budgetsProvider.notifier)
+                            .copyFromPreviousMonth(overview.month)
+                      : null,
+                ),
+                if (unbudgeted.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  UnbudgetedSpendingCard(
+                    unbudgeted: unbudgeted,
+                    totalPaise: overview.unbudgetedPaise,
+                    isOverBudget: false,
                   ),
                 ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Divider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 1,
-    margin: const EdgeInsets.symmetric(vertical: 4),
-    color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.35),
-  );
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    return Expanded(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: t.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: t.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: valueColor ?? scheme.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Circular "% used" ring with a theme-aware track.
-class _Ring extends StatelessWidget {
-  const _Ring({required this.ratio, required this.color});
-  final double ratio;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-    final trackColor = scheme.outlineVariant.withValues(
-      alpha: isDark ? 0.25 : 0.45,
-    );
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(TabVisit.of(context)),
-      tween: Tween(begin: 0, end: ratio),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (context, v, _) => SizedBox(
-        width: 92,
-        height: 92,
-        child: CustomPaint(
-          painter: _RingPainter(
-            v.clamp(0, 1).toDouble(),
-            color,
-            trackColor,
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${(v * 100).round()}%',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: scheme.onSurface,
-                    fontWeight: FontWeight.w800,
+              ] else ...[
+                FadeSlideIn(child: BudgetSummaryCard(overview: overview)),
+                const SizedBox(height: 14),
+                FadeSlideIn(
+                  index: 2,
+                  child: BudgetCategoryGroup(
+                    progress: progress,
+                    totalLimitPaise: overview.limitPaise,
                   ),
                 ),
-                Text(
-                  'used',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
+                if (unbudgeted.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  FadeSlideIn(
+                    index: 3,
+                    child: UnbudgetedSpendingCard(
+                      unbudgeted: unbudgeted,
+                      totalPaise: overview.unbudgetedPaise,
+                      isOverBudget: overview.pace == BudgetPace.overBudget,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ),
+            ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.value, this.color, this.trackColor);
-  final double value;
-  final Color color;
-  final Color trackColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 9.5;
-    final r = (Offset.zero & size).deflate(stroke / 2);
-    canvas.drawArc(
-      r,
-      0,
-      2 * math.pi,
-      false,
-      Paint()
-        ..color = trackColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke,
-    );
-    if (value <= 0) return;
-    canvas.drawArc(
-      r,
-      -math.pi / 2,
-      2 * math.pi * value,
-      false,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) =>
-      old.value != value || old.color != color || old.trackColor != trackColor;
-}
-
-/// "Category Budgets" with a clean Manage action.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            'Category Budgets',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            foregroundColor: scheme.primary,
-          ),
-          onPressed: () => Navigator.of(
-            context,
-          ).push(appPageRoute<void>(const CategoriesScreen())),
-          icon: const Icon(AppIcons.settingsOutlined, size: 16),
-          label: const Text('Manage'),
         ),
       ],
     );
   }
 }
 
-/// One category budget: icon tile, name, status pill, % used,
-/// "₹spent of ₹limit" with "₹left left" (or "₹over over"), and a pill bar.
-class _BudgetCard extends StatelessWidget {
-  const _BudgetCard({required this.p});
-  final BudgetProgress p;
+class _NoMonthBudgetCard extends StatelessWidget {
+  const _NoMonthBudgetCard({
+    required this.overview,
+    required this.onCreate,
+    this.onCopyPrevious,
+  });
+
+  final BudgetOverview overview;
+  final VoidCallback onCreate;
+  final VoidCallback? onCopyPrevious;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = budgetColor(context, p.ratio);
-    final name = p.budget.category;
-    final pct = (p.ratio * 100).round();
-    final remaining = p.budget.limitPaise - p.spentPaise;
-
+    final prevLabel = DateFormat(
+      'MMMM y',
+    ).format(DateTime(overview.month.year, overview.month.month - 1));
     return AppCard(
-      onTap: () => showBudgetSheet(context, category: name),
-      radius: 18,
-      padding: const EdgeInsets.all(14),
-      child: Row(
+      radius: AppTheme.radius,
+      showShadow: false,
+      padding: const EdgeInsets.all(AppSpace.xl),
+      child: Column(
         children: [
-          CategoryTile(name: name, glyph: p.option?.emoji ?? '💸', size: 48),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              name,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
+          Icon(AppIcons.trackChangesRounded, size: 32, color: scheme.primary),
+          const SizedBox(height: AppSpace.sm),
+          Text(
+            'No budget for this month',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Create a spending limit for ${DateFormat('MMMM y').format(overview.month)} to track your remaining budget and daily allowance.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          AppButton(label: 'Create budget', onPressed: onCreate),
+          if (onCopyPrevious != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            AppButton(
+              label: 'Copy from $prevLabel',
+              variant: AppButtonVariant.outlined,
+              onPressed: onCopyPrevious,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MonthBarDelegate extends SliverPersistentHeaderDelegate {
+  const _MonthBarDelegate({
+    required this.month,
+    required this.hasBudget,
+    required this.isCurrentMonth,
+    required this.onPrevMonth,
+    required this.onNextMonth,
+    required this.onPickMonth,
+    required this.onEditBudget,
+  });
+
+  final DateTime month;
+  final bool hasBudget;
+  final bool isCurrentMonth;
+  final VoidCallback onPrevMonth;
+  final VoidCallback onNextMonth;
+  final VoidCallback onPickMonth;
+  final VoidCallback onEditBudget;
+
+  @override
+  double get minExtent => 52;
+
+  @override
+  double get maxExtent => 52;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final light = scheme.isLight;
+    final canvas = theme.brightness == Brightness.dark
+        ? AppBackground.backgroundBase(scheme.primary)
+        : AppBackground.lightBackgroundBase(scheme.primary);
+    return Container(
+      decoration: BoxDecoration(
+        color: canvas,
+        border: overlapsContent
+            ? Border(bottom: BorderSide(color: scheme.cardBorder, width: 0.75))
+            : null,
+      ),
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, 6, AppSpace.lg, 8),
+      alignment: Alignment.center,
+      child: SizedBox(
+        height: 38,
+        child: Row(
+          children: [
+            _MonthChevronButton(
+              icon: AppIcons.chevronLeftRounded,
+              tooltip: 'Previous month',
+              onTap: onPrevMonth,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.hero),
+                onTap: onPickMonth,
+                child: Container(
+                  height: 38,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: light ? scheme.surface : scheme.cardFill(0.45),
+                    borderRadius: BorderRadius.circular(AppRadius.hero),
+                    border: Border.all(color: scheme.cardBorder, width: 0.75),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          DateFormat('MMMM y').format(month),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
-                          if (p.isOver || (p.isNear && p.budget.alertAt80))
-                            Padding(
-                              padding: const EdgeInsets.only(left: 8),
-                              child: StatusPill(
-                                p.isOver ? 'Over' : 'Almost there',
-                                color: color,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '$pct%',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: p.isOver ? color : scheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${Money.format(p.spentPaise)} of ${Money.format(p.budget.limitPaise)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                    Text(
-                      remaining >= 0
-                          ? '${Money.format(remaining)} left'
-                          : '${Money.format(remaining.abs())} over',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: remaining >= 0
-                            ? scheme.onSurfaceVariant
-                            : FinanceColors.expenseOf(context),
+                      if (isCurrentMonth) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(
+                              alpha: light ? 0.12 : 0.22,
+                            ),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                          child: Text(
+                            'Current',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 4),
+                      Icon(
+                        AppIcons.expandMoreRounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                BudgetProgressBar(ratio: p.ratio, color: color, height: 7),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _UnbudgetedTile extends ConsumerWidget {
-  const _UnbudgetedTile({required this.name, required this.paise});
-  final String name;
-  final int paise;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final emoji = ref.watch(categorySetProvider).emojiFor(name) ?? '💸';
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      leading: CategoryTile(name: name, glyph: emoji, size: 42),
-      title: Text(
-        name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(
-          context,
-        ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      ),
-      subtitle: Text('${Money.format(paise)} this month'),
-      trailing: FilledButton.tonal(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 34),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          visualDensity: VisualDensity.compact,
-          textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-        onPressed: () => showBudgetSheet(context, category: name),
-        child: const Text('Set budget'),
-      ),
-    );
-  }
-}
-
-/// First-run screen with a clear call to action and quick picks.
-class _Empty extends ConsumerWidget {
-  const _Empty({required this.topSpend});
-  final List<String> topSpend;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final cats = ref.watch(categorySetProvider);
-    final picks = {...topSpend, 'Food', 'Travel', 'Shopping'}.take(4).toList();
-    return EmptyState(
-      emoji: '🎯',
-      title: 'No budgets yet',
-      message:
-          'Set a monthly limit for a category and TYF will show how much is left as you spend.',
-      actionLabel: 'Set a budget',
-      onAction: () => showBudgetSheet(context),
-      footer: Column(
-        children: [
-          Text(
-            'Quick start',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpace.sm,
-            runSpacing: AppSpace.sm,
-            children: [
-              for (final name in picks)
-                ActionChip(
-                  avatar: CategoryTile(
-                    name: name,
-                    glyph: cats.emojiFor(name) ?? '💸',
-                    size: 24,
+                    ],
                   ),
-                  label: Text(name),
-                  onPressed: () => showBudgetSheet(context, category: name),
                 ),
-            ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            _MonthChevronButton(
+              icon: AppIcons.chevronRightRounded,
+              tooltip: 'Next month',
+              onTap: onNextMonth,
+            ),
+            const SizedBox(width: 6),
+            AppButton(
+              label: hasBudget ? 'Edit' : 'Create',
+              icon: hasBudget ? AppIcons.editOutlined : AppIcons.addRounded,
+              variant: AppButtonVariant.text,
+              fullWidth: false,
+              height: 38,
+              onPressed: onEditBudget,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_MonthBarDelegate old) =>
+      old.month != month ||
+      old.hasBudget != hasBudget ||
+      old.isCurrentMonth != isCurrentMonth;
+}
+
+class _MonthChevronButton extends StatelessWidget {
+  const _MonthChevronButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        onTap: onTap,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: scheme.isLight ? scheme.surface : scheme.cardFill(0.45),
+            shape: BoxShape.circle,
+            border: Border.all(color: scheme.cardBorder, width: 0.75),
           ),
-          const SizedBox(height: AppSpace.md),
-          TextButton.icon(
-            onPressed: () => Navigator.of(
-              context,
-            ).push(appPageRoute<void>(const CategoriesScreen())),
-            icon: const Icon(AppIcons.gridViewRounded, size: 18),
-            label: const Text('Manage categories'),
-          ),
-        ],
+          alignment: Alignment.center,
+          child: Icon(icon, size: 18, color: scheme.onSurface),
+        ),
       ),
     );
   }

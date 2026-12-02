@@ -86,14 +86,13 @@ class _AppShellState extends ConsumerState<AppShell>
   Widget build(BuildContext context) {
     ref.watch(budgetAlertsProvider); // notifies on budget thresholds
     final showAddHint = ref.watch(addHintProvider);
-    final backupCount = _index == 0 ? ref.watch(backupPromptProvider) : null;
     final topBar = TopBar(
       // Same total as the Accounts page (includes balances set there).
       balancePaise: ref
           .watch(accountBalancesProvider)
           .values
           .fold(0, (s, v) => s + v),
-      compact: _index != 1 && _scrolled[_index],
+      compact: (_index != 1 && _index != 2) && _scrolled[_index],
       onScanSms: () =>
           Navigator.of(context).push(appPageRoute<void>(const SmsScanScreen())),
       onMenu: () => _scaffoldKey.currentState?.openDrawer(),
@@ -105,7 +104,7 @@ class _AppShellState extends ConsumerState<AppShell>
     final pages = [
       const CalendarScreen(),
       AnalyticsScreen(header: topBar),
-      const BudgetsScreen(),
+      BudgetsScreen(header: topBar),
       const ProfileScreen(asTab: true),
     ];
     final scaffold = Scaffold(
@@ -116,7 +115,7 @@ class _AppShellState extends ConsumerState<AppShell>
         bottom: false,
         child: Column(
           children: [
-            if (_index != 1) topBar,
+            if (_index != 1 && _index != 2) topBar,
             Expanded(
               child: FadeTransition(
                 opacity: CurvedAnimation(

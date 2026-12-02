@@ -12,7 +12,6 @@ import '../../sms/sms_scan_screen.dart';
 import '../../sms/sms_tracking.dart';
 import '../data/setup_prefs.dart';
 import 'setup_accounts_step.dart';
-import 'setup_budget_step.dart';
 import 'setup_primitives.dart';
 
 class SetupAllSetStep extends ConsumerStatefulWidget {
@@ -46,9 +45,9 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
         if (accounts.contains(c.account)) c.label,
     ];
     final budget = prefs?.getInt(SetupKeys.budgetTotal) ?? 0;
-    final split = (ref.watch(budgetsProvider).value ?? const [])
-        .where((b) => setupDefaultSplit.containsKey(b.category))
-        .length;
+    final hasRecurring = (ref.watch(budgetsProvider).value ?? const []).any(
+      (b) => b.isRecurring && b.isOverall,
+    );
     final sms = ref.watch(smsTrackingProvider);
     final notif = ref.watch(notificationPrefsProvider);
 
@@ -128,8 +127,9 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
                                 ? '${Money.format(budget)} budget'
                                 : 'No budget yet',
                             subtitle: budget > 0
-                                ? 'Split across $split '
-                                      '${split == 1 ? 'category' : 'categories'}'
+                                ? (hasRecurring
+                                      ? 'Repeats monthly · Set categories anytime'
+                                      : 'This month only · Set categories anytime')
                                 : 'Set one any time in Budgets',
                           ),
                           _divider(scheme),

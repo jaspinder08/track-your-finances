@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design/design.dart';
-import '../../../core/utils/money.dart';
 import 'setup_primitives.dart';
 
 /// Account choices in step 2, mapped to the app's fixed account names.
@@ -10,24 +9,28 @@ const setupAccountChoices = [
   (
     account: 'Cash',
     label: 'Cash',
+    description: 'Physical cash on hand',
     icon: PhosphorIconsFill.money,
     color: Color(0xFF1E9E74),
   ),
   (
     account: 'Bank account',
     label: 'Bank account',
+    description: 'Savings or checking account',
     icon: PhosphorIconsFill.bank,
     color: Color(0xFF2496C4),
   ),
   (
     account: 'Wallet',
-    label: 'UPI wallet',
+    label: 'Digital wallet',
+    description: 'Paytm, PhonePe, or e-wallet',
     icon: PhosphorIconsFill.wallet,
     color: Color(0xFF7C5CE6),
   ),
   (
     account: 'Credit card',
     label: 'Credit card',
+    description: 'Track card dues & spends',
     icon: PhosphorIconsFill.creditCard,
     color: Color(0xFFE0457B),
   ),
@@ -40,29 +43,38 @@ class SetupAccountsStep extends StatelessWidget {
     required this.balances,
     required this.onToggle,
     required this.onBalanceChanged,
+    required this.onSubmit,
   });
 
   final Set<String> picked;
   final Map<String, TextEditingController> balances;
   final ValueChanged<String> onToggle;
   final VoidCallback onBalanceChanged;
+  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        for (final c in setupAccountChoices) ...[
-          SetupAccountCard(
-            label: c.label,
-            icon: c.icon,
-            color: c.color,
-            isCard: c.account == 'Credit card',
-            selected: picked.contains(c.account),
-            balance: balances[c.account]!,
-            onTap: () => onToggle(c.account),
-            onBalanceChanged: onBalanceChanged,
+        for (var i = 0; i < setupAccountChoices.length; i++) ...[
+          if (i > 0) const SizedBox(height: 10),
+          Builder(
+            builder: (_) {
+              final c = setupAccountChoices[i];
+              return SetupAccountCard(
+                label: c.label,
+                description: c.description,
+                icon: c.icon,
+                color: c.color,
+                isCard: c.account == 'Credit card',
+                selected: picked.contains(c.account),
+                balance: balances[c.account]!,
+                onTap: () => onToggle(c.account),
+                onBalanceChanged: onBalanceChanged,
+                onSubmit: onSubmit,
+              );
+            },
           ),
-          const SizedBox(height: 12),
         ],
       ],
     );
@@ -73,6 +85,7 @@ class SetupAccountCard extends StatelessWidget {
   const SetupAccountCard({
     super.key,
     required this.label,
+    required this.description,
     required this.icon,
     required this.color,
     required this.isCard,
@@ -80,9 +93,11 @@ class SetupAccountCard extends StatelessWidget {
     required this.balance,
     required this.onTap,
     required this.onBalanceChanged,
+    required this.onSubmit,
   });
 
   final String label;
+  final String description;
   final IconData icon;
   final Color color;
   final bool isCard;
@@ -90,58 +105,62 @@ class SetupAccountCard extends StatelessWidget {
   final TextEditingController balance;
   final VoidCallback onTap;
   final VoidCallback onBalanceChanged;
+  final VoidCallback onSubmit;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final reduce = MediaQuery.of(context).disableAnimations;
-    final amount = parseRupees(balance.text);
-    final what = isCard ? 'Amount owed' : 'Starting balance';
-    final subtitle = !selected
-        ? 'Tap to add'
-        : '$what ${Money.format(amount * 100)}';
+    final fieldLabel = isCard
+        ? 'Outstanding balance (optional)'
+        : 'Starting balance (optional)';
 
     return SetupPanel(
       selected: selected,
       onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
             button: true,
             checked: selected,
-            label: '$label, $subtitle',
+            label: selected ? '$label, selected' : '$label, $description',
             excludeSemantics: true,
             onTap: onTap,
             child: Row(
               children: [
-                SetupIconSquare(icon, color),
-                const SizedBox(width: 14),
+                SetupIconSquare(icon, color, size: 36),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         label,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                      if (!selected) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          description,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
                 SizedBox.square(
-                  dimension: 48,
+                  dimension: 36,
                   child: Checkbox(
                     value: selected,
                     onChanged: (_) => onTap(),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
                     ),
@@ -160,16 +179,35 @@ class SetupAccountCard extends StatelessWidget {
             child: !selected
                 ? const SizedBox(width: double.infinity)
                 : Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: AppTextField(
-                      controller: balance,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: const [IndianDigitsFormatter()],
-                      textInputAction: TextInputAction.done,
-                      onChanged: (_) => onBalanceChanged(),
-                      label: '$what (optional)',
-                      prefixText: '₹ ',
-                      isDense: true,
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fieldLabel,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        AppTextField(
+                          controller: balance,
+                          autofocus: false,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: const [IndianDigitsFormatter()],
+                          textInputAction: TextInputAction.done,
+                          onChanged: (_) => onBalanceChanged(),
+                          onFieldSubmitted: (_) => onSubmit(),
+                          hint: '0.00',
+                          prefixText: '₹ ',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 11,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
           ),

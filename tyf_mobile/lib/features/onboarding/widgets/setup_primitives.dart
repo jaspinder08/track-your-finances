@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
-import '../../../app/theme/app_theme.dart';
 import '../../../core/design/design.dart';
 
 final _inr = NumberFormat.decimalPattern('en_IN');
@@ -35,6 +34,7 @@ class SetupStepShell extends StatelessWidget {
     required this.onContinue,
     required this.child,
     this.onSkip,
+    this.skipLabel = 'Skip',
     this.continueLabel = 'Continue',
     this.busy = false,
   });
@@ -45,6 +45,7 @@ class SetupStepShell extends StatelessWidget {
   final String hint;
   final VoidCallback onBack;
   final VoidCallback? onSkip;
+  final String skipLabel;
   final VoidCallback? onContinue;
   final String continueLabel;
   final bool busy;
@@ -55,6 +56,7 @@ class SetupStepShell extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final reduce = MediaQuery.of(context).disableAnimations;
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       resizeToAvoidBottomInset: true,
@@ -66,39 +68,40 @@ class SetupStepShell extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 4, 8, 0),
               child: SizedBox(
                 height: 48,
-                child: Row(
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    IconButton(
-                      onPressed: onBack,
-                      tooltip: 'Back',
-                      icon: const Icon(PhosphorIconsRegular.caretLeft),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: IconButton(
+                        onPressed: onBack,
+                        tooltip: 'Back',
+                        icon: const Icon(PhosphorIconsRegular.caretLeft),
+                      ),
                     ),
-                    Expanded(
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          'Step $step of $total',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Step $step of $total',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: 64,
-                      child: onSkip == null && step == 1
-                          ? null
-                          : TextButton(
-                              onPressed: onSkip,
-                              style: TextButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                foregroundColor: scheme.onSurfaceVariant,
-                              ),
-                              child: const Text('Skip'),
-                            ),
-                    ),
+                    if (onSkip != null || step != 1)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: onSkip,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            foregroundColor: scheme.onSurfaceVariant,
+                          ),
+                          child: Text(skipLabel),
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -131,7 +134,7 @@ class SetupStepShell extends StatelessWidget {
             ),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -139,7 +142,7 @@ class SetupStepShell extends StatelessWidget {
                       header: true,
                       child: Text(heading, style: setupHeadingStyle(context)),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
                     Text(
                       hint,
                       style: theme.textTheme.bodyLarge?.copyWith(
@@ -147,19 +150,27 @@ class SetupStepShell extends StatelessWidget {
                         height: 1.4,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     child,
                   ],
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: SetupButton(
-                label: continueLabel,
-                onPressed: onContinue,
-                busy: busy,
-              ),
+            AnimatedSize(
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
+              child: keyboardOpen
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: SetupButton(
+                        label: continueLabel,
+                        onPressed: onContinue,
+                        busy: busy,
+                      ),
+                    ),
             ),
           ],
         ),
@@ -192,36 +203,37 @@ class SetupButton extends StatelessWidget {
   }
 }
 
-/// A selectable panel backed by [AppCard]: hairline border, 1.5px accent when on.
+/// A selectable panel backed by [AppCard]: hairline border, subtle primary border when selected.
 class SetupPanel extends StatelessWidget {
   const SetupPanel({
     super.key,
     required this.child,
     this.selected = false,
     this.onTap,
+    this.padding,
   });
   final Widget child;
   final bool selected;
   final VoidCallback? onTap;
+  final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AppCard(
       onTap: onTap,
-      radius: 14,
+      radius: AppRadius.cardLarge,
       showShadow: false,
       borderColor: selected ? scheme.primary : scheme.cardBorder,
-      borderWidth: selected ? 1.5 : 0.75,
-      // Keeps content still when the border thickens.
-      padding: EdgeInsets.all(selected ? 15.25 : 16),
+      borderWidth: selected ? 1.2 : 0.75,
+      padding: padding ?? const EdgeInsets.all(AppSpace.lg),
       child: child,
     );
   }
 }
 
 class SetupIconSquare extends StatelessWidget {
-  const SetupIconSquare(this.icon, this.color, {super.key, this.size = 44});
+  const SetupIconSquare(this.icon, this.color, {super.key, this.size = 40});
   final IconData icon;
   final Color color;
   final double size;
@@ -231,10 +243,10 @@ class SetupIconSquare extends StatelessWidget {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: color,
+      color: color.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(size * 0.28),
     ),
-    child: Icon(icon, color: Colors.white, size: size * 0.5),
+    child: Icon(icon, color: color, size: size * 0.52),
   );
 }
 

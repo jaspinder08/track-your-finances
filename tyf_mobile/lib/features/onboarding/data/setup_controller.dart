@@ -60,30 +60,25 @@ class SetupController extends Notifier<void> {
 
   Future<void> saveBudget({
     required int totalRupees,
-    required Map<String, double> split,
-    required Iterable<String> allDefaultKeys,
+    required bool repeatMonthly,
   }) async {
-    await ref.read(categoriesProvider.future); // creates the defaults
-    final budgets = ref.read(budgetsProvider.notifier);
-    final existing = await ref.read(budgetsProvider.future);
-    for (final name in allDefaultKeys) {
-      final share = split[name];
-      if (totalRupees > 0 && share != null) {
-        await budgets.save(
-          CategoryBudget(
-            category: name,
-            limitPaise: (totalRupees * share).round() * 100,
-          ),
-        );
-      } else if (existing.any((b) => b.category == name)) {
-        await budgets.remove(name);
-      }
+    await ref.read(categoriesProvider.future); // creates the default categories
+    final now = DateTime.now();
+    final currentMonth = DateTime(now.year, now.month);
+    if (totalRupees > 0) {
+      await ref
+          .read(budgetsProvider.notifier)
+          .saveMonthlyBudget(
+            month: currentMonth,
+            limitPaise: totalRupees * 100,
+            repeatMonthly: repeatMonthly,
+          );
     }
     await ref
         .read(sharedPreferencesProvider)
         ?.setInt(
           SetupKeys.budgetTotal,
-          totalRupees > 0 && split.isNotEmpty ? totalRupees * 100 : 0,
+          totalRupees > 0 ? totalRupees * 100 : 0,
         );
   }
 }

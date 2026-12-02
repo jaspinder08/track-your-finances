@@ -21,7 +21,7 @@ import 'tables/user_category_table.dart';
 /// 3. Supports an in-memory override for lightning-fast unit tests.
 class DatabaseHelper {
   static const String _defaultDatabaseName = 'tyf_database.db';
-  static const int _databaseVersion = 5;
+  static const int _databaseVersion = 6;
 
   Database? _database;
   final String databaseName;
@@ -119,6 +119,10 @@ class DatabaseHelper {
     // v5: user-editable categories.
     if (oldVersion < 5) {
       await db.execute(UserCategoryTable.createTableQuery);
+    }
+    // v6: month-specific & recurring budgets.
+    if (oldVersion < 6) {
+      await CategoryBudgetTable.upgradeToV6(db);
     }
   }
 

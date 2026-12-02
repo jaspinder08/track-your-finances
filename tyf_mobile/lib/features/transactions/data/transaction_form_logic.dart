@@ -1,7 +1,5 @@
 import '../../../core/utils/money.dart';
-import '../../categories/data/category_repository.dart';
 import 'entry.dart';
-import 'recurrence.dart';
 import 'transaction_options.dart';
 
 /// Pure validation and draft-building rules for the Add/Edit Transaction form,

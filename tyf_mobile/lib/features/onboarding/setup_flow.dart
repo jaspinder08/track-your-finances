@@ -66,8 +66,8 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
 
   // Step 3
   int _totalRupees = 25000;
+  bool _repeatMonthly = true;
   late final _total = TextEditingController(text: _inr.format(_totalRupees));
-  Map<String, double> _split = Map.of(setupDefaultSplit);
 
   // Step 4
   bool _reminderOn = true;
@@ -177,12 +177,11 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
     );
   }
 
-  /// Saves one budget per category in the split (or clears them).
+  /// Saves the overall monthly budget (without auto-generating category splits).
   Future<void> _saveBudget({bool skip = false}) =>
       ref.read(setupControllerProvider.notifier).saveBudget(
         totalRupees: skip ? 0 : _totalRupees,
-        split: _split,
-        allDefaultKeys: setupDefaultSplit.keys,
+        repeatMonthly: _repeatMonthly,
       );
 
   /// Turns the reminder on if it's still switched on (this is when the
@@ -219,6 +218,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
       1 => _stepShell(
         heading: 'Where do you keep\nyour money?',
         hint: 'Pick the ones you use. Add a starting balance if you like.',
+        skipLabel: 'Set up later',
         onSkip: () => _run(() => _saveAccounts(useDefaults: true)),
         onContinue: () => _run(_saveAccounts),
         child: SetupAccountsStep(
@@ -228,6 +228,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
             () => _picked.contains(a) ? _picked.remove(a) : _picked.add(a),
           ),
           onBalanceChanged: () => setState(() {}),
+          onSubmit: () => _run(_saveAccounts),
         ),
       ),
       2 => _stepShell(
@@ -238,14 +239,17 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
         onContinue: () => _run(_saveBudget),
         child: SetupBudgetStep(
           totalRupees: _totalRupees,
+          repeatMonthly: _repeatMonthly,
           controller: _total,
-          split: _split,
           onTotal: (r) => setState(() => _totalRupees = r),
           onQuick: (r) => setState(() {
             _totalRupees = r;
             _total.text = _inr.format(r);
           }),
-          onSplit: (s) => setState(() => _split = s),
+          onRepeatChanged: (v) => setState(() => _repeatMonthly = v),
+          onSubmit: () {
+            if (_totalRupees > 0) _run(_saveBudget);
+          },
         ),
       ),
       3 => _stepShell(
@@ -331,6 +335,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
     required Widget child,
     required VoidCallback onContinue,
     VoidCallback? onSkip,
+    String skipLabel = 'Skip',
     bool canContinue = true,
     String continueLabel = 'Continue',
   }) {
@@ -341,6 +346,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
       hint: hint,
       onBack: _back,
       onSkip: _busy ? null : onSkip,
+      skipLabel: skipLabel,
       continueLabel: continueLabel,
       onContinue: canContinue && !_busy ? onContinue : null,
       busy: _busy,

@@ -8,8 +8,6 @@ import '../../categories/data/category_repository.dart';
 import '../data/budget_repository.dart';
 import 'budget_progress_bar.dart';
 import '../../../core/design/app_icons.dart';
-import '../../../core/design/category_icons.dart';
-
 /// Opens the "Set budget" sheet. Pass [category] to edit that budget
 /// (or start a new one with that category already picked).
 Future<void> showBudgetSheet(BuildContext context, {String? category}) async {
@@ -43,10 +41,11 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
 
   static const _quick = [100000, 200000, 500000, 1000000, 2000000];
 
-  CategoryBudget? _existing(String? name) =>
-      (ref.read(budgetsProvider).value ?? const <CategoryBudget>[])
-          .where((b) => b.category == name)
-          .firstOrNull;
+  CategoryBudget? _existing(String? name) => ref
+      .read(budgetProgressProvider)
+      .where((p) => p.budget.category == name)
+      .map((p) => p.budget)
+      .firstOrNull;
 
   bool get _isEditing => _existing(_category?.name) != null;
 
@@ -92,13 +91,15 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     if (_category == null) setState(() => _showCategoryError = true);
     if (!validForm || _category == null || _saving) return;
     setState(() => _saving = true);
+    final selectedMonth = ref.read(budgetSelectedMonthProvider);
     final limit = parsePaise(_amount.text)!;
     final wasEditing = _isEditing;
     try {
       await ref
           .read(budgetsProvider.notifier)
-          .save(
-            CategoryBudget(
+          .saveCategoryBudget(
+            month: selectedMonth,
+            budget: CategoryBudget(
               category: _category!.name,
               limitPaise: limit,
               alertAt80: _alert,
@@ -143,7 +144,10 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
       ),
     );
     if (ok != true) return;
-    await ref.read(budgetsProvider.notifier).remove(name);
+    final selectedMonth = ref.read(budgetSelectedMonthProvider);
+    await ref
+        .read(budgetsProvider.notifier)
+        .remove(name, monthKey: budgetMonthKey(selectedMonth));
     if (mounted) Navigator.pop(context, '$name budget removed');
   }
 

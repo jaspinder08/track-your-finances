@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/design/category_icons.dart';
 
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
