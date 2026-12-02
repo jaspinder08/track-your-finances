@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
-import '../../../core/utils/money.dart';
 import '../../calendar/data/calendar_month_provider.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../data/budget_repository.dart';
@@ -103,7 +102,6 @@ class BudgetsView extends ConsumerWidget {
           pinned: true,
           delegate: _MonthBarDelegate(
             month: overview.month,
-            hasBudget: overview.hasBudget,
             isCurrentMonth: overview.isCurrentMonth,
             onPrevMonth: () => ref
                 .read(budgetSelectedMonthProvider.notifier)
@@ -122,8 +120,6 @@ class BudgetsView extends ConsumerWidget {
                   .read(budgetSelectedMonthProvider.notifier)
                   .setMonth,
             ),
-            onEditBudget: () =>
-                showMonthlyBudgetSheet(context, overview: overview),
           ),
         ),
         SliverPadding(
@@ -155,7 +151,13 @@ class BudgetsView extends ConsumerWidget {
                   ),
                 ],
               ] else ...[
-                FadeSlideIn(child: BudgetSummaryCard(overview: overview)),
+                FadeSlideIn(
+                  child: BudgetSummaryCard(
+                    overview: overview,
+                    onEditBudget: () =>
+                        showMonthlyBudgetSheet(context, overview: overview),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 FadeSlideIn(
                   index: 2,
@@ -243,21 +245,17 @@ class _NoMonthBudgetCard extends StatelessWidget {
 class _MonthBarDelegate extends SliverPersistentHeaderDelegate {
   const _MonthBarDelegate({
     required this.month,
-    required this.hasBudget,
     required this.isCurrentMonth,
     required this.onPrevMonth,
     required this.onNextMonth,
     required this.onPickMonth,
-    required this.onEditBudget,
   });
 
   final DateTime month;
-  final bool hasBudget;
   final bool isCurrentMonth;
   final VoidCallback onPrevMonth;
   final VoidCallback onNextMonth;
   final VoidCallback onPickMonth;
-  final VoidCallback onEditBudget;
 
   @override
   double get minExtent => 52;
@@ -361,15 +359,6 @@ class _MonthBarDelegate extends SliverPersistentHeaderDelegate {
               tooltip: 'Next month',
               onTap: onNextMonth,
             ),
-            const SizedBox(width: 6),
-            AppButton(
-              label: hasBudget ? 'Edit' : 'Create',
-              icon: hasBudget ? AppIcons.editOutlined : AppIcons.addRounded,
-              variant: AppButtonVariant.text,
-              fullWidth: false,
-              height: 38,
-              onPressed: onEditBudget,
-            ),
           ],
         ),
       ),
@@ -378,9 +367,7 @@ class _MonthBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(_MonthBarDelegate old) =>
-      old.month != month ||
-      old.hasBudget != hasBudget ||
-      old.isCurrentMonth != isCurrentMonth;
+      old.month != month || old.isCurrentMonth != isCurrentMonth;
 }
 
 class _MonthChevronButton extends StatelessWidget {

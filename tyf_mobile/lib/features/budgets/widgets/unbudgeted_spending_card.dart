@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../../core/utils/money.dart';
@@ -33,6 +34,12 @@ class UnbudgetedSpendingCard extends ConsumerWidget {
       children: [
         Row(
           children: [
+            Icon(
+              AppIcons.receiptLongOutlined,
+              size: 18,
+              color: scheme.primary,
+            ),
+            const SizedBox(width: AppSpace.sm),
             Expanded(
               child: Text(
                 'Unbudgeted Spending',

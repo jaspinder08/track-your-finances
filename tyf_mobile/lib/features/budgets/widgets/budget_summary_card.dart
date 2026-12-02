@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
 import '../data/budget_repository.dart';
 import 'budget_progress_bar.dart';
 
 class BudgetSummaryCard extends StatelessWidget {
-  const BudgetSummaryCard({super.key, required this.overview});
+  const BudgetSummaryCard({
+    super.key,
+    required this.overview,
+    this.onEditBudget,
+  });
 
   final BudgetOverview overview;
+  final VoidCallback? onEditBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +91,20 @@ class BudgetSummaryCard extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (onEditBudget != null) ...[
+                if (showStatus) const SizedBox(width: 6),
+                IconButton(
+                  onPressed: onEditBudget,
+                  tooltip: 'Edit budget',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28,
+                    height: 28,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(AppIcons.editOutlined, size: 17, color: dim),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 2),

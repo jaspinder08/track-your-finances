@@ -167,19 +167,22 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
         c.clear();
       }
     }
-    await ref.read(setupControllerProvider.notifier).saveAccounts(
-      orderedAccounts: [for (final c in setupAccountChoices) c.account],
-      picked: _picked,
-      balancesRupees: {
-        for (final c in setupAccountChoices)
-          c.account: parseRupees(_balances[c.account]!.text),
-      },
-    );
+    await ref
+        .read(setupControllerProvider.notifier)
+        .saveAccounts(
+          orderedAccounts: [for (final c in setupAccountChoices) c.account],
+          picked: _picked,
+          balancesRupees: {
+            for (final c in setupAccountChoices)
+              c.account: parseRupees(_balances[c.account]!.text),
+          },
+        );
   }
 
   /// Saves the overall monthly budget (without auto-generating category splits).
-  Future<void> _saveBudget({bool skip = false}) =>
-      ref.read(setupControllerProvider.notifier).saveBudget(
+  Future<void> _saveBudget({bool skip = false}) => ref
+      .read(setupControllerProvider.notifier)
+      .saveBudget(
         totalRupees: skip ? 0 : _totalRupees,
         repeatMonthly: _repeatMonthly,
       );
@@ -295,10 +298,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           },
         ),
       ),
-      _ => SetupAllSetStep(
-        reminderOn: _reminderOn,
-        onDone: widget.onFinished,
-      ),
+      _ => SetupAllSetStep(reminderOn: _reminderOn, onDone: widget.onFinished),
     };
 
     return PopScope(
