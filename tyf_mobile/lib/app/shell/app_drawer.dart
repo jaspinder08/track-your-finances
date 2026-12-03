@@ -9,7 +9,6 @@ import '../../features/accounts/accounts_screen.dart';
 import '../../features/help/how_to_screen.dart';
 import '../../features/categories/screens/categories_screen.dart';
 import '../../features/goals/screens/goals_screen.dart';
-import '../../features/history/history_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../core/design/app_icons.dart';
 
@@ -165,64 +164,17 @@ class AppDrawer extends ConsumerWidget {
                   ],
                 ),
               ),
-              // Local profile.
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Material(
-                  color: scheme.cardFill(0.6),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    side: BorderSide(
-                      color: scheme.outlineVariant.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => open(const ProfileScreen()),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              color: scheme.primary.withValues(alpha: 0.14),
-                            ),
-                            child: Icon(
-                              AppIcons.personOutlineRounded,
-                              color: scheme.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              'Profile',
-                              style: theme.textTheme.titleSmall,
-                            ),
-                          ),
-                          Icon(
-                            AppIcons.chevronRightRounded,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                 child: Divider(
                   height: 1,
                   color: scheme.outlineVariant.withValues(alpha: 0.3),
                 ),
               ),
               item(
-                AppIcons.receiptLongOutlined,
-                'All transactions',
-                () => open(const HistoryScreen()),
+                AppIcons.personOutlineRounded,
+                'Profile',
+                () => open(const ProfileScreen()),
               ),
               item(
                 AppIcons.accountBalanceWalletOutlined,

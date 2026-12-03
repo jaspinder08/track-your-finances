@@ -8,9 +8,9 @@ import '../../features/budgets/screens/budgets_screen.dart';
 import '../../features/budgets/widgets/budget_sheet.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../core/navigation/page_route.dart';
-import '../../features/account/screens/profile_screen.dart';
 import '../../features/accounts/account_balances.dart';
 import '../../features/accounts/accounts_screen.dart';
+import '../../features/history/history_screen.dart';
 import '../../features/insights/insights_sheet.dart';
 import '../../features/notifications/notifications.dart';
 import '../../features/sms/sms_scan_screen.dart';
@@ -76,9 +76,9 @@ class _AppShellState extends ConsumerState<AppShell>
       'Budgets',
     ),
     NavItem(
-      AppIcons.personOutlineRounded,
-      AppIcons.personOutlineRounded,
-      'Profile',
+      AppIcons.receiptLongOutlined,
+      AppIcons.receiptLongOutlined,
+      'Transactions',
     ),
   ];
 
@@ -105,7 +105,7 @@ class _AppShellState extends ConsumerState<AppShell>
       const CalendarScreen(),
       AnalyticsScreen(header: topBar),
       BudgetsScreen(header: topBar),
-      const ProfileScreen(asTab: true),
+      const HistoryScreen(asTab: true),
     ];
     final scaffold = Scaffold(
       key: _scaffoldKey,

@@ -164,16 +164,19 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       return Padding(
         padding: const EdgeInsets.only(right: 8),
         child: Material(
-          color: sel ? scheme.primary : scheme.cardFill(0.7),
-          shape: StadiumBorder(
-            side: BorderSide(
-              color: sel
-                  ? scheme.primary
-                  : scheme.outlineVariant.withValues(alpha: 0.25),
-            ),
+          color: sel
+              ? scheme.primary
+              : scheme.isLight
+              ? scheme.surface
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.hero),
+            side: sel
+                ? BorderSide.none
+                : BorderSide(color: scheme.cardBorder, width: 0.75),
           ),
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(AppRadius.hero),
             onTap: () =>
                 _set(type: t, clearType: t == null, clearCategory: true),
             child: Padding(
@@ -222,38 +225,27 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: AppTextField(
                     controller: _search,
                     onChanged: (v) => _set(query: v),
                     textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Search transactions…',
-                      filled: true,
-                      fillColor: scheme.isLight ? Colors.white : null,
-                      prefixIcon: const Icon(AppIcons.searchRounded),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(100),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(100),
-                        borderSide: BorderSide(color: scheme.cardBorder),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(100),
-                        borderSide: BorderSide(color: scheme.primary),
-                      ),
-                      suffixIcon: _filter.query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear search',
-                              icon: const Icon(AppIcons.close),
-                              onPressed: () {
-                                _search.clear();
-                                _set(query: '');
-                              },
-                            ),
+                    hint: 'Search transactions…',
+                    prefixIcon: const Icon(AppIcons.searchRounded),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg,
+                      vertical: 14,
                     ),
+                    suffixIcon: _filter.query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(AppIcons.close),
+                            onPressed: () {
+                              _search.clear();
+                              _set(query: '');
+                            },
+                          ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -264,12 +256,12 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                   child: IconButton.filledTonal(
                     tooltip: 'Filter by category',
                     style: IconButton.styleFrom(
-                      shape: const CircleBorder(),
-                      fixedSize: const Size(56, 56),
-                      backgroundColor: scheme.cardFill(0.8),
-                      side: scheme.isLight
-                          ? BorderSide(color: scheme.cardBorder)
-                          : null,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.hero),
+                      ),
+                      fixedSize: const Size(48, 48),
+                      backgroundColor: scheme.cardFill(),
+                      side: BorderSide(color: scheme.cardBorder, width: 0.75),
                     ),
                     onPressed: _filter.type == EntryType.transfer
                         ? null
@@ -344,21 +336,6 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               ),
             ),
           ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _filter.isEmpty ? 'Recent' : 'Results',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         if (list.isEmpty)
           SliverToBoxAdapter(
             child: SizedBox(
@@ -405,14 +382,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             SliverPadding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverToBoxAdapter(
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: scheme.cardFill(0.6),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: scheme.cardBorder),
-                    boxShadow: scheme.cardShadow,
-                  ),
+                child: AppCard(
+                  radius: AppTheme.radius,
+                  showShadow: false,
+                  padding: EdgeInsets.zero,
                   child: Column(
                     children: [
                       for (var i = 0; i < dayEntries.length; i++) ...[
@@ -420,7 +393,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                           Divider(
                             height: 1,
                             indent: 72,
-                            color: scheme.cardBorder,
+                            color: scheme.outlineVariant.withValues(alpha: 0.3),
                           ),
                         SwipeEntry(
                           entry: dayEntries[i],
@@ -492,7 +465,7 @@ class _TxCard extends ConsumerWidget {
         : typeColor;
 
     return Material(
-      color: scheme.isLight ? Colors.white : scheme.surfaceContainerHigh,
+      type: MaterialType.transparency,
       child: InkWell(
         onTap: () => showAddTransactionScreen(context, editing: entry),
         child: Padding(

@@ -2,6 +2,11 @@
 
 All notable changes to **TYF (Track Your Finances)** are documented in this file.
 
+## [2026-12-03]
+### Mobile (`tyf_mobile`)
+- **Transactions Screen Theme Alignment:** Updated [`history_screen.dart`](../tyf_mobile/lib/features/history/history_screen.dart) to use [`AppCard`](../tyf_mobile/lib/core/design/app_card.dart) (`AppTheme.radius`, `showShadow: false`) for day transaction groups, [`AppTextField`](../tyf_mobile/lib/core/design/app_text_field.dart) (`0.75px` `cardBorder`, `AppRadius.hero`) for search, Analytics-aligned hairline filter button and type pills, and removed the redundant `Recent` / `Results` heading.
+- **Navigation Update:** Moved **Transactions** (`HistoryScreen(asTab: true)`) into the 4th bottom navigation tab in [`app_shell.dart`](../tyf_mobile/lib/app/shell/app_shell.dart), and updated [`app_drawer.dart`](../tyf_mobile/lib/app/shell/app_drawer.dart) to remove `All transactions` and render **Profile** as a standard drawer list item.
+
 ## [2026-12-02]
 ### Mobile (`tyf_mobile`)
 - **Budget & Analytics Month Selector Header:**
