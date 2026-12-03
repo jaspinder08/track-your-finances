@@ -4,6 +4,10 @@ All notable changes to **TYF (Track Your Finances)** are documented in this file
 
 ## [2026-12-03]
 ### Mobile (`tyf_mobile`)
+- **Profile & Shared OptionRow Theme Alignment:** Updated [`profile_screen.dart`](../tyf_mobile/lib/features/account/screens/profile_screen.dart) (`AppCard` header/stats, `AppTextField` in name editor) and [`option_row.dart`](../tyf_mobile/lib/core/widgets/option_row.dart) (`OptionPanel` and `OptionRow` backed by flat `AppCard`) to match Analytics' card and input styling.
+- **Accounts & Categories Theme Alignment:**
+  - Updated [`accounts_screen.dart`](../tyf_mobile/lib/features/accounts/accounts_screen.dart) to replace `HeroCard`, gradient/shadow icon tiles, and custom containers with flat [`AppCard`](../tyf_mobile/lib/core/design/app_card.dart) (`AppTheme.radius`, `showShadow: false`), soft-tinted icon badges, and [`AppButton`](../tyf_mobile/lib/core/design/app_button.dart) actions.
+  - Updated [`categories_screen.dart`](../tyf_mobile/lib/features/categories/screens/categories_screen.dart) to use [`AppCard`](../tyf_mobile/lib/core/design/app_card.dart) for category rows, Analytics-aligned `38px` `AppRadius.hero` `_KindSwitch` pills, `0.75px` hairline menu/chip borders, and flat `elevation: 0` FAB.
 - **Transactions Screen Theme Alignment:** Updated [`history_screen.dart`](../tyf_mobile/lib/features/history/history_screen.dart) to use [`AppCard`](../tyf_mobile/lib/core/design/app_card.dart) (`AppTheme.radius`, `showShadow: false`) for day transaction groups, [`AppTextField`](../tyf_mobile/lib/core/design/app_text_field.dart) (`0.75px` `cardBorder`, `AppRadius.hero`) for search, Analytics-aligned hairline filter button and type pills, and removed the redundant `Recent` / `Results` heading.
 - **Navigation Update:** Moved **Transactions** (`HistoryScreen(asTab: true)`) into the 4th bottom navigation tab in [`app_shell.dart`](../tyf_mobile/lib/app/shell/app_shell.dart), and updated [`app_drawer.dart`](../tyf_mobile/lib/app/shell/app_drawer.dart) to remove `All transactions` and render **Profile** as a standard drawer list item.
 

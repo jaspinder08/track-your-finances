@@ -63,7 +63,10 @@ class AccountsScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           FadeSlideIn(
-            child: HeroCard(
+            child: AppCard(
+              radius: AppTheme.radius,
+              showShadow: false,
+              padding: const EdgeInsets.all(AppSpace.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -162,54 +165,41 @@ class AccountsScreen extends ConsumerWidget {
                       const _WalletArt(),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      shape: const StadiumBorder(),
-                      minimumSize: const Size.fromHeight(52),
-                      foregroundColor: scheme.primary,
-                      backgroundColor: scheme.primary.withValues(alpha: 0.08),
-                      side: BorderSide(
-                        color: scheme.primary.withValues(alpha: 0.35),
-                      ),
-                    ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    label: 'Move money',
+                    icon: AppIcons.swapHorizRounded,
+                    variant: AppButtonVariant.outlined,
+                    height: 46,
                     onPressed: () => showAddTransactionScreen(
                       context,
                       initialType: EntryType.transfer,
                     ),
-                    icon: Icon(
-                      AppIcons.swapHorizRounded,
-                      color: Color.lerp(scheme.primary, on, 0.3),
-                    ),
-                    label: const Text('Move money'),
                   ),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 20),
           Row(
             children: [
               Expanded(
                 child: Text(
                   'Your Accounts',
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              TextButton(
+              AppButton(
+                label: 'View Insights',
+                icon: AppIcons.barChartRounded,
+                variant: AppButtonVariant.text,
+                fullWidth: false,
+                height: 36,
                 onPressed: () => showInsightsSheet(
                   context,
                   onOpenReports: () => Navigator.maybePop(context),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(AppIcons.barChartRounded, size: 18),
-                    const SizedBox(width: 6),
-                    const Text('View Insights'),
-                    const SizedBox(width: 2),
-                    Icon(AppIcons.chevronRightRounded, size: 16),
-                  ],
                 ),
               ),
             ],
@@ -222,20 +212,19 @@ class AccountsScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
           ],
-          const SizedBox(height: 6),
-          // Quick tip.
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              color: scheme.cardFill(0.55),
-              border: Border.all(color: scheme.cardBorder),
-              boxShadow: scheme.cardShadow,
-            ),
+          const SizedBox(height: 4),
+          AppCard(
+            radius: AppTheme.radius,
+            showShadow: false,
+            padding: const EdgeInsets.all(AppSpace.lg),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(AppIcons.infoOutlineRounded, color: scheme.primary),
+                Icon(
+                  AppIcons.infoOutlineRounded,
+                  size: 20,
+                  color: scheme.primary,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -244,7 +233,7 @@ class AccountsScreen extends ConsumerWidget {
                       Text(
                         'Quick Tip',
                         style: theme.textTheme.titleSmall?.copyWith(
-                          color: Color.lerp(scheme.primary, Colors.white, 0.3),
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -269,58 +258,24 @@ class AccountsScreen extends ConsumerWidget {
   }
 }
 
-/// A glowing wallet, drawn with icons, for the total card.
+/// Flat soft-tinted wallet icon badge for the summary card.
 class _WalletArt extends StatelessWidget {
   const _WalletArt();
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final c = Color.lerp(scheme.primary, const Color(0xFF8B5CF6), 0.5)!;
-    return SizedBox(
-      width: 96,
-      height: 96,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 70,
-            height: 70,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(c, Colors.white, 0.25)!,
-                  Color.lerp(c, Colors.black, 0.2)!,
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: c.withValues(alpha: 0.55),
-                  blurRadius: 26,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: const Icon(
-              AppIcons.accountBalanceWalletOutlined,
-              color: Colors.white,
-              size: 38,
-            ),
-          ),
-          Positioned(
-            top: 2,
-            left: 4,
-            child: Icon(
-              AppIcons.autoAwesomeRounded,
-              size: 18,
-              color: Color.lerp(c, Colors.white, 0.4),
-            ),
-          ),
-        ],
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        color: scheme.primary.withValues(alpha: 0.12),
+      ),
+      child: Icon(
+        AppIcons.accountBalanceWalletOutlined,
+        color: scheme.primary,
+        size: 26,
       ),
     );
   }
@@ -347,81 +302,66 @@ class _AccountTile extends ConsumerWidget {
         ? FinanceColors.expenseOf(context)
         : scheme.onSurface;
 
-    return Material(
-      color: scheme.cardFill(0.6),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.2)),
+    return AppCard(
+      radius: AppTheme.radius,
+      showShadow: false,
+      onTap: () => _actions(context, ref),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: 12,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _actions(context, ref),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          child: Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      color.withValues(alpha: 0.5),
-                      color.withValues(alpha: 0.2),
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.25),
-                      blurRadius: 14,
-                      spreadRadius: -4,
-                      offset: const Offset(0, 5),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  accountIcons[name] ?? AppIcons.accountBalanceOutlined,
-                  color: Color.lerp(color, Colors.white, 0.35),
-                  size: 28,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 17,
-                      ),
-                    ),
-                    Text(
-                      about,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                label,
-                style: theme.textTheme.titleMedium?.copyWith(color: valueColor),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                AppIcons.chevronRightRounded,
-                color: scheme.onSurfaceVariant,
-              ),
-            ],
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              color: color.withValues(alpha: 0.12),
+            ),
+            child: Icon(
+              accountIcons[name] ?? AppIcons.accountBalanceOutlined,
+              color: color,
+              size: 20,
+            ),
           ),
-        ),
+          const SizedBox(width: AppSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  about,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            label,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: valueColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 4),
+          Icon(
+            AppIcons.chevronRightRounded,
+            size: 18,
+            color: scheme.onSurfaceVariant,
+          ),
+        ],
       ),
     );
   }

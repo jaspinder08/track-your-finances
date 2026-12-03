@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../budgets/data/budget_repository.dart';
@@ -45,7 +46,10 @@ class ProfileScreen extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(16, 8, 16, asTab ? 120 : 32),
       children: [
         FadeSlideIn(
-          child: HeroCard(
+          child: AppCard(
+            radius: AppTheme.radius,
+            showShadow: false,
+            padding: const EdgeInsets.all(AppSpace.lg),
             child: Row(
               children: [
                 CircleAvatar(
@@ -173,12 +177,12 @@ class ProfileScreen extends ConsumerWidget {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Your name'),
-        content: TextField(
+        content: AppTextField(
           controller: c,
           autofocus: true,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Name'),
-          onSubmitted: (v) => Navigator.pop(d, v),
+          hint: 'Name',
+          onFieldSubmitted: (v) => Navigator.pop(d, v),
         ),
         actions: [
           TextButton(
@@ -208,6 +212,8 @@ class _Stat extends StatelessWidget {
     final theme = Theme.of(context);
     return Expanded(
       child: AppCard(
+        radius: AppTheme.radius,
+        showShadow: false,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,6 +225,7 @@ class _Stat extends StatelessWidget {
                 value,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),

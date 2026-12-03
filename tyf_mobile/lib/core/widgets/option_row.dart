@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../design/surface.dart';
+import '../design/app_card.dart';
 import '../design/app_icons.dart';
+import '../design/tokens.dart';
 
 // Rows and section headings shared by Settings and Profile.
 
@@ -41,15 +42,10 @@ class OptionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.cardFill(0.6),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: scheme.cardBorder),
-        boxShadow: scheme.cardShadow,
-      ),
+    return AppCard(
+      radius: AppRadius.cardLarge,
+      showShadow: false,
+      padding: const EdgeInsets.all(AppSpace.lg),
       child: child,
     );
   }
@@ -81,56 +77,39 @@ class OptionRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: scheme.cardShadow,
-        ),
-        child: Material(
-          color: scheme.cardFill(0.6),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: scheme.cardBorder),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              child: Row(
+      child: AppCard(
+        radius: AppRadius.cardLarge,
+        showShadow: false,
+        onTap: onTap,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            SizedBox(width: 32, child: Icon(icon, color: color, size: 22)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: 32,
-                    child: Icon(icon, color: color, size: 22),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: theme.textTheme.titleSmall),
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (trailing != null)
-                    trailing!
-                  else if (showChevron && onTap != null)
-                    Icon(
-                      AppIcons.chevronRightRounded,
+                  Text(title, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
+                  ),
                 ],
               ),
             ),
-          ),
+            const SizedBox(width: 8),
+            if (trailing != null)
+              trailing!
+            else if (showChevron && onTap != null)
+              Icon(
+                AppIcons.chevronRightRounded,
+                color: scheme.onSurfaceVariant,
+              ),
+          ],
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme/app_theme.dart';
 import '../../../core/design/design.dart';
 import '../../budgets/widgets/budget_progress_bar.dart';
 import '../../../core/utils/money.dart';
@@ -32,6 +33,9 @@ class CategoriesScreen extends ConsumerWidget {
     floatingActionButton: FloatingActionButton(
       heroTag: 'new-category',
       tooltip: 'New category',
+      elevation: 0,
+      backgroundColor: Theme.of(context).colorScheme.primary,
+      foregroundColor: Theme.of(context).colorScheme.onPrimary,
       onPressed: () =>
           showCategoryEditor(context, kind: ref.read(categoryKindViewProvider)),
       shape: const CircleBorder(),
@@ -93,9 +97,11 @@ class CategoriesView extends ConsumerWidget {
                 tooltip: 'More',
                 style: IconButton.styleFrom(
                   shape: const CircleBorder(),
-                  backgroundColor: Theme.of(
-                    context,
-                  ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                  backgroundColor: Theme.of(context).colorScheme.cardFill(),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.cardBorder,
+                    width: 0.75,
+                  ),
                 ),
                 onSelected: (_) => _confirmReset(context, ref, kind),
                 itemBuilder: (_) => const [
@@ -223,173 +229,132 @@ class _CategoryCardState extends State<_CategoryCard> {
         '${subs.length} ${subs.length == 1 ? 'sub-category' : 'sub-categories'}',
     ].join('  •  ');
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        // Categories with spending this month stand out: tinted, with an
-        // accent edge.
-        gradient: LinearGradient(
-          colors: [
-            active
-                ? Color.lerp(scheme.surfaceContainerHigh, scheme.primary, 0.16)!
-                : scheme.cardFill(0.7),
-            scheme.cardFill(0.7),
-          ],
-        ),
-        border: Border.all(color: scheme.cardBorder),
-        boxShadow: scheme.cardShadow,
+    return AppCard(
+      radius: AppTheme.radius,
+      showShadow: false,
+      onTap: () => setState(() => _open = !_open),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: 12,
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: () => setState(() => _open = !_open),
-          child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              // Accent edge for categories with spending this month.
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: active ? 4 : 0,
-                  color: scheme.primary,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+              CategoryTile(name: c.name, glyph: c.emoji, size: 40),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        CategoryTile(name: c.name, glyph: c.emoji, size: 56),
-                        const SizedBox(width: 14),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      c.name,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(fontSize: 17),
-                                    ),
-                                  ),
-                                  if (active)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: scheme.surfaceContainerHighest,
-                                        borderRadius: BorderRadius.circular(
-                                          100,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        Money.format(widget.monthPaise),
-                                        style: theme.textTheme.titleSmall,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                details,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                ),
-                              ),
-                              if (active) ...[
-                                const SizedBox(height: 10),
-                                BudgetProgressBar(
-                                  ratio: widget.share,
-                                  color: scheme.primary,
-                                  height: 5,
-                                ),
+                          child: Text(
+                            c.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (active) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            Money.format(widget.monthPaise),
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
                               ],
-                            ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        AnimatedRotation(
-                          turns: _open ? 0.25 : 0,
-                          duration: const Duration(milliseconds: 200),
-                          child: Icon(
-                            AppIcons.chevronRightRounded,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
+                        ],
                       ],
                     ),
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: !_open
-                          ? const SizedBox(width: double.infinity)
-                          : Padding(
-                              padding: const EdgeInsets.only(left: 70, top: 12),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  if (subs.isEmpty)
-                                    Text(
-                                      'No sub-categories yet',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: scheme.onSurfaceVariant,
-                                          ),
-                                    )
-                                  else
-                                    Wrap(
-                                      spacing: 6,
-                                      runSpacing: 6,
-                                      children: [
-                                        for (final s in subs) _MiniChip(s),
-                                      ],
-                                    ),
-                                  const SizedBox(height: 10),
-                                  Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: FilledButton.tonalIcon(
-                                      style: FilledButton.styleFrom(
-                                        minimumSize: const Size(0, 38),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                      onPressed: widget.onEdit,
-                                      icon: const Icon(
-                                        AppIcons.editOutlined,
-                                        size: 18,
-                                      ),
-                                      label: Text('Edit ${c.name}'),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                    const SizedBox(height: 2),
+                    Text(
+                      details,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
+                    if (active) ...[
+                      const SizedBox(height: 8),
+                      BudgetProgressBar(
+                        ratio: widget.share,
+                        color: scheme.primary,
+                        height: 5,
+                      ),
+                    ],
                   ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              AnimatedRotation(
+                turns: _open ? 0.25 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: Icon(
+                  AppIcons.chevronRightRounded,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-        ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !_open
+                ? const SizedBox(width: double.infinity)
+                : Padding(
+                    padding: const EdgeInsets.only(left: 52, top: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (subs.isEmpty)
+                          Text(
+                            'No sub-categories yet',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          )
+                        else
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final s in subs) _MiniChip(s),
+                            ],
+                          ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: AppButton(
+                            label: 'Edit ${c.name}',
+                            icon: AppIcons.editOutlined,
+                            variant: AppButtonVariant.tonal,
+                            fullWidth: false,
+                            height: 36,
+                            radius: AppRadius.md,
+                            onPressed: widget.onEdit,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// Expense | Income as a pill with a sliding accent thumb.
+/// Expense | Income pill tabs aligned with AnalyticsPeriodSwitch.
 class _KindSwitch extends StatelessWidget {
   const _KindSwitch({required this.kind, required this.onChanged});
   final CategoryKind kind;
@@ -397,89 +362,67 @@ class _KindSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final isExpense = kind == CategoryKind.expense;
+    final scheme = Theme.of(context).colorScheme;
+    final items = [
+      (CategoryKind.expense, AppIcons.northEastRounded, 'Expense'),
+      (CategoryKind.income, AppIcons.southWestRounded, 'Income'),
+    ];
 
-    Widget side(CategoryKind k, IconData icon, String label) {
-      final sel = k == kind;
-      return Expanded(
-        child: Semantics(
-          selected: sel,
-          button: true,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(100),
-            onTap: () => onChanged(k),
-            child: SizedBox(
-              height: 52,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: sel ? scheme.onPrimary : scheme.onSurfaceVariant,
+    return Row(
+      children: [
+        for (final (i, item) in items.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: Semantics(
+              selected: item.$1 == kind,
+              button: true,
+              child: GestureDetector(
+                onTap: () => onChanged(item.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: item.$1 == kind
+                        ? scheme.primary
+                        : scheme.isLight
+                        ? scheme.surface
+                        : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(AppRadius.hero),
+                    border: item.$1 != kind
+                        ? Border.all(color: scheme.cardBorder, width: 0.75)
+                        : null,
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    label,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: sel ? scheme.onPrimary : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: scheme.cardFill(0.7),
-        borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: scheme.cardBorder),
-        boxShadow: scheme.cardShadow,
-      ),
-      child: Stack(
-        children: [
-          AnimatedAlign(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            alignment: isExpense ? Alignment.centerLeft : Alignment.centerRight,
-            child: FractionallySizedBox(
-              widthFactor: 0.5,
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(100),
-                  gradient: LinearGradient(
-                    colors: [
-                      scheme.primary,
-                      Color.lerp(scheme.primary, Colors.white, 0.12)!,
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.$2,
+                        size: 15,
+                        color: item.$1 == kind
+                            ? scheme.onPrimary
+                            : scheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        item.$3,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: item.$1 == kind
+                              ? scheme.onPrimary
+                              : scheme.onSurface,
+                        ),
+                      ),
                     ],
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: scheme.primary.withValues(alpha: 0.35),
-                      blurRadius: 16,
-                      spreadRadius: -4,
-                    ),
-                  ],
                 ),
               ),
             ),
           ),
-          Row(
-            children: [
-              side(CategoryKind.expense, AppIcons.northEastRounded, 'Expense'),
-              side(CategoryKind.income, AppIcons.southWestRounded, 'Income'),
-            ],
-          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -494,8 +437,9 @@ class _MiniChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(6),
+        color: scheme.cardFill(),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: scheme.cardBorder, width: 0.75),
       ),
       child: Text(
         text,
