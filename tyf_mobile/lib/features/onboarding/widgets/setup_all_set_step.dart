@@ -36,7 +36,7 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final prefs = ref.watch(sharedPreferencesProvider);
-    final name = ref.watch(accountProvider).name;
+    final name = ref.watch(localProfileNameProvider);
     final accounts =
         prefs?.getStringList(SetupKeys.accounts) ??
         const ['Cash', 'Bank account'];
@@ -95,7 +95,9 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
                         name == null
                             ? 'You\'re all set'
                             : 'You\'re all set,\n$name',
-                        style: setupHeadingStyle(context).copyWith(fontSize: 32),
+                        style: setupHeadingStyle(
+                          context,
+                        ).copyWith(fontSize: 32),
                       ),
                     ),
                     const SizedBox(height: 10),

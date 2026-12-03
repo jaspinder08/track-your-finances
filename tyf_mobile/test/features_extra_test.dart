@@ -1,4 +1,12 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tyf_mobile/app/theme/theme_controller.dart';
+import 'package:tyf_mobile/features/sms/sms_watch.dart';
 import 'package:tyf_mobile/features/budgets/data/budget_repository.dart';
 import 'package:tyf_mobile/features/notifications/notifications.dart';
 import 'package:tyf_mobile/features/reports/pdf_report.dart';
@@ -34,6 +42,51 @@ void main() {
       budgetAlertLevel(p(12000), {'$m|Food|near', '$m|Food|over'}, m),
       isNull,
     );
+  });
+
+  test('local reminders and SMS alerts work without Firebase', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return switch (call.method) {
+        'initialize' || 'requestNotificationsPermission' => true,
+        _ => null,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    final settings = container.read(notificationPrefsProvider.notifier);
+
+    expect(await settings.setDailyReminder(true), isTrue);
+    await settings.setReminderTime(const TimeOfDay(hour: 19, minute: 30));
+    expect(await settings.setBudgetAlerts(true), isTrue);
+    expect(prefs.getBool('notif_daily'), isTrue);
+    expect(prefs.getBool('notif_budget'), isTrue);
+    expect(calls.where((call) => call.method == 'zonedSchedule'), hasLength(2));
+
+    const sms =
+        'Rs.450.00 debited from A/c XX1234 on 20-11-26 to VPA '
+        'swiggy@icici UPI Ref 123456789.';
+    await handleIncomingSms(sms, null);
+    final alert = calls.singleWhere((call) => call.method == 'show');
+    expect(alert.arguments['payload'], smsNotificationPayload);
+    await prefs.setBool('sms_tracking', false);
+    await handleIncomingSms(sms, null);
+    expect(calls.where((call) => call.method == 'show'), hasLength(1));
+
+    expect(await settings.setDailyReminder(false), isTrue);
+    expect(calls.last.method, 'cancel');
   });
 
   test('PDF report builds a real PDF', () async {

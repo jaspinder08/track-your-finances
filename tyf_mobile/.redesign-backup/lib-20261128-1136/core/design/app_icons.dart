@@ -19,7 +19,7 @@ abstract final class AppIcons {
   static const crownSimple = PhosphorIconsFill.crownSimple;
   static const pottedPlant = PhosphorIconsFill.plant;
   static const showChartRounded = PhosphorIconsRegular.chartLine;
-  static const trackChangesRounded = PhosphorIconsRegular.target;
+  static const trackChangesRounded = PhosphorIconsFill.target;
   static const moreVertRounded = PhosphorIconsBold.dotsThreeVertical;
   static const barChartRounded = PhosphorIconsFill.chartBar;
   static const tuneRounded = PhosphorIconsRegular.slidersHorizontal;

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../app/theme/theme_controller.dart';
 
@@ -8,8 +9,8 @@ abstract final class SetupKeys {
   /// Absent until "Get started" is tapped.
   static const step = 'setup_step';
 
-  /// True once setup finished (or was bypassed by signing in).
-  static const done = 'setup_done';
+  static const introSeen = 'onboarding_seen';
+  static const complete = 'local_setup_complete';
 
   /// Accounts picked in step 2 (names from `accounts`).
   static const accounts = 'setup_accounts';
@@ -20,8 +21,17 @@ abstract final class SetupKeys {
   /// The "Tap + to add your first expense" hint was dismissed.
   static const addHintSeen = 'hint_add_seen';
 
-  /// When the "Back up your entries" card was last dismissed (ISO date).
-  static const backupDismissedAt = 'backup_card_dismissed_at';
+  static bool isComplete(SharedPreferences prefs) =>
+      prefs.getBool(complete) == true ||
+      prefs.getBool('onboarded') == true ||
+      prefs.getBool('setup_done') == true;
+
+  /// Copies legacy completion state without replaying any setup steps.
+  static Future<void> migrateCompletion(SharedPreferences prefs) async {
+    if (prefs.getBool(complete) != true && isComplete(prefs)) {
+      await prefs.setBool(complete, true);
+    }
+  }
 }
 
 /// Day of the month the user's month starts on (1-28). Editable in

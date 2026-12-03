@@ -10,7 +10,7 @@ void main() {
   testWidgets('setup: name is required, then accounts and budget follow', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = const Size(1440, 3000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
     final budgets = InMemoryBudgetRepository();
@@ -47,26 +47,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Step 2 of 4'), findsOneWidget);
-    expect(find.text('UPI wallet'), findsOneWidget);
-    await tester.tap(find.text('Skip'));
+    expect(find.text('Digital wallet'), findsOneWidget);
+    await tester.tap(find.text('Set up later'));
     await tester.pumpAndSettle();
 
     expect(find.text('Step 3 of 4'), findsOneWidget);
-    expect(find.text('₹8,000'), findsOneWidget); // Food: 32% of ₹25,000
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     expect(find.text('Step 4 of 4'), findsOneWidget);
     expect(find.text('Finish'), findsOneWidget);
     final saved = await budgets.all();
-    expect(
-      {for (final b in saved) b.category: b.limitPaise},
-      {
-        'Food': 800000,
-        'Bills': 700000,
-        'Travel': 500000,
-        'Shopping': 500000,
-      },
-    );
+    final monthKey = budgetMonthKey(DateTime.now());
+    expect(saved, hasLength(2));
+    expect(saved.every((b) => b.isOverall && b.limitPaise == 2500000), isTrue);
+    expect(saved.singleWhere((b) => !b.isRecurring).monthKey, monthKey);
+    expect(saved.singleWhere((b) => b.isRecurring).effectiveFrom, monthKey);
   });
 }

@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:another_telephony/telephony.dart';
 import 'package:flutter/widgets.dart';
@@ -32,14 +35,24 @@ Future<void> markSeen(Iterable<String> keys) async {
   await p.setStringList(_kSeen, all.toList().reversed.take(800).toList());
 }
 
-Future<Set<String>> loadDone() async => {
-  ...?(await SharedPreferences.getInstance()).getStringList(_kDone),
-};
+const smsDoneHashesKey = 'sms_done_hashes';
+
+String hashSmsKey(String key) => sha256.convert(utf8.encode(key)).toString();
+
+Future<Set<String>> loadDone() async {
+  final prefs = await SharedPreferences.getInstance();
+  return {
+    ...?prefs.getStringList(smsDoneHashesKey),
+    ...?prefs.getStringList(_kDone)?.map(hashSmsKey),
+  };
+}
 
 Future<void> markDone(Iterable<String> keys) async {
-  final p = await SharedPreferences.getInstance();
-  final all = {...?p.getStringList(_kDone), ...keys};
-  await p.setStringList(_kDone, all.toList().reversed.take(800).toList());
+  final prefs = await SharedPreferences.getInstance();
+  final updated = {...keys.map(hashSmsKey), ...await loadDone()}.take(800);
+  if (await prefs.setStringList(smsDoneHashesKey, updated.toList())) {
+    await prefs.remove(_kDone);
+  }
 }
 
 /// Notification id for SMS alerts (one per transaction).
@@ -61,7 +74,7 @@ Future<void> handleIncomingSms(String? body, int? dateMs) async {
       : DateTime.fromMillisecondsSinceEpoch(dateMs);
   final t = parseBankSms(body, date);
   if (t == null) return;
-  if ((await loadDone()).contains(smsKey(t))) return;
+  if ((await loadDone()).contains(hashSmsKey(smsKey(t)))) return;
   final isIncome = t.type == EntryType.income;
   final amount = '${isIncome ? '+' : '−'}${Money.format(t.amountPaise)}';
   final who = t.party == null

@@ -83,7 +83,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
   /// Refills the steps from what was saved before the app was closed.
   Future<void> _restore() async {
     final prefs = ref.read(sharedPreferencesProvider);
-    _name.text = ref.read(accountProvider).name ?? '';
+    _name.text = ref.read(localProfileNameProvider) ?? '';
     final saved = prefs?.getStringList(SetupKeys.accounts);
     _picked.addAll(saved ?? const ['Cash', 'Bank account']);
     final total = prefs?.getInt(SetupKeys.budgetTotal);
@@ -267,7 +267,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           // _run saves, then moves to "All set" (step 4). Push Scan SMS
           // only once that's done, so Back/Done returns to "All set".
           await _run(_saveTracking);
-          if (mounted &&
+          if (context.mounted &&
               _step == _stepCount &&
               ref.read(smsTrackingProvider) == SmsAccess.allowed) {
             await Navigator.of(

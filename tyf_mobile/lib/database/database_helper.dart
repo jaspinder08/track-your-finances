@@ -21,7 +21,15 @@ import 'tables/user_category_table.dart';
 /// 3. Supports an in-memory override for lightning-fast unit tests.
 class DatabaseHelper {
   static const String _defaultDatabaseName = 'tyf_database.db';
-  static const int _databaseVersion = 6;
+  static const int databaseVersion = 7;
+  static const restoreJournal = 'backup_restore_journal';
+  static const _createRestoreJournal =
+      '''
+    CREATE TABLE $restoreJournal (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      preferences TEXT NOT NULL
+    )
+  ''';
 
   Database? _database;
   final String databaseName;
@@ -58,7 +66,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       fullPath,
-      version: _databaseVersion,
+      version: databaseVersion,
       onConfigure: _onConfigure,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
@@ -99,6 +107,7 @@ class DatabaseHelper {
     batch.execute(CategoryBudgetTable.createTableQuery);
     batch.execute(UserCategoryTable.createTableQuery);
 
+    batch.execute(_createRestoreJournal);
     await batch.commit(noResult: true);
   }
 
@@ -124,6 +133,7 @@ class DatabaseHelper {
     if (oldVersion < 6) {
       await CategoryBudgetTable.upgradeToV6(db);
     }
+    if (oldVersion < 7) await db.execute(_createRestoreJournal);
   }
 
   /// Closes the database connection.

@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../features/sync/sync_controller.dart';
-
 import '../../core/design/design.dart';
-import '../theme/app_theme.dart';
 import '../../core/navigation/page_route.dart';
 import '../../features/account/data/account.dart';
-import '../../features/account/screens/sign_out_flow.dart';
 import '../../features/account/screens/profile_screen.dart';
 import '../../features/accounts/accounts_screen.dart';
 import '../../features/help/how_to_screen.dart';
@@ -27,11 +23,7 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final account = ref.watch(accountProvider);
-    final sync = ref.watch(syncProvider);
-    final name = (account.name?.trim().isNotEmpty ?? false)
-        ? account.name!.trim()
-        : null;
+    final name = ref.watch(localProfileNameProvider)?.trim();
     final initials = name == null
         ? ''
         : name
@@ -173,7 +165,7 @@ class AppDrawer extends ConsumerWidget {
                   ],
                 ),
               ),
-              // Account status.
+              // Local profile.
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Material(
@@ -196,76 +188,24 @@ class AppDrawer extends ConsumerWidget {
                             height: 48,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
-                              color:
-                                  (account.isGuest
-                                          ? const Color(0xFFF5A524)
-                                          : FinanceColors.incomeOf(context))
-                                      .withValues(alpha: 0.14),
+                              color: scheme.primary.withValues(alpha: 0.14),
                             ),
                             child: Icon(
-                              account.isGuest
-                                  ? AppIcons.crownSimple
-                                  : AppIcons.verifiedUserOutlined,
-                              color: account.isGuest
-                                  ? const Color(0xFFF5A524)
-                                  : FinanceColors.incomeOf(context),
+                              AppIcons.personOutlineRounded,
+                              color: scheme.primary,
                             ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  account.isGuest ? 'Guest' : 'Signed in',
-                                  style: theme.textTheme.titleSmall,
-                                ),
-                                Text(
-                                  account.isGuest
-                                      ? '${account.daysLeft(DateTime.now())} days left in free trial'
-                                      : account.email!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                if (!account.isGuest)
-                                  Text(
-                                    syncLabel(sync),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: sync.error != null
-                                          ? scheme.error
-                                          : scheme.primary,
-                                    ),
-                                  ),
-                              ],
+                            child: Text(
+                              'Profile',
+                              style: theme.textTheme.titleSmall,
                             ),
                           ),
-                          if (!account.isGuest)
-                            IconButton(
-                              tooltip: 'Back up now',
-                              onPressed: sync.syncing
-                                  ? null
-                                  : () => ref
-                                        .read(syncProvider.notifier)
-                                        .syncNow(),
-                              icon: sync.syncing
-                                  ? const SizedBox.square(
-                                      dimension: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(AppIcons.cloudSyncOutlined),
-                            )
-                          else
-                            Icon(
-                              AppIcons.chevronRightRounded,
-                              color: scheme.onSurfaceVariant,
-                            ),
+                          Icon(
+                            AppIcons.chevronRightRounded,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ],
                       ),
                     ),
@@ -309,13 +249,6 @@ class AppDrawer extends ConsumerWidget {
                 'How to use TYF',
                 () => open(const HowToScreen()),
               ),
-              if (!account.isGuest)
-                item(
-                  AppIcons.logoutRounded,
-                  'Sign out',
-                  () => confirmSignOut(context, ref),
-                  tint: FinanceColors.expenseOf(context),
-                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 child: Divider(
@@ -382,20 +315,4 @@ class AppDrawer extends ConsumerWidget {
       ),
     );
   }
-}
-
-String syncLabel(SyncStatus s) {
-  if (s.syncing) return 'Backing up…';
-  if (s.error != null) return s.error!;
-  final at = s.lastSyncedAt;
-  if (at == null) return 'Not backed up yet';
-  final ago = DateTime.now().difference(at);
-  final when = ago.inMinutes < 1
-      ? 'just now'
-      : ago.inHours < 1
-      ? '${ago.inMinutes} min ago'
-      : ago.inDays < 1
-      ? '${ago.inHours} h ago'
-      : '${ago.inDays} d ago';
-  return 'Backed up $when';
 }

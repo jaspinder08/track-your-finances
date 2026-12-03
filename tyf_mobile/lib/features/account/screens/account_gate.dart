@@ -4,143 +4,117 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/theme_controller.dart';
 import '../../../core/navigation/page_route.dart';
+import '../../backup/backup_screen.dart';
+import '../../onboarding/data/setup_prefs.dart';
 import '../../onboarding/onboarding_screen.dart';
 import '../../onboarding/setup_flow.dart';
-import '../../onboarding/data/setup_prefs.dart';
 import '../../onboarding/splash_screen.dart';
-import '../../sync/sync_controller.dart';
-import '../data/account.dart';
-import 'sign_in_screen.dart';
 
-/// Decides what opens: first-launch splash, intro and setup, the
-/// sign-in screen, the
-/// post-trial lock, or the app. Re-checks when the app comes back to the
-/// foreground (so a new day or the end of the trial is noticed).
+/// Chooses between local setup and the Calendar-first app shell.
 class AccountGate extends ConsumerStatefulWidget {
-  const AccountGate({super.key});
+  const AccountGate({super.key, this.onDashboardReady});
+
+  final VoidCallback? onDashboardReady;
 
   @override
   ConsumerState<AccountGate> createState() => _AccountGateState();
 }
 
-class _AccountGateState extends ConsumerState<AccountGate>
-    with WidgetsBindingObserver {
-  static const _kOnboardingSeen = 'onboarding_seen';
-  bool? _onboardingSeen;
+class _AccountGateState extends ConsumerState<AccountGate> {
+  late bool _setupComplete;
+  late bool _introSeen;
   bool _splashDone = false;
+  bool _finishing = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    final prefs = ref.read(sharedPreferencesProvider);
+    _setupComplete = prefs == null || SetupKeys.isComplete(prefs);
+    _introSeen =
+        prefs?.getBool(SetupKeys.introSeen) == true ||
+        prefs?.containsKey(SetupKeys.step) == true;
+    if (_setupComplete) _notifyDashboardReady();
   }
 
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
+  void _notifyDashboardReady() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onDashboardReady?.call();
+    });
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      setState(() {});
-      _refresh();
-    }
-  }
-
-  Future<void> _refresh() async {
-    await ref.read(accountProvider.notifier).syncWithServer();
-    if (mounted) await ref.read(syncProvider.notifier).syncNow();
-  }
-
-  /// "Get started": open the setup stepper on step 1.
   Future<void> _startSetup() async {
     final prefs = ref.read(sharedPreferencesProvider);
-    await prefs?.setBool(_kOnboardingSeen, true);
-    await prefs?.setInt(SetupKeys.step, 0);
-    if (mounted) setState(() => _onboardingSeen = true);
+    await prefs?.setBool(SetupKeys.introSeen, true);
+    if (mounted) setState(() => _introSeen = true);
   }
 
-  /// Back from step 1: return to the intro.
   Future<void> _exitSetup() async {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs?.remove(SetupKeys.step);
-    await prefs?.setBool(_kOnboardingSeen, false);
-    if (mounted) setState(() => _onboardingSeen = false);
+    await prefs?.setBool(SetupKeys.introSeen, false);
+    if (mounted) setState(() => _introSeen = false);
   }
 
-  /// "Go to my calendar": finish setup as a guest and open Home.
-  Future<void> _finishSetup() async {
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs?.setBool(SetupKeys.done, true);
-    await prefs?.remove(SetupKeys.step);
-    final account = ref.read(accountProvider.notifier);
-    // Today's sign-in prompt is skipped: they just chose to start.
-    await account.dismissForToday();
-    await account.completeOnboarding(ref.read(accountProvider).name ?? '');
-  }
-
-  /// "I already have an account": sign in, restore, straight to Home.
-  Future<void> _signInInstead() async {
-    await Navigator.of(
+  Future<void> _restoreBackup() async {
+    final restored = await Navigator.of(
       context,
-    ).push(appPageRoute<void>(const SignInScreen(mode: SignInMode.voluntary)));
-    if (!mounted || ref.read(accountProvider).email == null) return;
-    final prefs = ref.read(sharedPreferencesProvider);
-    await prefs?.setBool(_kOnboardingSeen, true);
-    await prefs?.setBool(SetupKeys.done, true);
-    await prefs?.setBool(SetupKeys.addHintSeen, true);
-    if (mounted) setState(() => _onboardingSeen = true);
-    await ref.read(accountProvider.notifier).completeOnboarding('');
-    await _refresh(); // brings their data down
+    ).push(appPageRoute<bool>(const BackupScreen(restoreOnly: true)));
+    if (restored == true && mounted) {
+      setState(() => _setupComplete = true);
+      _notifyDashboardReady();
+    }
+  }
+
+  Future<void> _finishSetup() async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      final prefs = ref.read(sharedPreferencesProvider)!;
+      if (!await prefs.setBool(SetupKeys.complete, true)) {
+        await prefs.remove(SetupKeys.complete);
+        throw StateError('Could not save setup completion');
+      }
+      if (!mounted) return;
+      setState(() => _setupComplete = true);
+      _notifyDashboardReady();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not finish setup. Try again.')),
+        );
+      }
+    } finally {
+      _finishing = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Keeps sync alive (it listens for local changes) without rebuilding.
-    ref.listen(syncProvider, (_, _) {});
     final prefs = ref.watch(sharedPreferencesProvider);
-    final seen = _onboardingSeen ?? (prefs?.getBool(_kOnboardingSeen) ?? false);
-    final gate = ref.watch(accountProvider).gate(DateTime.now());
-
-    // Returning and signed-in users never see the intro or setup.
-    final firstRun = gate == Gate.welcome && prefs != null;
-    final setupDone = prefs?.getBool(SetupKeys.done) ?? false;
     final reduce = MediaQuery.of(context).disableAnimations;
 
     return AnimatedSwitcher(
       duration: reduce ? Duration.zero : const Duration(milliseconds: 300),
-      child: firstRun && !seen && !_splashDone
-          ? SplashScreen(
-              key: const ValueKey('splash'),
-              onDone: () => setState(() => _splashDone = true),
-            )
-          : firstRun && !seen
-          ? OnboardingScreen(
-              key: const ValueKey('onboarding'),
-              onGetStarted: _startSetup,
-              onSignIn: _signInInstead,
-            )
-          : firstRun && !setupDone
+      child: _setupComplete
+          ? const AppShell(key: ValueKey('app'))
+          : _introSeen
           ? SetupFlow(
               key: const ValueKey('setup'),
-              initialStep: prefs!.getInt(SetupKeys.step) ?? 0,
+              initialStep: (prefs?.getInt(SetupKeys.step) ?? 0).clamp(0, 4),
               onExit: _exitSetup,
               onFinished: _finishSetup,
             )
-          : switch (gate) {
-              Gate.welcome || Gate.dailyPrompt => const SignInScreen(
-                key: ValueKey('daily'),
-                mode: SignInMode.daily,
-              ),
-              Gate.locked => const SignInScreen(
-                key: ValueKey('locked'),
-                mode: SignInMode.locked,
-              ),
-              Gate.app => const AppShell(key: ValueKey('app')),
-            },
+          : _splashDone
+          ? OnboardingScreen(
+              key: const ValueKey('onboarding'),
+              onGetStarted: _startSetup,
+              onRestore: _restoreBackup,
+            )
+          : SplashScreen(
+              key: const ValueKey('splash'),
+              onDone: () => setState(() => _splashDone = true),
+            ),
     );
   }
 }

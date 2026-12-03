@@ -1,8 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../app/theme/theme_controller.dart';
 import '../budgets/data/budget_repository.dart';
 
-/// Local notifications (daily reminder, budget alerts) plus FCM pushes.
-/// Everything is scheduled on the phone; FCM is for messages sent from
-/// the Firebase console.
+/// Daily reminders, budget alerts, and SMS alerts scheduled on this device.
 class Notifications {
   Notifications._();
   static final instance = Notifications._();
@@ -27,7 +22,7 @@ class Notifications {
   static const _channel = AndroidNotificationDetails(
     'tyf_general',
     'Reminders and alerts',
-    channelDescription: 'Daily reminder, budget alerts and announcements',
+    channelDescription: 'Daily reminders, budget alerts and SMS alerts',
     importance: Importance.high,
     priority: Priority.high,
   );
@@ -128,37 +123,6 @@ class Notifications {
     await init();
     await _plugin.cancel(id: _reminderId);
   }
-
-  /// FCM: permission, token saved to the user's doc, and foreground
-  /// messages shown as local notifications.
-  Future<void> initPush() async {
-    try {
-      final fcm = FirebaseMessaging.instance;
-      await fcm.requestPermission();
-      // The classic token is what the Firebase console's "Send test
-      // message" and Cloud Messaging campaigns target.
-      // ignore: deprecated_member_use
-      await _saveToken(await fcm.getToken());
-      // ignore: deprecated_member_use
-      fcm.onTokenRefresh.listen(_saveToken);
-      FirebaseMessaging.onMessage.listen((m) {
-        final n = m.notification;
-        if (n != null) {
-          show(m.hashCode, n.title ?? 'TYF', n.body ?? '');
-        }
-      });
-    } catch (_) {
-      // Firebase unavailable (offline first run, tests): local still works.
-    }
-  }
-
-  Future<void> _saveToken(String? token) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (token == null || user == null) return;
-    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
-      'fcmTokens': FieldValue.arrayUnion([token]),
-    }, SetOptions(merge: true));
-  }
 }
 
 /// Saved notification choices.
@@ -209,7 +173,6 @@ class NotificationPrefsController extends Notifier<NotificationPrefs> {
   /// Returns false if permission was refused.
   Future<bool> setDailyReminder(bool on) async {
     if (on && !await Notifications.instance.requestPermission()) return false;
-    if (on) unawaited(Notifications.instance.initPush());
     state = state.copyWith(dailyReminder: on);
     await ref.read(sharedPreferencesProvider)?.setBool(_kDaily, on);
     on
@@ -230,7 +193,6 @@ class NotificationPrefsController extends Notifier<NotificationPrefs> {
 
   Future<bool> setBudgetAlerts(bool on) async {
     if (on && !await Notifications.instance.requestPermission()) return false;
-    if (on) unawaited(Notifications.instance.initPush());
     state = state.copyWith(budgetAlerts: on);
     await ref.read(sharedPreferencesProvider)?.setBool(_kBudget, on);
     return true;
@@ -276,8 +238,3 @@ final budgetAlertsProvider = Provider<void>((ref) {
     await prefs.setStringList('notif_budget_sent', sent.toList());
   });
 });
-
-/// FCM background messages are shown by the system; nothing to do here,
-/// but a top-level handler must exist.
-@pragma('vm:entry-point')
-Future<void> firebaseBackgroundHandler(RemoteMessage message) async {}

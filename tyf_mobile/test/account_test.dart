@@ -7,83 +7,37 @@ import 'package:tyf_mobile/app/app.dart';
 import 'package:tyf_mobile/app/theme/theme_controller.dart';
 import 'package:tyf_mobile/features/account/data/account.dart';
 import 'package:tyf_mobile/features/account/data/csv_export.dart';
+import 'package:tyf_mobile/app/shell/app_shell.dart';
+import 'package:tyf_mobile/features/onboarding/data/setup_prefs.dart';
+import 'package:tyf_mobile/features/onboarding/setup_flow.dart';
+import 'package:tyf_mobile/features/onboarding/splash_screen.dart';
+import 'package:tyf_mobile/features/onboarding/onboarding_screen.dart';
 import 'package:tyf_mobile/features/budgets/data/budget_repository.dart';
 import 'package:tyf_mobile/features/categories/data/category_repository.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
 import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 
-AccountState _state({
-  bool onboarded = true,
-  DateTime? trial,
-  String? prompted,
-  String? email,
-}) => AccountState(
-  onboarded: onboarded,
-  name: 'Jassi',
-  trialStartedAt: trial,
-  lastPromptDate: prompted,
-  email: email,
-);
-
 void main() {
   setUpAll(() => initializeDateFormatting('en_IN'));
-  final start = DateTime(2026, 11, 1, 10);
 
-  group('gate', () {
-    test('new user sees welcome', () {
-      expect(_state(onboarded: false).gate(start), Gate.welcome);
+  test('profile rename preserves unrelated preferences', () async {
+    SharedPreferences.setMockInitialValues({
+      'user_name': 'Jassi',
+      'month_start_day': 5,
     });
+    final prefs = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
 
-    test('daily prompt once per day during the trial', () {
-      final s = _state(trial: start, prompted: '2026-11-01');
-      expect(s.gate(start), Gate.app); // already prompted today
-      expect(s.gate(DateTime(2026, 11, 2, 9)), Gate.dailyPrompt);
-      expect(s.daysLeft(DateTime(2026, 11, 2)), 13);
-    });
-
-    test('locked from day 14; signed-in users are never gated', () {
-      final s = _state(trial: start, prompted: '2026-11-14');
-      expect(s.gate(DateTime(2026, 11, 14, 23)), Gate.app); // day 13
-      expect(s.gate(DateTime(2026, 11, 15, 0, 1)), Gate.locked);
-      expect(s.daysLeft(DateTime(2026, 11, 20)), 0);
-      final signedIn = _state(trial: start, email: 'a@b.com');
-      expect(signedIn.gate(DateTime(2027)), Gate.app);
-    });
+    expect(container.read(localProfileNameProvider), 'Jassi');
+    await container.read(localProfileNameProvider.notifier).rename(' Priya ');
+    expect(container.read(localProfileNameProvider), 'Priya');
+    expect(prefs.getString('user_name'), 'Priya');
+    expect(prefs.getInt('month_start_day'), 5);
   });
-
-  test(
-    'notifier: onboarding starts the trial and skips today\'s prompt',
-    () async {
-      SharedPreferences.setMockInitialValues({});
-      final c = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(
-            await SharedPreferences.getInstance(),
-          ),
-        ],
-      );
-      addTearDown(c.dispose);
-      expect(c.read(accountProvider).gate(start), Gate.welcome);
-
-      await c
-          .read(accountProvider.notifier)
-          .completeOnboarding(' Jassi ', now: start);
-      final s = c.read(accountProvider);
-      expect(s.name, 'Jassi');
-      // Straight to the "sign in or guest" choice.
-      expect(s.isFirstRun, isTrue);
-      expect(s.gate(start), Gate.dailyPrompt);
-
-      await c
-          .read(accountProvider.notifier)
-          .dismissForToday(now: start.add(const Duration(days: 1)));
-      expect(
-        c.read(accountProvider).gate(start.add(const Duration(days: 1))),
-        Gate.app,
-      );
-    },
-  );
 
   test('CSV export: header, sorted rows, quoting', () {
     Entry e(String id, DateTime d, String name) => Entry(
@@ -107,95 +61,153 @@ void main() {
     expect(csv[2], contains('"Tea, ""special"""'));
   });
 
-  testWidgets('first open: welcome → name → guest choice → setup sheet', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+  Future<void> pumpApp(
+    WidgetTester tester,
+    SharedPreferences prefs, {
+    InMemoryEntryRepository? entries,
+    InMemoryBudgetRepository? budgets,
+    VoidCallback? onDashboardReady,
+  }) async {
+    tester.view.physicalSize = const Size(1440, 3000);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
-          entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
+          entryRepositoryProvider.overrideWithValue(
+            entries ?? InMemoryEntryRepository(),
+          ),
           budgetRepositoryProvider.overrideWithValue(
-            InMemoryBudgetRepository(),
+            budgets ?? InMemoryBudgetRepository(),
           ),
           categoryRepositoryProvider.overrideWithValue(
             InMemoryCategoryRepository(),
           ),
         ],
-        child: const TyfApp(),
+        child: TyfApp(onDashboardReady: onDashboardReady),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Get started'), findsOneWidget);
-    await tester.tap(find.text('Get started'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-    expect(find.text('Tell us your name'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'Jassi');
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
+  }
 
-    // Sign in, or continue as a guest.
-    expect(find.text('Welcome, Jassi!'), findsOneWidget);
-    expect(find.text('Continue with Google'), findsOneWidget);
-    await tester.tap(find.text('Continue as guest · 14-day free trial'));
-    await tester.pumpAndSettle();
-
-    // The app, with the setup sheet for a new (empty) account.
-    expect(find.text('Mon'), findsOneWidget); // calendar
-    expect(find.text('Let\'s set things up'), findsOneWidget);
-    expect(prefs.getString('user_name'), 'Jassi');
-  });
-
-  testWidgets('after the trial: locked screen, no guest option', (
+  testWidgets('fresh setup reaches the dashboard without a Firebase session', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.6;
-    addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({
-      'onboarded': true,
-      'user_name': 'Jassi',
-      'trial_started_at': DateTime.now()
-          .subtract(const Duration(days: 20))
-          .toIso8601String(),
-    });
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(
-            await SharedPreferences.getInstance(),
-          ),
-          entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
-          budgetRepositoryProvider.overrideWithValue(
-            InMemoryBudgetRepository(),
-          ),
-          categoryRepositoryProvider.overrideWithValue(
-            InMemoryCategoryRepository(),
-          ),
-        ],
-        child: const TyfApp(),
-      ),
-    );
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    var dashboardReady = false;
+    await pumpApp(tester, prefs, onDashboardReady: () => dashboardReady = true);
+    expect(dashboardReady, isFalse);
+    // The splash waits briefly after its animation.
+    if (find.byType(SplashScreen).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    await tester.tap(find.text('Restore a backup'));
     await tester.pumpAndSettle();
-    expect(find.text('Your free trial has ended'), findsOneWidget);
-    expect(find.textContaining('Continue as guest'), findsNothing);
-    expect(find.text('Export my data (CSV)'), findsOneWidget);
+    expect(find.text('Restore from file'), findsOneWidget);
+    expect(find.text('Save backup file'), findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(dashboardReady, isFalse);
 
-    // Without Firebase (tests), sign-in explains itself instead of faking.
-    await tester.enterText(find.byType(TextFormField).first, 'a@b.com');
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Jassi');
+    await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Password'), findsOneWidget); // email-first
-    await tester.enterText(find.byType(TextFormField).last, 'password123');
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.text('Set up later'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('isn\'t available right now'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(dashboardReady, isFalse);
+    await tester.tap(find.text('Go to my calendar'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(dashboardReady, isTrue);
+    expect(prefs.getBool(SetupKeys.complete), isTrue);
+    expect(prefs.getString('user_name'), 'Jassi');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await pumpApp(tester, prefs);
+    expect(find.byType(AppShell), findsOneWidget);
+    expect(find.byType(SetupFlow), findsNothing);
+  });
+
+  for (final (label, legacy) in <(String, Map<String, Object>)>[
+    (
+      'authenticated',
+      {'onboarded': true, 'account_email': 'owner@example.com'},
+    ),
+    ('guest', {'onboarded': true}),
+    ('expired guest', {'onboarded': true, 'trial_started_at': '2000-01-01'}),
+    ('setup-only completion', {'setup_done': true, 'setup_step': 4}),
+  ]) {
+    testWidgets('upgrades a completed $label installation in place', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        ...legacy,
+        'user_name': 'Jassi',
+        'setup_budget_total': 2500000,
+        'setup_accounts': <String>['Cash'],
+        'sms_tracking': false,
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final entries = InMemoryEntryRepository();
+      final openingBalance = await entries.add(
+        EntryDraft(
+          type: EntryType.transfer,
+          amountPaise: 12345,
+          date: DateTime.now(),
+          toAccount: 'Cash',
+        ),
+        id: 'opening-balance',
+      );
+      final budgets = InMemoryBudgetRepository();
+      await budgets.save(
+        const CategoryBudget(category: 'Food', limitPaise: 98765),
+      );
+      final existingBudgets = await budgets.all();
+
+      await SetupKeys.migrateCompletion(prefs);
+      await SetupKeys.migrateCompletion(prefs);
+      await pumpApp(tester, prefs, entries: entries, budgets: budgets);
+
+      expect(find.byType(AppShell), findsOneWidget);
+      expect(find.byType(SetupFlow), findsNothing);
+      expect(prefs.getBool(SetupKeys.complete), isTrue);
+      expect(prefs.getString('user_name'), 'Jassi');
+      expect(prefs.getInt('setup_budget_total'), 2500000);
+      expect(prefs.getStringList('setup_accounts'), ['Cash']);
+      expect(prefs.getBool('sms_tracking'), isFalse);
+      expect(await entries.all(), [openingBalance]);
+      expect(await budgets.all(), existingBudgets);
+    });
+  }
+
+  testWidgets('interrupted setup resumes without restarting the stepper', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'setup_step': 2,
+      'setup_accounts': <String>['Cash'],
+      'user_name': 'Jassi',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await SetupKeys.migrateCompletion(prefs);
+    await pumpApp(tester, prefs);
+
+    expect(find.byType(SetupFlow), findsOneWidget);
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
+    expect(prefs.getBool(SetupKeys.complete), isNull);
   });
 }

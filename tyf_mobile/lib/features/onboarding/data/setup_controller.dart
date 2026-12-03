@@ -18,12 +18,8 @@ class SetupController extends Notifier<void> {
     await ref.read(sharedPreferencesProvider)?.setInt(SetupKeys.step, step);
   }
 
-  Future<void> markDone() async {
-    await ref.read(sharedPreferencesProvider)?.setBool(SetupKeys.done, true);
-  }
-
   Future<void> saveName(String name) =>
-      ref.read(accountProvider.notifier).rename(name);
+      ref.read(localProfileNameProvider.notifier).rename(name);
 
   Future<void> saveAccounts({
     required List<String> orderedAccounts,
@@ -48,12 +44,7 @@ class SetupController extends Notifier<void> {
       var target = picked.contains(account) ? typed : 0;
       // A card balance is money owed.
       if (account == 'Credit card') target = -target;
-      final draft = adjustmentFor(
-        account,
-        balances[account] ?? 0,
-        target,
-        now,
-      );
+      final draft = adjustmentFor(account, balances[account] ?? 0, target, now);
       if (draft != null) await notifier.add(draft);
     }
   }

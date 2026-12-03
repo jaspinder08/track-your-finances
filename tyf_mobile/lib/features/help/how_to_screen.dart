@@ -67,12 +67,6 @@ class HowToScreen extends StatelessWidget {
           'emergency fund, and track how close you are.',
     ),
     (
-      '☁️',
-      'Back up by signing in',
-      'As a guest your data stays on this phone. Sign in with Google or email '
-          'to back it up and use it on another phone.',
-    ),
-    (
       '🎨',
       'Pick your colour',
       'Settings lets you change the accent colour of the whole app.',

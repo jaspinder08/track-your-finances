@@ -104,7 +104,7 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
         _found = found;
         // First visit: nothing has been seen, so nothing is "New".
         _newKeys = seen.isEmpty ? {} : keys.difference(seen);
-        _added.addAll(keys.intersection(done));
+        _added.addAll(keys.where((key) => done.contains(hashSmsKey(key))));
         _stage = _Stage.done;
       });
       await markSeen(keys);

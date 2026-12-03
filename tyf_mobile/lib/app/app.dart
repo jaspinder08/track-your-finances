@@ -10,7 +10,9 @@ import 'theme/theme_controller.dart';
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
 class TyfApp extends ConsumerWidget {
-  const TyfApp({super.key});
+  const TyfApp({super.key, this.onDashboardReady});
+
+  final VoidCallback? onDashboardReady;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,7 +24,9 @@ class TyfApp extends ConsumerWidget {
       theme: AppTheme.light(settings.accent),
       darkTheme: AppTheme.dark(settings.accent),
       themeMode: settings.mode,
-      home: const AppBackground(child: AccountGate()),
+      home: AppBackground(
+        child: AccountGate(onDashboardReady: onDashboardReady),
+      ),
     );
   }
 }

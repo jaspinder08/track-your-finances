@@ -106,7 +106,7 @@ Future<int> countSmsPaymentsThisMonth() async {
       final t = parseBankSms(m.body!, date);
       if (t == null || t.type != EntryType.expense) continue;
       final k = smsKey(t);
-      if (!done.contains(k)) keys.add(k);
+      if (!done.contains(hashSmsKey(k))) keys.add(k);
     }
     return keys.length;
   } catch (_) {

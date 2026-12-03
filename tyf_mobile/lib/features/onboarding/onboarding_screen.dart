@@ -16,14 +16,13 @@ class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
     required this.onGetStarted,
-    required this.onSignIn,
+    this.onRestore,
   });
 
   /// Called by "Get started" and by "Skip".
   final VoidCallback onGetStarted;
+  final VoidCallback? onRestore;
 
-  /// Called by "I already have an account".
-  final VoidCallback onSignIn;
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -138,12 +137,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 },
               ),
             ),
-            // Fixed-position heading & description (only text changes per page)
+            // Keep a consistent minimum space for the heading and description.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: SizedBox(
-                height: 156,
-                width: double.infinity,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: 156,
+                  minWidth: double.infinity,
+                ),
                 child: AnimatedSwitcher(
                   duration: reduce
                       ? Duration.zero
@@ -159,6 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   child: Column(
                     key: ValueKey(_page),
+                    mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Semantics(
@@ -194,6 +196,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   _Dots(count: _pages.length, index: _page),
                   const Spacer(),
+                  if (widget.onRestore != null)
+                    TextButton(
+                      onPressed: widget.onRestore,
+                      child: const Text('Restore a backup'),
+                    ),
 
                   Semantics(
                           button: true,

@@ -9,6 +9,7 @@ import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../../core/widgets/option_row.dart';
+import '../../backup/backup_screen.dart';
 import '../../help/how_to_screen.dart';
 import '../../support/support.dart';
 import '../../notifications/notifications.dart';
@@ -282,6 +283,15 @@ class SettingsScreen extends ConsumerWidget {
 
           // ── General ───────────────────────────────────────────────
           const OptionSection(AppIcons.settingsOutlined, 'General'),
+          OptionRow(
+            icon: AppIcons.databaseOutlined,
+            color: scheme.primary,
+            title: 'Backup & Restore',
+            subtitle: 'Save or restore an encrypted TYF backup file',
+            onTap: () => Navigator.of(
+              context,
+            ).push(appPageRoute<void>(const BackupScreen())),
+          ),
           Consumer(
             builder: (context, ref, _) {
               final day = ref.watch(monthStartDayProvider);
@@ -345,7 +355,7 @@ class SettingsScreen extends ConsumerWidget {
               ShareParams(
                 text:
                     'I track my money with TYF – Track Your Finances. '
-                    'Simple budgets, insights and backup. Give it a try!',
+                    'Track spending, set budgets, and see where your money goes.',
               ),
             ),
           ),
