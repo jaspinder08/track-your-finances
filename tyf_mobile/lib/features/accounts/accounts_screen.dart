@@ -36,246 +36,79 @@ class AccountsScreen extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final balances = ref.watch(accountBalancesProvider);
     final total = balances.values.fold(0, (s, v) => s + v);
-    // Total at the end of last month, for the comparison line.
-    final now = DateTime.now();
-    final lastMonthEnd = DateTime(now.year, now.month, 0);
-    final before = accountBalances(
-      ref.watch(entriesProvider).value ?? const [],
-      lastMonthEnd,
-    ).values.fold(0, (s, v) => s + v);
-    final change = total - before;
     final hidden = ref.watch(hideBalanceProvider);
-    final on = scheme.onSurface;
-    final dim = scheme.onSurfaceVariant;
+    final balanceText = hidden
+        ? '₹ • • • • •'
+        : '${total < 0 ? '−' : ''}${Money.format(total.abs())}';
 
     return Scaffold(
       appBar: InnerAppBar(
-        title: const Text('Accounts'),
-        actions: [
-          RoundIconButton(
-            tooltip: 'Add a transaction',
-            onPressed: () => showAddTransactionScreen(context),
-            icon: AppIcons.addRounded,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          FadeSlideIn(
-            child: AppCard(
-              radius: AppTheme.radius,
-              showShadow: false,
-              padding: const EdgeInsets.all(AppSpace.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        title: GestureDetector(
+          onTap: () => ref.read(hideBalanceProvider.notifier).toggle(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Accounts',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  'Across all accounts',
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    color: scheme.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                InkResponse(
-                                  radius: 18,
-                                  onTap: () => ref
-                                      .read(hideBalanceProvider.notifier)
-                                      .toggle(),
-                                  child: Icon(
-                                    hidden
-                                        ? AppIcons.visibilityOffOutlined
-                                        : AppIcons.visibilityOutlined,
-                                    size: 20,
-                                    color: scheme.primary,
-                                    semanticLabel: hidden
-                                        ? 'Show balance'
-                                        : 'Hide balance',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            if (hidden)
-                              Text(
-                                '₹ • • • • •',
-                                style: theme.textTheme.displaySmall?.copyWith(
-                                  color: on,
-                                ),
-                              )
-                            else
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Row(
-                                  children: [
-                                    if (total < 0)
-                                      Text(
-                                        '−',
-                                        style: theme.textTheme.displaySmall
-                                            ?.copyWith(color: on),
-                                      ),
-                                    AnimatedMoney(
-                                      total.abs(),
-                                      style: theme.textTheme.displaySmall
-                                          ?.copyWith(color: on),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Icon(
-                                  change >= 0
-                                      ? AppIcons.arrowUpwardRounded
-                                      : AppIcons.arrowDownwardRounded,
-                                  size: 16,
-                                  color: change >= 0
-                                      ? FinanceColors.incomeOf(context)
-                                      : FinanceColors.expenseOf(context),
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    hidden
-                                        ? 'Compared to last month'
-                                        : '${Money.format(change.abs())} '
-                                              '${change >= 0 ? 'more' : 'less'} '
-                                              'than last month',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: dim,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const _WalletArt(),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  AppButton(
-                    label: 'Move money',
-                    icon: AppIcons.swapHorizRounded,
-                    variant: AppButtonVariant.outlined,
-                    height: 46,
-                    onPressed: () => showAddTransactionScreen(
-                      context,
-                      initialType: EntryType.transfer,
+                  Text(
+                    balanceText,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    hidden
+                        ? AppIcons.visibilityOffOutlined
+                        : AppIcons.visibilityOutlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ],
               ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Your Accounts',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              AppButton(
-                label: 'View Insights',
-                icon: AppIcons.barChartRounded,
-                variant: AppButtonVariant.text,
-                fullWidth: false,
-                height: 36,
-                onPressed: () => showInsightsSheet(
-                  context,
-                  onOpenReports: () => Navigator.maybePop(context),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 8),
+        ),
+        actions: [
+          RoundIconButton(
+            tooltip: 'View Insights',
+            onPressed: () => showInsightsSheet(
+              context,
+              onOpenReports: () => Navigator.maybePop(context),
+            ),
+            icon: AppIcons.barChartRounded,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'accounts-add',
+        tooltip: 'Add a transaction',
+        elevation: 0,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        shape: const CircleBorder(),
+        onPressed: () => showAddTransactionScreen(context),
+        child: const Icon(AppIcons.addRounded, size: 28),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        children: [
           for (final (i, a) in accounts.indexed) ...[
             FadeSlideIn(
-              index: i + 1,
+              index: i,
               child: _AccountTile(name: a, paise: balances[a] ?? 0),
             ),
             const SizedBox(height: 10),
           ],
-          const SizedBox(height: 4),
-          AppCard(
-            radius: AppTheme.radius,
-            showShadow: false,
-            padding: const EdgeInsets.all(AppSpace.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  AppIcons.infoOutlineRounded,
-                  size: 20,
-                  color: scheme.primary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Quick Tip',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Tap an account to set its balance to what your bank '
-                        'or wallet shows. Spending counts against the account '
-                        'its payment method uses: UPI, debit card and net '
-                        'banking use your Bank account.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-/// Flat soft-tinted wallet icon badge for the summary card.
-class _WalletArt extends StatelessWidget {
-  const _WalletArt();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        color: scheme.primary.withValues(alpha: 0.12),
-      ),
-      child: Icon(
-        AppIcons.accountBalanceWalletOutlined,
-        color: scheme.primary,
-        size: 26,
       ),
     );
   }

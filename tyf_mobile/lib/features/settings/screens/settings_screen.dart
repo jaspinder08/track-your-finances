@@ -359,18 +359,6 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          OptionRow(
-            icon: AppIcons.infoOutlineRounded,
-            color: const Color(0xFF8B7CF6),
-            title: 'About TYF',
-            subtitle: 'Version $_appVersion · Made with ❤️ in India',
-            onTap: () => showAboutDialog(
-              context: context,
-              applicationName: 'TYF',
-              applicationVersion: _appVersion,
-              applicationLegalese: 'Track Your Finances. Live Better.',
-            ),
-          ),
         ],
       ),
     );

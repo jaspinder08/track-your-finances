@@ -322,49 +322,6 @@ class AppDrawer extends ConsumerWidget {
                   color: scheme.outlineVariant.withValues(alpha: 0.3),
                 ),
               ),
-              // Brand card.
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    color: scheme.cardFill(0.5),
-                    border: Border.all(color: scheme.cardBorder),
-                    boxShadow: scheme.cardShadow,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        AppIcons.chartBarRising,
-                        color: scheme.primary,
-                        size: 34,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'TYF',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                color: scheme.primary,
-                              ),
-                            ),
-                            Text(
-                              'Track Your Finances. Live Better.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(AppIcons.heartOutline, color: scheme.primary),
-                    ],
-                  ),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                 child: Text(
