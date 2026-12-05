@@ -105,7 +105,7 @@ class BackupFoundScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpace.sm),
                       _MetaRow(
-                        label: 'Encryption',
+                        label: 'Format',
                         value: candidate.encryptionLabel,
                       ),
                       const SizedBox(height: AppSpace.md),
@@ -115,8 +115,7 @@ class BackupFoundScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpace.sm),
                       Text(
-                        'File details are unverified until you unlock the backup '
-                        'with your password or recovery passphrase.',
+                        'Backup details are unverified until integrity validation completes.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),

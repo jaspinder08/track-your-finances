@@ -87,7 +87,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
               ),
             ],
             const SizedBox(height: AppSpace.md),
-            const OptionSection(AppIcons.tuneRounded, 'Sync Preferences'),
+            const SizedBox(height: AppSpace.sm),
             OptionRow(
               icon: sync.enabled
                   ? AppIcons.cloudDoneOutlined
@@ -161,10 +161,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
               ),
             ],
             const SizedBox(height: AppSpace.md),
-            const OptionSection(
-              AppIcons.databaseOutlined,
-              'Data Synchronized',
-            ),
+            const SizedBox(height: AppSpace.sm),
             AppCard(
               radius: AppTheme.radius,
               showShadow: false,

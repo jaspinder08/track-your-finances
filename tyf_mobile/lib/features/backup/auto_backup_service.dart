@@ -195,11 +195,10 @@ class AutoBackupService {
     }
   }
 
-  /// Runs an automatic backup if enabled, configured, and due. Returns true if
-  /// a new backup file was written (false if skipped/not due/deduplicated).
+  /// Runs an automatic backup if enabled and due. Returns true if a new
+  /// backup file was written (false if skipped/not due/deduplicated).
   Future<bool> runIfDue({bool force = false}) async {
     if (!enabled && !force) return false;
-    if (!await keyManager.isConfigured()) return false;
     if (!force) {
       final next = nextEligibleAt;
       if (next != null && DateTime.now().toUtc().isBefore(next)) {
@@ -224,21 +223,7 @@ class AutoBackupService {
         return false;
       }
 
-      final material = await keyManager.loadMaterial();
-      final bytes = await repository.codec.encodeV2(
-        snapshot,
-        masterKey: material.masterKey,
-        recoveryWrap: material.recoveryWrap,
-      );
-      // Verify immediately using the Device Master Key.
-      final verified = await repository.codec.decode(
-        bytes,
-        '',
-        masterKey: material.masterKey,
-      );
-      if (verified.id != snapshot.id) {
-        throw StateError('Automatic backup failed verification.');
-      }
+      final bytes = await repository.encodeAndVerifyUnencrypted(snapshot);
 
       final name = repository.fileName(snapshot);
       final dir = await autoBackupDirectory();

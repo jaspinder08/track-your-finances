@@ -14,6 +14,9 @@ class BackupCodec {
   Future<Uint8List> encode(BackupSnapshot snapshot, String password) =>
       compute(_encode, (snapshot, password));
 
+  Future<Uint8List> encodeV3(BackupSnapshot snapshot) =>
+      compute(_encodeV3, snapshot);
+
   Future<Uint8List> encodeV2(
     BackupSnapshot snapshot, {
     required Uint8List masterKey,
@@ -25,6 +28,9 @@ class BackupCodec {
     String password, {
     Uint8List? masterKey,
   }) => compute(_decode, (bytes, password, masterKey));
+
+  Future<BackupSnapshot> decodeUnencrypted(Uint8List bytes) =>
+      decode(bytes, '');
 }
 
 Map<String, Object?> backupPayload(BackupSnapshot snapshot) => {
@@ -60,6 +66,13 @@ Future<Uint8List> _encodeV2(
     masterKey: masterKey,
     recoveryWrap: recoveryWrap,
   );
+}
+
+Future<Uint8List> _encodeV3(BackupSnapshot snapshot) async {
+  final payload = backupPayload(snapshot);
+  validateBackup(payload);
+  final json = utf8.encode(jsonEncode(payload));
+  return encodeUnencryptedBackup(json);
 }
 
 Future<BackupSnapshot> _decode((Uint8List, String, Uint8List?) input) async {

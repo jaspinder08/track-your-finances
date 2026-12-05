@@ -50,6 +50,22 @@ class BackupRepository {
     );
   }
 
+  Future<(String, Uint8List)> createUnencrypted() async {
+    final db = await database.database;
+    final version = await appVersion();
+    final snapshot = await db.transaction((txn) => capture(txn, version));
+    return (fileName(snapshot), await encodeAndVerifyUnencrypted(snapshot));
+  }
+
+  Future<Uint8List> encodeAndVerifyUnencrypted(BackupSnapshot snapshot) async {
+    final bytes = await codec.encodeV3(snapshot);
+    final verified = await codec.decodeUnencrypted(bytes);
+    if (verified.id != snapshot.id) {
+      throw StateError('The generated backup did not pass verification.');
+    }
+    return bytes;
+  }
+
   Future<(String, Uint8List)> create(String password) async {
     final db = await database.database;
     final version = await appVersion();

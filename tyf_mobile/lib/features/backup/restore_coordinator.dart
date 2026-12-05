@@ -15,7 +15,7 @@ class RestoreCoordinator {
 
   final BackupRepository repository;
 
-  Future<void> restore(BackupSnapshot snapshot, String password) async {
+  Future<void> restore(BackupSnapshot snapshot, [String? password]) async {
     final verified = validateBackup(backupPayload(snapshot));
     final preferences = repository.preferences;
     await recoverPending(repository.database, preferences);
@@ -32,7 +32,9 @@ class RestoreCoordinator {
       await db.transaction((txn) async {
         final previous = await repository.capture(txn, version);
         safetyName = repository.fileName(previous);
-        final safety = await repository.encodeAndVerify(previous, password);
+        final safety = (password != null && password.isNotEmpty)
+            ? await repository.encodeAndVerify(previous, password)
+            : await repository.encodeAndVerifyUnencrypted(previous);
         await repository.files.writeSafety(safetyName!, safety);
 
         for (final table in backupTables) {

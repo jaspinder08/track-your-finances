@@ -8,9 +8,49 @@ import 'backup_validation.dart';
 
 const _magicV1 = 'TYFBackup/1';
 const _magicV2 = 'TYFBackup/2';
+const _magicV3 = 'TYFBackup/3';
 final _aadV1 = utf8.encode(_magicV1);
 final _aadV2 = utf8.encode(_magicV2);
 final _aadWrap = utf8.encode('TYFBackup/2/key');
+
+/// Lightweight format inspection without decrypting or loading full snapshot.
+({int formatVersion, bool requiresPassword}) inspectBackupFormat(
+  Uint8List bytes,
+) {
+  if (bytes.isEmpty || bytes.length > maxBackupBytes) {
+    throw const FormatException(
+      'The backup is empty or exceeds the size limit.',
+    );
+  }
+  final envelope = jsonDecode(utf8.decode(bytes));
+  if (envelope is! Map<String, Object?>) {
+    throw const FormatException('This is not a supported TYF backup.');
+  }
+  return switch (envelope['format']) {
+    _magicV3 => (formatVersion: 3, requiresPassword: false),
+    _magicV2 => (formatVersion: 2, requiresPassword: true),
+    _magicV1 => (formatVersion: 1, requiresPassword: true),
+    _ => throw const FormatException('This is not a supported TYF backup.'),
+  };
+}
+
+/// Encodes an unencrypted, SHA-256 integrity-verified `TYFBackup/3` envelope.
+Future<Uint8List> encodeUnencryptedBackup(List<int> json) async {
+  if (json.length > maxBackupBytes * 3 ~/ 4 - 1024) {
+    throw const FormatException('The backup exceeds the supported file size.');
+  }
+  final digest = await Sha256().hash(json);
+  return Uint8List.fromList(
+    utf8.encode(
+      jsonEncode({
+        'format': _magicV3,
+        'encoding': 'utf8-base64',
+        'sha256': base64Encode(digest.bytes),
+        'payload': base64Encode(json),
+      }),
+    ),
+  );
+}
 
 Future<SecretKey> _derive(String password, List<int> salt) => Argon2id(
   parallelism: 1,
@@ -152,6 +192,27 @@ Future<List<int>> decryptBackup(
   }
 
   final format = envelope['format'];
+  if (format == _magicV3) {
+    final payloadBytes = _decodeField(envelope, 'payload');
+    final expectedHash = _decodeField(envelope, 'sha256', 32);
+    final actualDigest = await Sha256().hash(payloadBytes);
+    var matches = actualDigest.bytes.length == expectedHash.length;
+    if (matches) {
+      for (var i = 0; i < expectedHash.length; i++) {
+        if (actualDigest.bytes[i] != expectedHash[i]) {
+          matches = false;
+          break;
+        }
+      }
+    }
+    if (!matches) {
+      throw const FormatException(
+        'The backup file is damaged or failed integrity verification.',
+      );
+    }
+    return payloadBytes;
+  }
+
   if (format == _magicV1) {
     final salt = _decodeField(envelope, 'salt', 16);
     final box = SecretBox(

@@ -5,10 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:tyf_mobile/app/theme/app_theme.dart';
 import 'package:tyf_mobile/app/theme/theme_controller.dart';
+import 'package:tyf_mobile/features/account/screens/profile_screen.dart';
 import 'package:tyf_mobile/features/backup/backup_controller.dart';
 import 'package:tyf_mobile/features/backup/backup_files.dart';
 import 'package:tyf_mobile/features/backup/backup_repository.dart';
-import 'package:tyf_mobile/features/backup/backup_screen.dart';
+import 'package:tyf_mobile/features/backup/backup_settings_screen.dart';
 import 'package:tyf_mobile/features/backup/backup_snapshot.dart';
 import 'package:tyf_mobile/database/database_helper.dart';
 
@@ -21,7 +22,7 @@ class _FakeBackupFiles extends BackupFiles {
 }
 
 void main() {
-  Future<Widget> buildScreen({bool restoreOnly = false}) async {
+  Future<Widget> buildProfileScreen() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final repo = BackupRepository(
@@ -36,62 +37,54 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light(AccentColor.blue),
-        home: BackupScreen(restoreOnly: restoreOnly),
+        home: const ProfileScreen(),
       ),
     );
   }
 
-  testWidgets('BackupScreen displays status, create, restore, and privacy', (
+  testWidgets('ProfileScreen displays Google connect button, Backup settings, Export CSV, and report', (
     tester,
   ) async {
-    await tester.pumpWidget(await buildScreen());
+    await tester.pumpWidget(await buildProfileScreen());
     await tester.pumpAndSettle();
 
-    expect(find.text('Backup & Restore'), findsOneWidget);
-    expect(find.text('No backup saved yet'), findsOneWidget);
-    expect(find.text('Save backup file'), findsOneWidget);
-    expect(find.text('Share backup file'), findsOneWidget);
-    expect(find.text('Restore from file'), findsOneWidget);
-    expect(
-      find.textContaining('TYF does not upload backups automatically.'),
-      findsOneWidget,
-    );
+    expect(find.text('Connect Google Account'), findsOneWidget);
+    expect(find.text('Backup settings'), findsOneWidget);
+    expect(find.text('Export to CSV'), findsOneWidget);
+    expect(find.text('Download financial report'), findsOneWidget);
   });
 
-  testWidgets('BackupScreen restoreOnly hides Backup Status and Create Backup', (
+  testWidgets('BackupSettingsScreen displays status, schedules, export, restore, and history', (
     tester,
   ) async {
-    await tester.pumpWidget(await buildScreen(restoreOnly: true));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Restore from file'), findsOneWidget);
-    expect(find.text('Backup Status'), findsNothing);
-    expect(find.text('Save backup file'), findsNothing);
-  });
-
-  testWidgets('Password dialog enforces 12-char min and confirmation match', (
-    tester,
-  ) async {
-    await tester.pumpWidget(await buildScreen());
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Save backup file'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Protect your backup'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, 'short');
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    expect(find.text('Use at least 12 characters'), findsOneWidget);
-
-    await tester.enterText(
-      find.byType(TextFormField).first,
-      'valid-long-passphrase',
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final repo = BackupRepository(
+      DatabaseHelper.instance,
+      prefs,
+      files: _FakeBackupFiles(),
     );
-    await tester.enterText(find.byType(TextFormField).last, 'mismatch');
-    await tester.tap(find.text('Continue'));
-    await tester.pump();
-    expect(find.text('Passwords do not match'), findsOneWidget);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          backupRepositoryProvider.overrideWithValue(repo),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(AccentColor.blue),
+          home: const BackupSettingsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Google Account'), findsOneWidget);
+    expect(find.text('Automatic local backups'), findsOneWidget);
+    expect(find.text('Backup location'), findsOneWidget);
+    expect(find.text('Backup retention'), findsOneWidget);
+    expect(find.text('Export backup file'), findsOneWidget);
+    expect(find.text('Restore backup'), findsOneWidget);
+    expect(find.text('Manage backup history'), findsOneWidget);
   });
 
   test('BackupSnapshot computes accurate preview counts', () {

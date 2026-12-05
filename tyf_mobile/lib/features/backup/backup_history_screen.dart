@@ -66,10 +66,7 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
               const LinearProgressIndicator(),
               const SizedBox(height: AppSpace.sm),
             ],
-            const OptionSection(
-              AppIcons.scheduleRounded,
-              'Internal Auto Backups',
-            ),
+            const SizedBox(height: AppSpace.sm),
             FutureBuilder<List<File>>(
               future: autoBackup.listBackups(),
               builder: (context, snap) {
@@ -150,10 +147,7 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
               },
             ),
             if (externalStorage.isSupported) ...[
-              const OptionSection(
-                AppIcons.databaseOutlined,
-                'External Folder Backups',
-              ),
+              const SizedBox(height: AppSpace.md),
               FutureBuilder<(ExternalBackupFolder?, List<ExternalBackupEntry>)>(
                 future: () async {
                   final folder = await externalStorage.currentFolder();
@@ -295,10 +289,7 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                 },
               ),
             ],
-            const OptionSection(
-              AppIcons.cloudDoneOutlined,
-              'Google Drive Backups',
-            ),
+            const SizedBox(height: AppSpace.md),
             if (!account.isConnected)
               AppCard(
                 radius: AppTheme.radius,
@@ -385,7 +376,7 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                               ),
                               subtitle: Text(
                                 '${entry.createdTime != null ? formatBackupDate(entry.createdTime!) : "Unknown date"}'
-                                '${entry.sizeBytes != null ? " • ${formatBackupSize(entry.sizeBytes!)}" : ""}'
+                                ' • ${formatBackupSize(entry.sizeBytes)}'
                                 ' • ${entry.isAutomatic ? "Auto" : "Manual"}',
                               ),
                               trailing: Row(
@@ -417,7 +408,9 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                                     onPressed: busy || _driveLoading
                                         ? null
                                         : () async {
-                                            setState(() => _driveLoading = true);
+                                            setState(
+                                              () => _driveLoading = true,
+                                            );
                                             try {
                                               final token = await ref
                                                   .read(
@@ -469,7 +462,9 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
           .authorizeDrive(promptIfNeeded: true);
       if (token == null) {
         if (mounted) {
-          setState(() => _driveError = 'Google Drive access was not authorized.');
+          setState(
+            () => _driveError = 'Google Drive access was not authorized.',
+          );
         }
         return;
       }
@@ -505,9 +500,9 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
       );
     });
     if (restored && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup restored.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Backup restored.')));
     }
   }
 }

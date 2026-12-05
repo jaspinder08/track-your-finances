@@ -59,7 +59,6 @@ class SettingsScreen extends ConsumerWidget {
         ),
         children: [
           // ── 1. Appearance ─────────────────────────────────────────
-          const OptionSection(AppIcons.paletteOutlined, 'Appearance'),
           OptionRow(
             icon: AppIcons.paletteOutlined,
             color: scheme.primary,
@@ -70,10 +69,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 2. Financial Preferences ──────────────────────────────
-          const OptionSection(
-            AppIcons.currencyRupeeRounded,
-            'Financial Preferences',
-          ),
+          const SizedBox(height: AppSpace.sm),
           const OptionRow(
             icon: AppIcons.currencyRupeeRounded,
             color: Color(0xFF2EC4C4),
@@ -83,10 +79,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 3. Notifications ──────────────────────────────────────
-          const OptionSection(
-            AppIcons.notificationsActiveOutlined,
-            'Notifications',
-          ),
+          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.bellRinging,
             color: const Color(0xFF8B7CF6),
@@ -133,7 +126,7 @@ class SettingsScreen extends ConsumerWidget {
 
           // ── 4. SMS Tracking (Android only) ────────────────────────
           if (smsSupported) ...[
-            const OptionSection(AppIcons.chatText, 'SMS Tracking'),
+            const SizedBox(height: AppSpace.sm),
             Consumer(
               builder: (context, ref, _) {
                 final sms = ref.watch(smsTrackingProvider);
@@ -170,10 +163,7 @@ class SettingsScreen extends ConsumerWidget {
           ],
 
           // ── 5. Privacy & Security ─────────────────────────────────
-          const OptionSection(
-            AppIcons.visibilityOffOutlined,
-            'Privacy & Security',
-          ),
+          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.visibilityOffOutlined,
             color: const Color(0xFF2EC4C4),
@@ -187,7 +177,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 6. Help & Support ─────────────────────────────────────
-          const OptionSection(AppIcons.schoolOutlined, 'Help & Support'),
+          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.schoolOutlined,
             color: const Color(0xFF34C77B),
@@ -197,7 +187,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 7. About TYF ──────────────────────────────────────────
-          const OptionSection(AppIcons.infoOutlineRounded, 'About TYF'),
+          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.infoOutlineRounded,
             color: scheme.primary,

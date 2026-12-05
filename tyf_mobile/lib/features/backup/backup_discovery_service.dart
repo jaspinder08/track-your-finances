@@ -34,7 +34,7 @@ class DiscoveredBackupCandidate {
     required this.sizeBytes,
     required this.modifiedAt,
     this.formatVersion,
-    this.encryptionLabel = 'Argon2id + AES-256-GCM (unverified)',
+    this.encryptionLabel = 'TYF backup file (unverified)',
     this.isSupportedFormat = true,
     this.file,
   });
@@ -303,21 +303,32 @@ class BackupDiscoveryService {
         );
       }
 
-      // Lightweight header read (only first 32 bytes; no full read/decryption).
+      // Lightweight header read (only first 64 bytes; no full read/decryption).
       final headerBytes = <int>[];
-      await for (final chunk in file.openRead(0, 32)) {
+      await for (final chunk in file.openRead(0, 64)) {
         headerBytes.addAll(chunk);
-        if (headerBytes.length >= 32) break;
+        if (headerBytes.length >= 64) break;
       }
       final prefix = utf8.decode(headerBytes, allowMalformed: true);
       final int? formatVersion;
-      if (prefix.startsWith('TYFBackup/2')) {
+      if (prefix.startsWith('TYFBackup/3') ||
+          prefix.contains('"TYFBackup/3"')) {
+        formatVersion = 3;
+      } else if (prefix.startsWith('TYFBackup/2') ||
+          prefix.contains('"TYFBackup/2"')) {
         formatVersion = 2;
-      } else if (prefix.startsWith('TYFBackup/1')) {
+      } else if (prefix.startsWith('TYFBackup/1') ||
+          prefix.contains('"TYFBackup/1"')) {
         formatVersion = 1;
       } else {
         formatVersion = null;
       }
+
+      final String formatLabel = switch (formatVersion) {
+        3 => 'Unencrypted • SHA-256 verified',
+        1 || 2 => 'Legacy encrypted (TYFBackup/$formatVersion)',
+        _ => 'Unsupported backup format',
+      };
 
       return DiscoveredBackupCandidate(
         source: source,
@@ -328,9 +339,7 @@ class BackupDiscoveryService {
         modifiedAt: stat.modified,
         formatVersion: formatVersion,
         isSupportedFormat: formatVersion != null,
-        encryptionLabel: formatVersion == null
-            ? 'Unsupported backup format'
-            : 'TYFBackup/$formatVersion • Argon2id + AES-256-GCM',
+        encryptionLabel: formatLabel,
         file: file,
       );
     } catch (_) {

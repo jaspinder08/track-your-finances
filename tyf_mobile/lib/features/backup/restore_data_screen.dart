@@ -50,22 +50,18 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
     DiscoveredBackupCandidate item,
   ) async {
     var restored = false;
-    await runGuardedBackupAction(
-      context,
-      controller,
-      () async {
-        final bytes = item.file != null
-            ? await item.file!.readAsBytes()
-            : await externalStorage.readBackupUri(item.pathOrUri);
-        if (!context.mounted) return;
-        restored = await restoreFromEncryptedBytes(
-          context,
-          controller: controller,
-          keyManager: keyManager,
-          bytes: bytes,
-        );
-      },
-    );
+    await runGuardedBackupAction(context, controller, () async {
+      final bytes = item.file != null
+          ? await item.file!.readAsBytes()
+          : await externalStorage.readBackupUri(item.pathOrUri);
+      if (!context.mounted) return;
+      restored = await restoreFromEncryptedBytes(
+        context,
+        controller: controller,
+        keyManager: keyManager,
+        bytes: bytes,
+      );
+    });
     if (restored && context.mounted) {
       Navigator.of(context).pop(true);
     }
@@ -103,10 +99,7 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                 const SizedBox(height: AppSpace.sm),
               ],
               if (widget.detectedBackups.isNotEmpty) ...[
-                const OptionSection(
-                  AppIcons.scheduleRounded,
-                  'Detected Local Backups',
-                ),
+                const SizedBox(height: AppSpace.xs),
                 AppCard(
                   radius: AppTheme.radius,
                   showShadow: false,
@@ -145,10 +138,7 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                   ),
                 ),
               ],
-              const OptionSection(
-                AppIcons.searchRounded,
-                'Find Local Backups',
-              ),
+              const SizedBox(height: AppSpace.sm),
               if (externalStorage.isSupported)
                 OptionRow(
                   icon: AppIcons.databaseOutlined,
@@ -272,10 +262,7 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                     ),
                   ),
               ],
-              const OptionSection(
-                AppIcons.databaseOutlined,
-                'Restore from File',
-              ),
+              const SizedBox(height: AppSpace.md),
               OptionRow(
                 icon: AppIcons.downloadRounded,
                 color: color,
@@ -305,10 +292,7 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                         }
                       },
               ),
-              const OptionSection(
-                AppIcons.cloudDoneOutlined,
-                'Restore from Google Drive',
-              ),
+              const SizedBox(height: AppSpace.md),
               OptionRow(
                 icon: AppIcons.cloudSyncOutlined,
                 color: color,
@@ -376,7 +360,7 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                             ),
                             subtitle: Text(
                               '${entry.createdTime != null ? formatBackupDate(entry.createdTime!) : "Unknown date"}'
-                              '${entry.sizeBytes != null ? " • ${formatBackupSize(entry.sizeBytes!)}" : ""}',
+                              ' • ${formatBackupSize(entry.sizeBytes)}',
                             ),
                             trailing: Icon(
                               AppIcons.downloadRounded,
@@ -427,7 +411,9 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
         final ok = await accountNotifier.connect();
         if (!ok) {
           if (mounted) {
-            setState(() => _driveError = 'Google Sign-In was cancelled or failed.');
+            setState(
+              () => _driveError = 'Google Sign-In was cancelled or failed.',
+            );
           }
           return;
         }
@@ -435,11 +421,15 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
       final token = await accountNotifier.authorizeDrive(promptIfNeeded: true);
       if (token == null) {
         if (mounted) {
-          setState(() => _driveError = 'Google Drive access was not authorized.');
+          setState(
+            () => _driveError = 'Google Drive access was not authorized.',
+          );
         }
         return;
       }
-      final list = await ref.read(driveBackupServiceProvider).listBackups(token);
+      final list = await ref
+          .read(driveBackupServiceProvider)
+          .listBackups(token);
       if (mounted) {
         setState(() => _driveBackups = list);
       }

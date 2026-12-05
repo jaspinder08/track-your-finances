@@ -6,8 +6,7 @@ import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../../core/widgets/inner_app_bar.dart';
-import '../../../core/widgets/option_row.dart';
-import '../../backup/backup_screen.dart';
+import '../../backup/backup_settings_screen.dart';
 import '../../reports/report_month_picker.dart';
 import '../../sync/screens/cloud_sync_screen.dart';
 import '../../sync/sync_controller.dart';
@@ -110,9 +109,61 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const OptionSection(AppIcons.databaseOutlined, 'Your Data'),
+        const SizedBox(height: AppSpace.md),
+        if (!googleAccount.isConnected)
+          FadeSlideIn(
+            index: 1,
+            child: AppButton(
+              label: googleAccount.busy
+                  ? 'Connecting…'
+                  : 'Connect Google Account',
+              icon: AppIcons.userPlus,
+              loading: googleAccount.busy,
+              onPressed: () {
+                if (!googleAccount.busy) {
+                  ref.read(googleAccountProvider.notifier).connect();
+                }
+              },
+            ),
+          )
+        else
+          FadeSlideIn(
+            index: 1,
+            child: AppCard(
+              radius: AppTheme.radius,
+              showShadow: false,
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _DataActionRow(
+                    icon: AppIcons.personOutlineRounded,
+                    color: FinanceColors.incomeOf(context),
+                    title: googleAccount.displayName?.trim().isNotEmpty == true
+                        ? googleAccount.displayName!
+                        : 'Google Account',
+                    subtitle: googleAccount.email ?? 'Manage connected account',
+                    onTap: () => Navigator.of(
+                      context,
+                    ).push(appPageRoute<void>(const ConnectedAccountScreen())),
+                  ),
+                  _DataActionRow(
+                    icon: AppIcons.cloudSyncOutlined,
+                    color: syncState.enabled && !syncState.paused
+                        ? FinanceColors.incomeOf(context)
+                        : scheme.primary,
+                    title: 'Cloud Synchronization',
+                    subtitle: _syncSummary(syncState),
+                    onTap: () => Navigator.of(
+                      context,
+                    ).push(appPageRoute<void>(const CloudSyncScreen())),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: AppSpace.md),
         FadeSlideIn(
-          index: 1,
+          index: 2,
           child: AppCard(
             radius: AppTheme.radius,
             showShadow: false,
@@ -122,11 +173,12 @@ class ProfileScreen extends ConsumerWidget {
                 _DataActionRow(
                   icon: AppIcons.databaseOutlined,
                   color: scheme.primary,
-                  title: 'Backup & Restore',
-                  subtitle: 'Protect and recover your financial data.',
+                  title: 'Backup settings',
+                  subtitle:
+                      'Automatic backups, Google Drive, history & restore.',
                   onTap: () => Navigator.of(
                     context,
-                  ).push(appPageRoute<void>(const BackupScreen())),
+                  ).push(appPageRoute<void>(const BackupSettingsScreen())),
                 ),
                 Divider(
                   height: 1,
@@ -158,69 +210,12 @@ class ProfileScreen extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpace.md),
         FadeSlideIn(
-          index: 2,
+          index: 3,
           child: AppButton(
             label: 'Download financial report',
             icon: AppIcons.filePdf,
             variant: AppButtonVariant.outlined,
             onPressed: () => pickAndShareReport(context, ref),
-          ),
-        ),
-        const SizedBox(height: AppSpace.md),
-        const OptionSection(AppIcons.cloudSyncOutlined, 'Connected Services'),
-        FadeSlideIn(
-          index: 3,
-          child: AppCard(
-            radius: AppTheme.radius,
-            showShadow: false,
-            padding: EdgeInsets.zero,
-            child: !googleAccount.isConnected
-                ? _DataActionRow(
-                    icon: AppIcons.userPlus,
-                    color: scheme.primary,
-                    title: 'Connect Google Account',
-                    subtitle: googleAccount.busy
-                        ? 'Connecting…'
-                        : 'Optional Google Drive backups and cross-device sync.',
-                    onTap: () {
-                      if (!googleAccount.busy) {
-                        ref.read(googleAccountProvider.notifier).connect();
-                      }
-                    },
-                  )
-                : Column(
-                    children: [
-                      _DataActionRow(
-                        icon: AppIcons.personOutlineRounded,
-                        color: FinanceColors.incomeOf(context),
-                        title:
-                            googleAccount.displayName?.trim().isNotEmpty == true
-                            ? googleAccount.displayName!
-                            : 'Google Account',
-                        subtitle:
-                            googleAccount.email ?? 'Manage connected account',
-                        onTap: () => Navigator.of(context).push(
-                          appPageRoute<void>(const ConnectedAccountScreen()),
-                        ),
-                      ),
-                      Divider(
-                        height: 1,
-                        indent: 56,
-                        color: scheme.outlineVariant.withValues(alpha: 0.3),
-                      ),
-                      _DataActionRow(
-                        icon: AppIcons.cloudSyncOutlined,
-                        color: syncState.enabled && !syncState.paused
-                            ? FinanceColors.incomeOf(context)
-                            : scheme.primary,
-                        title: 'Cloud Synchronization',
-                        subtitle: _syncSummary(syncState),
-                        onTap: () => Navigator.of(
-                          context,
-                        ).push(appPageRoute<void>(const CloudSyncScreen())),
-                      ),
-                    ],
-                  ),
           ),
         ),
         const SizedBox(height: AppSpace.xl),
@@ -254,7 +249,9 @@ class ProfileScreen extends ConsumerWidget {
     SyncStatus.pendingChanges => '${sync.pendingCount} pending changes',
     SyncStatus.offline => 'Offline — queued locally',
     SyncStatus.paused =>
-      sync.pausedAfterRestore ? 'Paused after restore — tap to review' : 'Paused',
+      sync.pausedAfterRestore
+          ? 'Paused after restore — tap to review'
+          : 'Paused',
     SyncStatus.authRequired => 'Sign-in required',
     SyncStatus.conflictDetected => 'Needs review',
     SyncStatus.failed => 'Last sync failed',

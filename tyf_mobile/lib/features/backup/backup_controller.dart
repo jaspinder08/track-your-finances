@@ -104,11 +104,13 @@ class BackupController extends Notifier<bool> {
   }
 
   Future<bool> export(
-    String password, {
+    String? password, {
     required bool share,
     Rect? origin,
   }) async {
-    final (name, bytes) = await repository.create(password);
+    final (name, bytes) = (password != null && password.isNotEmpty)
+        ? await repository.create(password)
+        : await repository.createUnencrypted();
     await repository.preferences.setString(
       lastCreatedBackupKey,
       DateTime.now().toUtc().toIso8601String(),
@@ -136,7 +138,7 @@ class BackupController extends Notifier<bool> {
     return true;
   }
 
-  Future<void> restore(BackupSnapshot snapshot, String password) async {
+  Future<void> restore(BackupSnapshot snapshot, [String? password]) async {
     // These providers can write generated occurrences, budgets or defaults
     // while loading. Let any existing loads finish before replacing rows.
     try {

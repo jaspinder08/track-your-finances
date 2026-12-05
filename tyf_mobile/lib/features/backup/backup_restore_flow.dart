@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/design/design.dart';
 import '../onboarding/data/setup_prefs.dart';
 import 'backup_controller.dart';
+import 'backup_encryption.dart';
 import 'backup_key_manager.dart';
 import 'backup_snapshot.dart';
 
@@ -33,8 +34,9 @@ Future<String?> promptBackupPassword(
 
 Future<bool> confirmBackupRestorePreview(
   BuildContext context,
-  BackupSnapshot snapshot,
-) async {
+  BackupSnapshot snapshot, {
+  bool encryptedSafety = false,
+}) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -57,7 +59,7 @@ Future<bool> confirmBackupRestorePreview(
             '${snapshot.customCategoryCount} custom categories',
             '',
             'Restoring replaces all existing local financial data and portable settings (it does not merge). '
-                'TYF will first save and verify an encrypted safety copy on this device using the password you entered.',
+                '${encryptedSafety ? "TYF will first save and verify an encrypted safety copy on this device." : "TYF will first save and verify a safety copy on this device."}',
           ].join('\n'),
         ),
       ),
@@ -76,55 +78,58 @@ Future<bool> confirmBackupRestorePreview(
   return confirmed == true;
 }
 
-/// Shared unlock -> migrate -> preview -> confirm -> atomic restore flow.
-/// Returns `true` if restoration completed, `false` if cancelled.
+/// Shared format-check -> (optional legacy unlock) -> migrate -> preview ->
+/// confirm -> atomic restore flow. Returns `true` if restored, `false` if cancelled.
 Future<bool> restoreFromEncryptedBytes(
   BuildContext context, {
   required BackupController controller,
   required BackupKeyManager keyManager,
   required Uint8List bytes,
 }) async {
+  final info = inspectBackupFormat(bytes);
   BackupSnapshot? snapshot;
-  String? safetyPassword;
+  String? legacyPassword;
 
-  final masterKey = await keyManager.readMasterKeyOrNull();
-  if (masterKey != null) {
-    try {
-      snapshot = await controller.repository.codec.decode(
-        bytes,
-        '',
-        masterKey: masterKey,
-      );
+  if (!info.requiresPassword) {
+    snapshot = await controller.repository.codec.decodeUnencrypted(bytes);
+  } else {
+    final masterKey = await keyManager.readMasterKeyOrNull();
+    if (masterKey != null) {
+      try {
+        snapshot = await controller.repository.codec.decode(
+          bytes,
+          '',
+          masterKey: masterKey,
+        );
+      } catch (_) {
+        snapshot = null;
+      }
+    }
+
+    if (snapshot == null) {
       if (!context.mounted) return false;
-      safetyPassword = await promptBackupPassword(
+      final password = await promptBackupPassword(
         context,
-        creating: true,
-        title: 'Protect safety backup',
+        title: 'Unlock legacy backup',
         subtitle:
-            'Enter a password to encrypt the pre-restore safety copy on this device.',
+            'This backup was created with password protection. Enter its password or recovery passphrase.',
       );
-      if (safetyPassword == null) return false;
-    } catch (_) {
-      snapshot = null;
+      if (password == null || !context.mounted) return false;
+      snapshot = await controller.repository.codec.decode(bytes, password);
+      legacyPassword = password;
     }
   }
 
-  if (snapshot == null) {
-    if (!context.mounted) return false;
-    final password = await promptBackupPassword(
-      context,
-      title: 'Unlock backup',
-      subtitle: 'Enter your backup password or recovery passphrase.',
-    );
-    if (password == null || !context.mounted) return false;
-    snapshot = await controller.repository.codec.decode(bytes, password);
-    safetyPassword = password;
+  if (!context.mounted) return false;
+  if (!await confirmBackupRestorePreview(
+    context,
+    snapshot,
+    encryptedSafety: legacyPassword != null,
+  )) {
+    return false;
   }
 
-  if (!context.mounted) return false;
-  if (!await confirmBackupRestorePreview(context, snapshot)) return false;
-
-  await controller.restore(snapshot, safetyPassword!);
+  await controller.restore(snapshot, legacyPassword);
   await controller.repository.preferences.setBool(SetupKeys.complete, true);
   return true;
 }

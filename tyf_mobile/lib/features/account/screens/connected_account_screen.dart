@@ -97,10 +97,7 @@ class ConnectedAccountScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: AppSpace.md),
-            const OptionSection(
-              AppIcons.cloudSyncOutlined,
-              'Permissions & Services',
-            ),
+            const SizedBox(height: AppSpace.xs),
             OptionRow(
               icon: AppIcons.cloudUploadOutlined,
               color: account.driveAuthorized
@@ -139,7 +136,7 @@ class ConnectedAccountScreen extends ConsumerWidget {
               showChevron: false,
             ),
             const SizedBox(height: AppSpace.md),
-            const OptionSection(AppIcons.settingsOutlined, 'Account Actions'),
+            const SizedBox(height: AppSpace.xs),
             if (!account.isConnected)
               AppButton(
                 label: 'Connect Google Account',
@@ -257,9 +254,9 @@ class ConnectedAccountScreen extends ConsumerWidget {
           children: [
             Text(
               title,
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppSpace.sm),
             Text(

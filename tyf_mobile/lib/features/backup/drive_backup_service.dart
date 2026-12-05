@@ -233,9 +233,9 @@ class DriveBackupService {
     await preferences.setBool(kDriveBackupEnabled, enabled);
   }
 
-  /// Creates, locally verifies, and uploads an encrypted backup to Drive.
-  /// If [password] is provided, encodes as v1 (`TYFBackup/1`); otherwise uses
-  /// the configured v2 recovery key (`TYFBackup/2`).
+  /// Creates, locally verifies, and uploads a backup to Drive.
+  /// By default creates a password-free `TYFBackup/3` snapshot; if [password]
+  /// is explicitly provided, encodes as legacy `TYFBackup/1`.
   Future<DriveBackupEntry?> uploadBackup(
     String accessToken, {
     String? password,
@@ -260,21 +260,8 @@ class DriveBackupService {
         bytes = await repository.encodeAndVerify(snapshot, password);
         formatTag = '1';
       } else {
-        final material = await keyManager.loadMaterial();
-        bytes = await repository.codec.encodeV2(
-          snapshot,
-          masterKey: material.masterKey,
-          recoveryWrap: material.recoveryWrap,
-        );
-        final verified = await repository.codec.decode(
-          bytes,
-          '',
-          masterKey: material.masterKey,
-        );
-        if (verified.id != snapshot.id) {
-          throw StateError('Drive backup failed local verification.');
-        }
-        formatTag = '2';
+        bytes = await repository.encodeAndVerifyUnencrypted(snapshot);
+        formatTag = '3';
       }
 
       final entry = await client.uploadFile(
