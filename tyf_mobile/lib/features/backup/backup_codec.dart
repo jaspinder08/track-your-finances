@@ -14,8 +14,17 @@ class BackupCodec {
   Future<Uint8List> encode(BackupSnapshot snapshot, String password) =>
       compute(_encode, (snapshot, password));
 
-  Future<BackupSnapshot> decode(Uint8List bytes, String password) =>
-      compute(_decode, (bytes, password));
+  Future<Uint8List> encodeV2(
+    BackupSnapshot snapshot, {
+    required Uint8List masterKey,
+    required Map<String, Object?> recoveryWrap,
+  }) => compute(_encodeV2, (snapshot, masterKey, recoveryWrap));
+
+  Future<BackupSnapshot> decode(
+    Uint8List bytes,
+    String password, {
+    Uint8List? masterKey,
+  }) => compute(_decode, (bytes, password, masterKey));
 }
 
 Map<String, Object?> backupPayload(BackupSnapshot snapshot) => {
@@ -39,9 +48,23 @@ Future<Uint8List> _encode((BackupSnapshot, String) input) async {
   return encryptBackup(json, password);
 }
 
-Future<BackupSnapshot> _decode((Uint8List, String) input) async {
-  final (bytes, password) = input;
-  final clear = await decryptBackup(bytes, password);
+Future<Uint8List> _encodeV2(
+  (BackupSnapshot, Uint8List, Map<String, Object?>) input,
+) async {
+  final (snapshot, masterKey, recoveryWrap) = input;
+  final payload = backupPayload(snapshot);
+  validateBackup(payload);
+  final json = utf8.encode(jsonEncode(payload));
+  return encryptBackupV2(
+    json,
+    masterKey: masterKey,
+    recoveryWrap: recoveryWrap,
+  );
+}
+
+Future<BackupSnapshot> _decode((Uint8List, String, Uint8List?) input) async {
+  final (bytes, password, masterKey) = input;
+  final clear = await decryptBackup(bytes, password, masterKey: masterKey);
   final payload = jsonDecode(utf8.decode(clear));
   if (payload is! Map<String, Object?>) {
     throw const FormatException('Invalid backup contents.');

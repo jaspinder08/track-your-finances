@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/shell/app_shell.dart';
 import '../../../app/theme/theme_controller.dart';
 import '../../../core/navigation/page_route.dart';
+import '../../backup/backup_discovery_screen.dart';
+import '../../backup/backup_discovery_service.dart';
+import '../../backup/backup_found_screen.dart';
 import '../../backup/backup_screen.dart';
+import '../../backup/restore_data_screen.dart';
 import '../../onboarding/data/setup_prefs.dart';
 import '../../onboarding/onboarding_screen.dart';
 import '../../onboarding/setup_flow.dart';
@@ -25,6 +29,10 @@ class _AccountGateState extends ConsumerState<AccountGate> {
   late bool _introSeen;
   bool _splashDone = false;
   bool _finishing = false;
+  bool _discovering = false;
+  bool _discoveryDone = false;
+  bool _openingRoute = false;
+  BackupDiscoveryResult? _discoveryResult;
 
   @override
   void initState() {
@@ -43,26 +51,86 @@ class _AccountGateState extends ConsumerState<AccountGate> {
     });
   }
 
-  Future<void> _startSetup() async {
+  void _handleWelcomeGetStarted() {
+    if (_discoveryDone) {
+      _proceedToSetupFlow();
+      return;
+    }
+    if (mounted) {
+      setState(() => _discovering = true);
+    }
+  }
+
+  Future<void> _proceedToSetupFlow() async {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs?.setBool(SetupKeys.introSeen, true);
-    if (mounted) setState(() => _introSeen = true);
+    if (mounted) {
+      setState(() {
+        _discovering = false;
+        _discoveryDone = true;
+        _introSeen = true;
+      });
+    }
+  }
+
+  Future<void> _completeWithDashboard() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs?.setBool(SetupKeys.complete, true);
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    setState(() {
+      _discovering = false;
+      _discoveryDone = true;
+      _setupComplete = true;
+    });
+    _notifyDashboardReady();
   }
 
   Future<void> _exitSetup() async {
     final prefs = ref.read(sharedPreferencesProvider);
     await prefs?.remove(SetupKeys.step);
     await prefs?.setBool(SetupKeys.introSeen, false);
-    if (mounted) setState(() => _introSeen = false);
+    if (mounted) {
+      setState(() {
+        _introSeen = false;
+        _discovering = false;
+      });
+    }
   }
 
-  Future<void> _restoreBackup() async {
-    final restored = await Navigator.of(
-      context,
-    ).push(appPageRoute<bool>(const BackupScreen(restoreOnly: true)));
-    if (restored == true && mounted) {
-      setState(() => _setupComplete = true);
-      _notifyDashboardReady();
+  Future<void> _openRestoreData() async {
+    if (_openingRoute) return;
+    _openingRoute = true;
+    try {
+      final restored = await Navigator.of(context).push(
+        appPageRoute<bool>(
+          RestoreDataScreen(
+            fromOnboarding: true,
+            detectedBackups: _discoveryResult?.candidates ?? const [],
+            onSetUpAsNew: _proceedToSetupFlow,
+          ),
+        ),
+      );
+      if (restored == true && mounted) {
+        await _completeWithDashboard();
+      }
+    } finally {
+      _openingRoute = false;
+    }
+  }
+
+  Future<void> _openFinishRecovery() async {
+    if (_openingRoute) return;
+    _openingRoute = true;
+    try {
+      final recovered = await Navigator.of(context).push(
+        appPageRoute<bool>(const BackupScreen(restoreOnly: true)),
+      );
+      if (recovered == true && mounted) {
+        await _completeWithDashboard();
+      }
+    } finally {
+      _openingRoute = false;
     }
   }
 
@@ -106,11 +174,33 @@ class _AccountGateState extends ConsumerState<AccountGate> {
               onFinished: _finishSetup,
             )
           : _splashDone
-          ? OnboardingScreen(
-              key: const ValueKey('onboarding'),
-              onGetStarted: _startSetup,
-              onRestore: _restoreBackup,
-            )
+          ? (_discovering
+                ? (_discoveryResult?.status ==
+                              BackupDiscoveryStatus.backupFound &&
+                          _discoveryResult?.latestCandidate != null
+                      ? BackupFoundScreen(
+                          key: const ValueKey('backup-found'),
+                          candidate: _discoveryResult!.latestCandidate!,
+                          onRestored: _completeWithDashboard,
+                          onChooseAnother: _openRestoreData,
+                          onSkip: _proceedToSetupFlow,
+                        )
+                      : BackupDiscoveryScreen(
+                          key: const ValueKey('backup-discovery'),
+                          onBackupFound: (result) {
+                            if (mounted) {
+                              setState(() => _discoveryResult = result);
+                            }
+                          },
+                          onContinueAsNew: _proceedToSetupFlow,
+                          onMoreOptions: _openRestoreData,
+                          onResumeExistingData: _completeWithDashboard,
+                          onFinishRecovery: _openFinishRecovery,
+                        ))
+                : OnboardingScreen(
+                    key: const ValueKey('onboarding'),
+                    onGetStarted: _handleWelcomeGetStarted,
+                  ))
           : SplashScreen(
               key: const ValueKey('splash'),
               onDone: () => setState(() => _splashDone = true),

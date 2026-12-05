@@ -27,14 +27,13 @@ class RestoreCoordinator {
       throw StateError('Could not prepare restore recovery.');
     }
 
+    String? safetyName;
     try {
       await db.transaction((txn) async {
         final previous = await repository.capture(txn, version);
+        safetyName = repository.fileName(previous);
         final safety = await repository.encodeAndVerify(previous, password);
-        await repository.files.writeSafety(
-          repository.fileName(previous),
-          safety,
-        );
+        await repository.files.writeSafety(safetyName!, safety);
 
         for (final table in backupTables) {
           await txn.delete(table);
@@ -55,6 +54,11 @@ class RestoreCoordinator {
       rethrow;
     }
     await recoverPending(repository.database, preferences);
+    try {
+      await repository.files.pruneSafetyBackups(protectedName: safetyName);
+    } catch (_) {
+      // Pruning errors must never invalidate a completed restore.
+    }
   }
 
   static Future<void> recoverPending(

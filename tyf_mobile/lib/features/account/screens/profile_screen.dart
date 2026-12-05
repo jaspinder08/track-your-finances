@@ -9,9 +9,13 @@ import '../../../core/widgets/inner_app_bar.dart';
 import '../../../core/widgets/option_row.dart';
 import '../../backup/backup_screen.dart';
 import '../../reports/report_month_picker.dart';
+import '../../sync/screens/cloud_sync_screen.dart';
+import '../../sync/sync_controller.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../data/account.dart';
 import '../data/csv_export.dart';
+import '../data/google_account_service.dart';
+import 'connected_account_screen.dart';
 
 /// Local profile, data ownership, backup, and exports.
 class ProfileScreen extends ConsumerWidget {
@@ -25,6 +29,8 @@ class ProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final localName = ref.watch(localProfileNameProvider);
+    final googleAccount = ref.watch(googleAccountProvider);
+    final syncState = ref.watch(syncControllerProvider);
     final displayName = localName ?? 'You';
     final initials = (localName == null || localName.trim().isEmpty)
         ? ''
@@ -160,6 +166,63 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => pickAndShareReport(context, ref),
           ),
         ),
+        const SizedBox(height: AppSpace.md),
+        const OptionSection(AppIcons.cloudSyncOutlined, 'Connected Services'),
+        FadeSlideIn(
+          index: 3,
+          child: AppCard(
+            radius: AppTheme.radius,
+            showShadow: false,
+            padding: EdgeInsets.zero,
+            child: !googleAccount.isConnected
+                ? _DataActionRow(
+                    icon: AppIcons.userPlus,
+                    color: scheme.primary,
+                    title: 'Connect Google Account',
+                    subtitle: googleAccount.busy
+                        ? 'Connecting…'
+                        : 'Optional Google Drive backups and cross-device sync.',
+                    onTap: () {
+                      if (!googleAccount.busy) {
+                        ref.read(googleAccountProvider.notifier).connect();
+                      }
+                    },
+                  )
+                : Column(
+                    children: [
+                      _DataActionRow(
+                        icon: AppIcons.personOutlineRounded,
+                        color: FinanceColors.incomeOf(context),
+                        title:
+                            googleAccount.displayName?.trim().isNotEmpty == true
+                            ? googleAccount.displayName!
+                            : 'Google Account',
+                        subtitle:
+                            googleAccount.email ?? 'Manage connected account',
+                        onTap: () => Navigator.of(context).push(
+                          appPageRoute<void>(const ConnectedAccountScreen()),
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 56,
+                        color: scheme.outlineVariant.withValues(alpha: 0.3),
+                      ),
+                      _DataActionRow(
+                        icon: AppIcons.cloudSyncOutlined,
+                        color: syncState.enabled && !syncState.paused
+                            ? FinanceColors.incomeOf(context)
+                            : scheme.primary,
+                        title: 'Cloud Synchronization',
+                        subtitle: _syncSummary(syncState),
+                        onTap: () => Navigator.of(
+                          context,
+                        ).push(appPageRoute<void>(const CloudSyncScreen())),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
         const SizedBox(height: AppSpace.xl),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
@@ -181,6 +244,21 @@ class ProfileScreen extends ConsumerWidget {
       body: list,
     );
   }
+
+  String _syncSummary(SyncControllerState sync) => switch (sync.status) {
+    SyncStatus.notConnected => 'Connect Google to enable sync',
+    SyncStatus.disabled => 'Off — local-only mode',
+    SyncStatus.waitingForFirstSync => 'Ready to configure first sync',
+    SyncStatus.synchronizing => 'Synchronizing…',
+    SyncStatus.upToDate => 'Up to date',
+    SyncStatus.pendingChanges => '${sync.pendingCount} pending changes',
+    SyncStatus.offline => 'Offline — queued locally',
+    SyncStatus.paused =>
+      sync.pausedAfterRestore ? 'Paused after restore — tap to review' : 'Paused',
+    SyncStatus.authRequired => 'Sign-in required',
+    SyncStatus.conflictDetected => 'Needs review',
+    SyncStatus.failed => 'Last sync failed',
+  };
 
   Future<void> _editName(
     BuildContext context,

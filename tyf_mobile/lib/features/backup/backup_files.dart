@@ -14,6 +14,7 @@ class BackupFiles {
   const BackupFiles();
 
   static const _documents = MethodChannel('tyf/backup_documents');
+  static const defaultSafetyRetention = 3;
 
   Future<bool> save(String name, Uint8List bytes) async {
     if (Platform.isAndroid || Platform.isIOS) {
@@ -55,14 +56,15 @@ class BackupFiles {
     return path == null ? null : _read(File(path));
   }
 
-  Future<void> share(String name, Uint8List bytes, Rect? origin) async {
-    await SharePlus.instance.share(
+  Future<bool> share(String name, Uint8List bytes, Rect? origin) async {
+    final result = await SharePlus.instance.share(
       ShareParams(
         files: [XFile.fromData(bytes, mimeType: 'application/octet-stream')],
         fileNameOverrides: [name],
         sharePositionOrigin: origin,
       ),
     );
+    return result.status == ShareResultStatus.success;
   }
 
   Future<Directory> _safetyDirectory() async {
@@ -95,10 +97,60 @@ class BackupFiles {
     }
   }
 
-  Future<void> shareSafety(Rect? origin) async {
+  /// Keeps the latest [keep] TYF-managed safety backups in `restore_safety`
+  /// and removes abandoned `.partial` files older than [stalePartialAge].
+  /// Never deletes [protectedName] or the last remaining valid safety backup.
+  Future<void> pruneSafetyBackups({
+    int keep = defaultSafetyRetention,
+    String? protectedName,
+    Duration stalePartialAge = const Duration(hours: 1),
+  }) async {
+    if (keep < 1) return;
+    final directory = await _safetyDirectory();
+    final entries = await directory.list().toList();
+    final now = DateTime.now();
+
+    // Clean up abandoned `.partial` files left behind by crashed writes.
+    for (final entry in entries) {
+      if (entry is! File || !entry.path.endsWith('.tyfbackup.partial')) continue;
+      if (protectedName != null &&
+          p.basename(entry.path) == '$protectedName.partial') {
+        continue;
+      }
+      try {
+        final modified = await entry.lastModified();
+        if (now.difference(modified) >= stalePartialAge) {
+          await entry.delete();
+        }
+      } catch (_) {}
+    }
+
+    final backups = entries
+        .whereType<File>()
+        .where((f) => p.basename(f.path).startsWith('TYF-') &&
+            f.path.endsWith('.tyfbackup'))
+        .toList()
+      ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
+
+    if (backups.length <= keep) return;
+    var remaining = backups.length;
+    for (var i = keep; i < backups.length; i++) {
+      if (remaining <= 1) break;
+      final file = backups[i];
+      if (protectedName != null && p.basename(file.path) == protectedName) {
+        continue;
+      }
+      try {
+        await file.delete();
+        remaining--;
+      } catch (_) {}
+    }
+  }
+
+  Future<bool> shareSafety(Rect? origin) async {
     final file = await latestSafetyFile();
     if (file == null) throw StateError('No pre-restore backup is available.');
-    await share(p.basename(file.path), await _read(file), origin);
+    return share(p.basename(file.path), await _read(file), origin);
   }
 
   Future<Uint8List> _read(File file) async {

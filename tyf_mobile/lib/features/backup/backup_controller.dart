@@ -13,15 +13,54 @@ import '../onboarding/data/setup_prefs.dart';
 import '../onboarding/home_hints.dart';
 import '../sms/sms_tracking.dart';
 import '../sms/sms_watch.dart';
+import '../sync/sync_controller.dart';
 import '../transactions/data/entry_repository.dart';
+import 'auto_backup_service.dart';
+import 'backup_discovery_service.dart';
+import 'backup_key_manager.dart';
 import 'backup_preferences.dart';
 import 'backup_repository.dart';
 import 'backup_snapshot.dart';
+import 'drive_backup_service.dart';
+import 'external_backup_storage.dart';
 import 'restore_coordinator.dart';
+
+final backupKeyManagerProvider = Provider<BackupKeyManager>(
+  (ref) => BackupKeyManager(FlutterSecureKeyStore()),
+);
 
 final backupRepositoryProvider = Provider<BackupRepository>((ref) {
   return BackupRepository(
     DatabaseHelper.instance,
+    ref.watch(sharedPreferencesProvider)!,
+  );
+});
+
+final externalBackupStorageProvider = Provider<ExternalBackupStorage>((ref) {
+  return ExternalBackupStorage(ref.watch(sharedPreferencesProvider)!);
+});
+
+final autoBackupServiceProvider = Provider<AutoBackupService>((ref) {
+  return AutoBackupService(
+    ref.watch(backupRepositoryProvider),
+    ref.watch(backupKeyManagerProvider),
+    ref.watch(sharedPreferencesProvider)!,
+    externalStorage: ref.watch(externalBackupStorageProvider),
+  );
+});
+
+final backupDiscoveryServiceProvider = Provider<BackupDiscoveryService>((ref) {
+  return BackupDiscoveryService(
+    preferences: ref.watch(sharedPreferencesProvider)!,
+    autoBackup: ref.watch(autoBackupServiceProvider),
+    externalStorage: ref.watch(externalBackupStorageProvider),
+  );
+});
+
+final driveBackupServiceProvider = Provider<DriveBackupService>((ref) {
+  return DriveBackupService(
+    ref.watch(backupRepositoryProvider),
+    ref.watch(backupKeyManagerProvider),
     ref.watch(sharedPreferencesProvider)!,
   );
 });
@@ -36,8 +75,20 @@ class BackupController extends Notifier<bool> {
 
   BackupRepository get repository => ref.read(backupRepositoryProvider);
 
+  DateTime? get lastCreatedAt => DateTime.tryParse(
+    repository.preferences.getString(lastCreatedBackupKey) ?? '',
+  );
+
   DateTime? get lastSavedAt =>
       DateTime.tryParse(repository.preferences.getString(lastBackupKey) ?? '');
+
+  DateTime? get lastSharedAt => DateTime.tryParse(
+    repository.preferences.getString(lastSharedBackupKey) ?? '',
+  );
+
+  DateTime? get lastRestoredAt => DateTime.tryParse(
+    repository.preferences.getString(lastRestoredAtKey) ?? '',
+  );
 
   bool get recoveryPending =>
       repository.preferences.getBool(restorePendingKey) == true;
@@ -58,9 +109,19 @@ class BackupController extends Notifier<bool> {
     Rect? origin,
   }) async {
     final (name, bytes) = await repository.create(password);
+    await repository.preferences.setString(
+      lastCreatedBackupKey,
+      DateTime.now().toUtc().toIso8601String(),
+    );
     if (share) {
-      await repository.files.share(name, bytes, origin);
-      return false;
+      final shared = await repository.files.share(name, bytes, origin);
+      if (shared) {
+        await repository.preferences.setString(
+          lastSharedBackupKey,
+          DateTime.now().toUtc().toIso8601String(),
+        );
+      }
+      return shared;
     }
     if (!await repository.files.save(name, bytes)) return false;
     final saved = await repository.preferences.setString(
@@ -87,7 +148,16 @@ class BackupController extends Notifier<bool> {
     } catch (_) {
       // A read failure in the old ledger must not disable a valid restore.
     }
+    // Pause cloud sync before restoring so old records never auto-upload or
+    // get immediately overwritten by incoming remote changes.
+    if (repository.preferences.getBool(kSyncEnabled) == true) {
+      await ref.read(syncControllerProvider.notifier).pauseForRestore();
+    }
     await RestoreCoordinator(repository).restore(snapshot, password);
+    await repository.preferences.setString(
+      lastRestoredAtKey,
+      DateTime.now().toUtc().toIso8601String(),
+    );
     await _refresh();
   }
 
@@ -110,6 +180,7 @@ class BackupController extends Notifier<bool> {
     ref.invalidate(addHintProvider);
     ref.invalidate(smsTrackingProvider);
     ref.invalidate(notificationPrefsProvider);
+    ref.invalidate(syncControllerProvider);
     await reconcileRestoredNotifications(repository.preferences);
     if (smsSupported) {
       try {

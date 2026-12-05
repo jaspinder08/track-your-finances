@@ -6,11 +6,15 @@ import '../sms/sms_watch.dart';
 const restorePendingKey = 'backup_restore_pending';
 const restoreReminderKey = 'backup_restore_reminder';
 const lastBackupKey = 'last_verified_backup_at';
+const lastCreatedBackupKey = 'last_verified_backup_created_at';
+const lastSharedBackupKey = 'last_backup_shared_at';
+const lastRestoredAtKey = 'last_restored_at';
 
 final _checks = <String, bool Function(Object)>{
   'user_name': (v) => v is String && v.trim().isNotEmpty,
   SetupKeys.accounts: (v) => v is List && v.every((e) => e is String),
   SetupKeys.budgetTotal: (v) => v is int && v >= 0,
+  SetupKeys.addHintSeen: (v) => v is bool,
   'month_start_day': (v) => v is int && v >= 1 && v <= 28,
   'notif_daily': (v) => v is bool,
   'notif_budget': (v) => v is bool,

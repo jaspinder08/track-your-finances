@@ -16,12 +16,10 @@ class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
     required this.onGetStarted,
-    this.onRestore,
   });
 
   /// Called by "Get started" and by "Skip".
   final VoidCallback onGetStarted;
-  final VoidCallback? onRestore;
 
 
   @override
@@ -196,12 +194,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   _Dots(count: _pages.length, index: _page),
                   const Spacer(),
-                  if (widget.onRestore != null)
-                    TextButton(
-                      onPressed: widget.onRestore,
-                      child: const Text('Restore a backup'),
-                    ),
-
                   Semantics(
                           button: true,
                           label: 'Next',

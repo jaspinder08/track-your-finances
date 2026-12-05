@@ -16,6 +16,7 @@ import '../../features/notifications/notifications.dart';
 import '../../features/sms/sms_scan_screen.dart';
 import '../../features/onboarding/home_hints.dart';
 import '../../features/analytics/analytics_screen.dart';
+import '../../features/backup/backup_controller.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
 import 'app_drawer.dart';
 import 'floating_nav_bar.dart';
@@ -32,7 +33,7 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _index = 0;
   final _visits = [1, 0, 0, 0];
@@ -58,7 +59,34 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _runBackgroundMaintenance();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _runBackgroundMaintenance();
+    }
+  }
+
+  Future<void> _runBackgroundMaintenance() async {
+    try {
+      final autoBackup = ref.read(autoBackupServiceProvider);
+      await autoBackup.runIfDue();
+      await autoBackup.checkOverdueExternalBackupReminder();
+    } catch (_) {
+      // Best-effort maintenance; failures are recorded in auto-backup status.
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _switch.dispose();
     super.dispose();
   }

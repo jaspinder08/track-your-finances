@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../database/database_helper.dart';
+import 'backup_migration.dart';
 import 'backup_preferences.dart';
 import 'backup_snapshot.dart';
 
@@ -60,7 +61,9 @@ const _integer = {
 Never _invalid() =>
     throw const FormatException('Invalid backup records or metadata.');
 
-BackupSnapshot validateBackup(Map<String, Object?> payload) {
+BackupSnapshot validateBackup(Map<String, Object?> rawPayload) {
+  final migrated = migrateBackupPayload(rawPayload);
+  final payload = migrated.payload;
   final id = payload['id'];
   final timestamp = payload['createdAt'];
   final appVersion = payload['appVersion'];
@@ -148,6 +151,7 @@ BackupSnapshot validateBackup(Map<String, Object?> payload) {
     appVersion: appVersion,
     tables: Map.unmodifiable(tables),
     preferences: Map.unmodifiable(validateBackupPreferences(preferences)),
+    sourceSchemaVersion: migrated.sourceSchemaVersion,
   );
 }
 

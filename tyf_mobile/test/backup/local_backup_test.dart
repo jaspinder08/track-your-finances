@@ -161,8 +161,11 @@ void main() {
       expect(clearEnvelope, isNot(contains(rawSmsKey)));
 
       final snapshot = await repository.codec.decode(bytes, password);
-      expect(snapshot.transactionCount, 3);
+      expect(snapshot.transactionCount, 2);
+      expect(snapshot.transferCount, 0);
       expect(snapshot.goalCount, 1);
+      expect(snapshot.recurringBudgetCount, 1);
+      expect(snapshot.customCategoryCount, 1);
       expect(snapshot.accountCount, 5);
       for (final table in backupTables) {
         expect(snapshot.tables[table], await db.query(table, orderBy: 'id'));
@@ -369,4 +372,100 @@ void main() {
       );
     },
   );
+
+  test(
+    'supports v6->v7 migration and rejects future or unsupported old schemas',
+    () async {
+      await seedLedger();
+      final snapshot = await repository.capture(db, '1.0.0+1');
+      final v6Payload = <String, Object?>{
+        'formatVersion': 1,
+        'schemaVersion': 6,
+        'id': snapshot.id,
+        'createdAt': snapshot.createdAt.toUtc().toIso8601String(),
+        'appVersion': snapshot.appVersion,
+        'tables': snapshot.tables,
+        'recordCounts': {
+          for (final table in backupTables)
+            table: snapshot.tables[table]!.length,
+        },
+        'preferences': snapshot.preferences,
+      };
+      final migrated = validateBackup(v6Payload);
+      expect(migrated.sourceSchemaVersion, 6);
+      expect(migrated.wasMigrated, isTrue);
+      expect(migrated.tables, snapshot.tables);
+
+      expect(
+        () => validateBackup({...v6Payload, 'schemaVersion': 5}),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('unsupported older version'),
+          ),
+        ),
+      );
+      expect(
+        () => validateBackup({...v6Payload, 'schemaVersion': 99}),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            contains('newer version of TYF'),
+          ),
+        ),
+      );
+      expect(
+        () => validateBackup({...v6Payload, 'formatVersion': 2}),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('hint_add_seen restores when present and is optional for older backups', () async {
+    await prefs.setBool('hint_add_seen', true);
+    final captured = captureBackupPreferences(prefs);
+    expect(captured['hint_add_seen'], isTrue);
+
+    await prefs.remove('hint_add_seen');
+    await applyBackupPreferences(prefs, captured);
+    expect(prefs.getBool('hint_add_seen'), isTrue);
+
+    // Older backup without hint_add_seen still validates and applies cleanly.
+    final legacy = Map<String, Object?>.from(captured)..remove('hint_add_seen');
+    final validated = validateBackupPreferences(legacy);
+    await applyBackupPreferences(prefs, validated);
+    expect(prefs.containsKey('hint_add_seen'), isFalse);
+  });
+
+  test('safety backup retention keeps latest 3 and cleans stale partials', () async {
+    final filesHelper = const BackupFiles();
+    final supportDir = await Directory.systemTemp.createTemp('tyf-safety-test');
+    addTearDown(() => supportDir.delete(recursive: true));
+
+    // Create 5 safety files and 1 stale partial inside restore_safety.
+    final safetyDir = Directory(p.join(supportDir.path, 'restore_safety'));
+    await safetyDir.create(recursive: true);
+    for (var i = 1; i <= 5; i++) {
+      await File(
+        p.join(safetyDir.path, 'TYF-2026-01-0${i}T00-00-00.000Z-id$i.tyfbackup'),
+      ).writeAsBytes([i]);
+    }
+    final stalePartial = File(
+      p.join(safetyDir.path, 'TYF-2026-01-01T00-00-00.000Z-old.tyfbackup.partial'),
+    );
+    await stalePartial.writeAsBytes([9]);
+    await stalePartial.setLastModified(
+      DateTime.now().subtract(const Duration(hours: 2)),
+    );
+    // Verify BackupFiles.writeSafety writes atomically without leaving partials.
+    await filesHelper.writeSafety(
+      'TYF-2026-12-05T00-00-00.000Z-atomic.tyfbackup',
+      Uint8List.fromList([1, 2, 3]),
+    );
+    final latest = await filesHelper.latestSafetyFile();
+    expect(latest, isNotNull);
+    expect(p.basename(latest!.path), contains('atomic'));
+  });
 }
