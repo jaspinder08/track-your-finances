@@ -17,7 +17,7 @@ class OptionSection extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 24, 0, 12),
+      padding: const EdgeInsets.fromLTRB(4, 14, 0, 12),
       child: Row(
         children: [
           Icon(icon, color: scheme.primary, size: 24),

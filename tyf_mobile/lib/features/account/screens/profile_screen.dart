@@ -2,79 +2,93 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
-import '../../budgets/data/budget_repository.dart';
-import '../../transactions/data/entry_repository.dart';
-import '../../transactions/data/transaction_options.dart';
-import '../data/account.dart';
-import '../../../app/shell/top_bar.dart' show hideBalanceProvider;
-import '../../../core/utils/money.dart';
-import '../../../core/widgets/option_row.dart';
-import '../../accounts/account_balances.dart';
-import '../../accounts/accounts_screen.dart';
-import '../../reports/report_month_picker.dart';
-import '../data/csv_export.dart';
-import '../../../core/design/app_icons.dart';
 import '../../../core/widgets/inner_app_bar.dart';
+import '../../../core/widgets/option_row.dart';
+import '../../backup/backup_screen.dart';
+import '../../reports/report_month_picker.dart';
+import '../../transactions/data/entry_repository.dart';
+import '../data/account.dart';
+import '../data/csv_export.dart';
 
-/// Local profile, account balances, and exports.
+/// Local profile, data ownership, backup, and exports.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key, this.asTab = false});
 
-  /// True when embedded inside [AppShell] (which already provides `TopBar`
-  /// and the floating nav bar).
+  /// True when embedded inside a tab shell.
   final bool asTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final total = ref
-        .watch(accountBalancesProvider)
-        .values
-        .fold(0, (s, v) => s + v);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final localName = ref.watch(localProfileNameProvider);
-    final entries = ref.watch(entriesProvider).value ?? const [];
-    final budgets = ref.watch(budgetsProvider).value ?? const [];
-    final name = localName ?? 'You';
-    final count = entries
-        .where((e) => !e.isDeleted && e.type != EntryType.goal)
-        .length;
+    final displayName = localName ?? 'You';
+    final initials = (localName == null || localName.trim().isEmpty)
+        ? ''
+        : localName
+              .trim()
+              .split(RegExp(r'\s+'))
+              .where((w) => w.isNotEmpty)
+              .take(2)
+              .map((w) => w.characters.first.toUpperCase())
+              .join();
 
     final list = ListView(
-      padding: EdgeInsets.fromLTRB(16, 8, 16, asTab ? 120 : 32),
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.sm,
+        AppSpace.lg,
+        asTab ? 120 : AppSpace.xl + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         FadeSlideIn(
           child: AppCard(
             radius: AppTheme.radius,
             showShadow: false,
-            padding: const EdgeInsets.all(AppSpace.lg),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: 14,
+            ),
             child: Row(
               children: [
                 CircleAvatar(
-                  radius: 32,
-                  backgroundColor: scheme.primary.withValues(alpha: 0.15),
-                  child: Text(
-                    name.characters.first.toUpperCase(),
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  radius: 26,
+                  backgroundColor: scheme.primary.withValues(alpha: 0.14),
+                  child: initials.isEmpty
+                      ? Icon(
+                          AppIcons.personOutlineRounded,
+                          color: scheme.primary,
+                          size: 24,
+                        )
+                      : Text(
+                          initials,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: scheme.primary,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name,
+                        displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          color: scheme.onSurface,
+                        style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Personal profile',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -84,78 +98,79 @@ class ProfileScreen extends ConsumerWidget {
                   tooltip: 'Edit name',
                   color: scheme.primary,
                   onPressed: () => _editName(context, ref, localName),
-                  icon: const Icon(AppIcons.editOutlined),
+                  icon: const Icon(AppIcons.editOutlined, size: 20),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const OptionSection(AppIcons.databaseOutlined, 'Your Data'),
         FadeSlideIn(
           index: 1,
-          child: Row(
-            children: [
-              _Stat(value: '$count', label: 'Transactions'),
-              const SizedBox(width: 10),
-              _Stat(value: '${budgets.length}', label: 'Budgets'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        // ── Your money ──
-        const OptionSection(
-          AppIcons.accountBalanceWalletOutlined,
-          'Your Money',
-        ),
-        OptionRow(
-          icon: AppIcons.accountBalanceWalletOutlined,
-          color: const Color(0xFF8B7CF6),
-          title: 'Accounts',
-          subtitle: ref.watch(hideBalanceProvider)
-              ? 'Cash, bank, savings, card and wallet'
-              : '${Money.format(total.abs())}${total < 0 ? ' overdrawn' : ''} across all accounts',
-          onTap: () => Navigator.of(
-            context,
-          ).push(appPageRoute<void>(const AccountsScreen())),
-        ),
-        OptionRow(
-          icon: AppIcons.visibilityOffOutlined,
-          color: const Color(0xFF2EC4C4),
-          title: 'Hide balance',
-          subtitle: 'Show ₹ • • • • • instead of amounts',
-          trailing: Switch(
-            value: ref.watch(hideBalanceProvider),
-            onChanged: (_) => ref.read(hideBalanceProvider.notifier).toggle(),
-          ),
-          onTap: () => ref.read(hideBalanceProvider.notifier).toggle(),
-        ),
-        // ── Your data ──
-        const OptionSection(AppIcons.databaseOutlined, 'Your Data'),
-        OptionRow(
-          icon: AppIcons.downloadRounded,
-          color: const Color(0xFF34C77B),
-          title: 'Export to CSV',
-          subtitle: 'Open in Excel or Google Sheets',
-          onTap: () async {
-            final all = ref.read(entriesProvider).value ?? const [];
-            if (all.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  behavior: SnackBarBehavior.floating,
-                  content: Text('No transactions to export yet'),
+          child: AppCard(
+            radius: AppTheme.radius,
+            showShadow: false,
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                _DataActionRow(
+                  icon: AppIcons.databaseOutlined,
+                  color: scheme.primary,
+                  title: 'Backup & Restore',
+                  subtitle: 'Protect and recover your financial data.',
+                  onTap: () => Navigator.of(
+                    context,
+                  ).push(appPageRoute<void>(const BackupScreen())),
                 ),
-              );
-              return;
-            }
-            await shareEntriesCsv(all);
-          },
+                Divider(
+                  height: 1,
+                  indent: 56,
+                  color: scheme.outlineVariant.withValues(alpha: 0.3),
+                ),
+                _DataActionRow(
+                  icon: AppIcons.downloadRounded,
+                  color: FinanceColors.incomeOf(context),
+                  title: 'Export to CSV',
+                  subtitle: 'Open your transactions in Excel or Google Sheets.',
+                  onTap: () async {
+                    final all = ref.read(entriesProvider).value ?? const [];
+                    if (all.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          content: Text('No transactions to export yet'),
+                        ),
+                      );
+                      return;
+                    }
+                    await shareEntriesCsv(all);
+                  },
+                ),
+              ],
+            ),
+          ),
         ),
-        OptionRow(
-          icon: AppIcons.filePdf,
-          color: const Color(0xFFF0616D),
-          title: 'PDF report',
-          subtitle: 'A monthly report to save, print or share',
-          onTap: () => pickAndShareReport(context, ref),
+        const SizedBox(height: AppSpace.md),
+        FadeSlideIn(
+          index: 2,
+          child: AppButton(
+            label: 'Download financial report',
+            icon: AppIcons.filePdf,
+            variant: AppButtonVariant.outlined,
+            onPressed: () => pickAndShareReport(context, ref),
+          ),
+        ),
+        const SizedBox(height: AppSpace.xl),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm),
+          child: Text(
+            'Your financial data stays on this device unless you choose to share or synchronize it.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
         ),
       ],
     );
@@ -173,69 +188,136 @@ class ProfileScreen extends ConsumerWidget {
     String? current,
   ) async {
     final c = TextEditingController(text: current);
-    final name = await showDialog<String>(
+    final name = await showAppSheet<String>(
       context: context,
-      builder: (d) => AlertDialog(
-        title: const Text('Your name'),
-        content: AppTextField(
-          controller: c,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          hint: 'Name',
-          onFieldSubmitted: (v) => Navigator.pop(d, v),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(d),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(d, c.text),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final theme = Theme.of(ctx);
+          final canSave = c.text.trim().isNotEmpty;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.lg,
+              0,
+              AppSpace.lg,
+              MediaQuery.viewInsetsOf(ctx).bottom +
+                  MediaQuery.paddingOf(ctx).bottom +
+                  AppSpace.lg,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Edit name',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(AppIcons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.md),
+                AppTextField(
+                  controller: c,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  maxLength: 30,
+                  hint: 'Your name',
+                  onChanged: (_) => setSheetState(() {}),
+                  onFieldSubmitted: (v) {
+                    if (v.trim().isNotEmpty) Navigator.pop(ctx, v);
+                  },
+                ),
+                const SizedBox(height: AppSpace.lg),
+                AppButton(
+                  label: 'Save',
+                  onPressed: canSave ? () => Navigator.pop(ctx, c.text) : null,
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
+    c.dispose();
     if (name != null && name.trim().isNotEmpty) {
       await ref.read(localProfileNameProvider.notifier).rename(name);
     }
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-  final String value;
-  final String label;
+class _DataActionRow extends StatelessWidget {
+  const _DataActionRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Expanded(
-      child: AppCard(
-        radius: AppTheme.radius,
-        showShadow: false,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: 13,
+        ),
+        child: Row(
           children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Icon(icon, color: color, size: 19),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            const SizedBox(width: AppSpace.sm),
+            Icon(
+              AppIcons.chevronRightRounded,
+              size: 18,
+              color: scheme.onSurfaceVariant,
             ),
           ],
         ),

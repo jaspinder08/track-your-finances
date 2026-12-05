@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
-import '../data/setup_prefs.dart';
 import 'setup_primitives.dart';
 
 const setupQuickBudgets = [15000, 25000, 40000]; // rupees
@@ -49,7 +48,6 @@ class _SetupBudgetStepState extends ConsumerState<SetupBudgetStep> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final monthStart = ref.watch(monthStartDayProvider);
     final now = DateTime.now();
     final startingMonth = DateFormat('MMMM y').format(now);
 
@@ -183,47 +181,6 @@ class _SetupBudgetStepState extends ConsumerState<SetupBudgetStep> {
                 ],
               ),
             ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          onTap: () async {
-            final picked = await showMonthStartDaySheet(
-              context,
-              initialDay: monthStart,
-              formatDay: ordinal,
-            );
-            if (picked != null) {
-              ref.read(monthStartDayProvider.notifier).set(picked);
-            }
-          },
-          child: SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'My month starts on',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Text(
-                  ordinal(monthStart),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  AppIcons.expandMoreRounded,
-                  size: 20,
-                  color: scheme.onSurfaceVariant,
-                ),
-              ],
-            ),
           ),
         ),
       ],

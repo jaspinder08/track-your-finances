@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../app/theme/app_theme.dart';
 import '../../core/design/design.dart';
 import '../../core/widgets/inner_app_bar.dart';
 
@@ -24,22 +25,27 @@ class HowToScreen extends StatelessWidget {
     (
       '🧾',
       'Find any transaction',
-      'The History tab lists everything, newest first. Search by name, '
+      'The Transactions tab lists everything, newest first. Search by name, '
           'category or amount, and filter by type. Swipe left to delete '
           '(with Undo), right to copy it to today.',
     ),
     (
+      '💳',
+      'Check your accounts',
+      'Tap the balance pill in the top header (or Accounts in the menu) to '
+          'view or adjust your Cash, Bank, Digital wallet and Credit card balances.',
+    ),
+    (
       '🎯',
-      'Set budgets',
-      'On the Budgets tab, set a monthly limit for a category. The bar turns '
-          'amber near the limit and red when you go over.',
+      'Set monthly & category budgets',
+      'On the Budgets tab, set an overall monthly limit (with optional '
+          'monthly repeat) and add category limits where you want tighter control.',
     ),
     (
       '🗂️',
       'Make categories yours',
-      'Open Manage categories (at the bottom of Budgets, or in the menu) to '
-          'add, rename or re-emoji categories and their sub-categories. Past '
-          'entries follow a rename.',
+      'Open Categories from the menu (or Manage on Budgets) to add, rename or '
+          're-emoji categories and their sub-categories. Past entries follow a rename.',
     ),
     (
       '🔁',
@@ -48,28 +54,34 @@ class HowToScreen extends StatelessWidget {
           'adds it again on each due date.',
     ),
     (
-      '✨',
-      'Get quick insights',
-      'The sparkle button at the top right sums up your month: what you can '
-          'spend per day, budgets to watch and your biggest spend.',
+      '💬',
+      'Review bank SMS (Android)',
+      'Turn on Read bank SMS in Settings → SMS Tracking or tap Scan SMS on '
+          'Calendar to review detected payments before importing them.',
     ),
     (
       '📊',
-      'Read your analytics',
-      'The Analytics tab shows your savings, where your money went, income '
-          'vs expense, budgets and payment methods for this month, the last 6 '
-          'months or the year, plus your savings trend.',
+      'Read your analytics & insights',
+      'The Analytics tab shows your savings, category breakdown, income vs '
+          'expense and trends across Monthly, 6 Months, Yearly and Custom ranges.',
     ),
     (
       '🏁',
       'Save for goals',
-      'Open Goals from the menu to save towards a trip, a phone or an '
+      'Open Savings goals from the menu to save towards a trip, a phone or an '
           'emergency fund, and track how close you are.',
     ),
     (
+      '💾',
+      'Keep your data safe',
+      'Tap your name at the top of the menu to open Profile. From there you '
+          'can create an encrypted Backup & Restore file, export CSV, or share PDF reports.',
+    ),
+    (
       '🎨',
-      'Pick your colour',
-      'Settings lets you change the accent colour of the whole app.',
+      'Personalise appearance',
+      'Open Settings → Appearance to switch between System, Light and Dark '
+          'modes and pick your accent colour.',
     ),
   ];
 
@@ -79,7 +91,12 @@ class HowToScreen extends StatelessWidget {
     return Scaffold(
       appBar: const InnerAppBar(title: Text('How to use TYF')),
       body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          32 + MediaQuery.paddingOf(context).bottom,
+        ),
         itemCount: _steps.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
@@ -87,6 +104,8 @@ class HowToScreen extends StatelessWidget {
           return FadeSlideIn(
             index: i,
             child: AppCard(
+              radius: AppTheme.radius,
+              showShadow: false,
               padding: const EdgeInsets.all(14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

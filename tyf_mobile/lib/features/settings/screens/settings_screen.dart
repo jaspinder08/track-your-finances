@@ -1,36 +1,39 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
-import '../../../app/theme/app_theme.dart';
+import '../../../app/shell/top_bar.dart' show hideBalanceProvider;
 import '../../../app/theme/theme_controller.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
-import '../../../core/widgets/option_row.dart';
-import '../../backup/backup_screen.dart';
-import '../../help/how_to_screen.dart';
-import '../../support/support.dart';
-import '../../notifications/notifications.dart';
-import '../../onboarding/data/setup_prefs.dart';
-import '../../sms/sms_tracking.dart';
 import '../../../core/widgets/inner_app_bar.dart';
+import '../../../core/widgets/option_row.dart';
+import '../../help/help_support_screen.dart';
+import '../../notifications/notifications.dart';
+import '../../sms/sms_scan_screen.dart';
+import '../../sms/sms_tracking.dart';
+import '../../support/support.dart';
+import 'about_screen.dart';
+import 'appearance_screen.dart';
 
-const _appVersion = '1.0.0';
-
-/// Settings: appearance, data, notifications, general and more.
+/// Settings: appearance, financial preferences, notifications, SMS, privacy, help, about.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
+  String _modeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.system => 'System',
+    ThemeMode.light => 'Light',
+    ThemeMode.dark => 'Dark',
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final settings = ref.watch(themeControllerProvider);
-    final controller = ref.read(themeControllerProvider.notifier);
     final notif = ref.watch(notificationPrefsProvider);
     final notifCtl = ref.read(notificationPrefsProvider.notifier);
+    final hideBalance = ref.watch(hideBalanceProvider);
+    final pkgAsync = ref.watch(appPackageInfoProvider);
 
     void toast(String text) => ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(behavior: SnackBarBehavior.floating, content: Text(text)),
@@ -41,171 +44,45 @@ class SettingsScreen extends ConsumerWidget {
     void push(Widget page) =>
         Navigator.of(context).push(appPageRoute<void>(page));
 
+    final versionSummary = pkgAsync.whenOrNull(
+      data: (info) => 'Version ${info.version} (${info.buildNumber})',
+    );
+
     return Scaffold(
       appBar: const InnerAppBar(title: Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          AppSpace.xs,
+          AppSpace.lg,
+          AppSpace.xl + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          // ── Appearance ────────────────────────────────────────────
+          // ── 1. Appearance ─────────────────────────────────────────
           const OptionSection(AppIcons.paletteOutlined, 'Appearance'),
-          // Live preview: recolours as soon as a colour is tapped.
-          HeroCard(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Preview',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpace.xs),
-                      Text(
-                        '₹24,500',
-                        style: theme.textTheme.headlineMedium?.copyWith(
-                          color: scheme.onSurface,
-                        ),
-                      ),
-                      Text(
-                        'saved this month',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(100),
-                  ),
-                  child: Text(
-                    settings.accent.label,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: scheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          OptionPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Theme mode', style: theme.textTheme.titleSmall),
-                Text(
-                  'Choose light, dark, or follow device system',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: SegmentedButton<ThemeMode>(
-                    segments: const [
-                      ButtonSegment(
-                        value: ThemeMode.system,
-                        label: Text('System'),
-                        icon: Icon(Icons.brightness_auto_rounded, size: 18),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.light,
-                        label: Text('Light'),
-                        icon: Icon(Icons.light_mode_rounded, size: 18),
-                      ),
-                      ButtonSegment(
-                        value: ThemeMode.dark,
-                        label: Text('Dark'),
-                        icon: Icon(Icons.dark_mode_rounded, size: 18),
-                      ),
-                    ],
-                    selected: {settings.mode},
-                    onSelectionChanged: (selected) {
-                      HapticFeedback.selectionClick();
-                      controller.setMode(selected.first);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          OptionPanel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Accent colour', style: theme.textTheme.titleSmall),
-                Text(
-                  'Changes the whole app',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    for (final accent in AccentColor.values)
-                      Semantics(
-                        label: accent.label,
-                        selected: accent == settings.accent,
-                        button: true,
-                        child: GestureDetector(
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            controller.setAccent(accent);
-                          },
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 150),
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: accent.color,
-                              shape: BoxShape.circle,
-                              border: accent == settings.accent
-                                  ? Border.all(
-                                      color: scheme.onSurface,
-                                      width: 3,
-                                    )
-                                  : null,
-                              boxShadow: [
-                                if (accent == settings.accent)
-                                  BoxShadow(
-                                    color: accent.color.withValues(alpha: 0.5),
-                                    blurRadius: 14,
-                                    spreadRadius: -2,
-                                  ),
-                              ],
-                            ),
-                            child: accent == settings.accent
-                                ? const Icon(
-                                    AppIcons.checkRounded,
-                                    color: Colors.white,
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+          OptionRow(
+            icon: AppIcons.paletteOutlined,
+            color: scheme.primary,
+            title: 'Theme & accent colour',
+            subtitle:
+                '${_modeLabel(settings.mode)} · ${settings.accent.label}',
+            onTap: () => push(const AppearanceScreen()),
           ),
 
-          // ── Notifications ─────────────────────────────────────────
+          // ── 2. Financial Preferences ──────────────────────────────
+          const OptionSection(
+            AppIcons.currencyRupeeRounded,
+            'Financial Preferences',
+          ),
+          const OptionRow(
+            icon: AppIcons.currencyRupeeRounded,
+            color: Color(0xFF2EC4C4),
+            title: 'Currency',
+            subtitle: 'Indian Rupee (₹ INR)',
+            showChevron: false,
+          ),
+
+          // ── 3. Notifications ──────────────────────────────────────
           const OptionSection(
             AppIcons.notificationsActiveOutlined,
             'Notifications',
@@ -254,7 +131,9 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
 
-          if (smsSupported)
+          // ── 4. SMS Tracking (Android only) ────────────────────────
+          if (smsSupported) ...[
+            const OptionSection(AppIcons.chatText, 'SMS Tracking'),
             Consumer(
               builder: (context, ref, _) {
                 final sms = ref.watch(smsTrackingProvider);
@@ -264,12 +143,13 @@ class SettingsScreen extends ConsumerWidget {
                   color: const Color(0xFF2496C4),
                   title: 'Read bank SMS',
                   subtitle: switch (sms) {
-                    SmsAccess.off => 'Turn payment SMS into entries',
-                    SmsAccess.allowed => 'On · read on your phone only',
+                    SmsAccess.off =>
+                      'Detects financial transactions from payment SMS',
+                    SmsAccess.allowed => 'Allowed · read on this device only',
                     SmsAccess.notAllowed =>
-                      'SMS access not allowed · Tap to retry',
+                      'Permission denied · Tap to allow SMS access',
                     SmsAccess.blocked =>
-                      'SMS access blocked · Tap to open phone settings',
+                      'Permission blocked · Tap to open phone settings',
                   },
                   trailing: Switch(
                     value: sms != SmsAccess.off,
@@ -280,122 +160,52 @@ class SettingsScreen extends ConsumerWidget {
                 );
               },
             ),
+            OptionRow(
+              icon: AppIcons.searchRounded,
+              color: scheme.primary,
+              title: 'Scan SMS',
+              subtitle: 'Review and import transactions from bank messages',
+              onTap: () => push(const SmsScanScreen()),
+            ),
+          ],
 
-          // ── General ───────────────────────────────────────────────
-          const OptionSection(AppIcons.settingsOutlined, 'General'),
+          // ── 5. Privacy & Security ─────────────────────────────────
+          const OptionSection(
+            AppIcons.visibilityOffOutlined,
+            'Privacy & Security',
+          ),
           OptionRow(
-            icon: AppIcons.databaseOutlined,
-            color: scheme.primary,
-            title: 'Backup & Restore',
-            subtitle: 'Save or restore an encrypted TYF backup file',
-            onTap: () => Navigator.of(
-              context,
-            ).push(appPageRoute<void>(const BackupScreen())),
-          ),
-          Consumer(
-            builder: (context, ref, _) {
-              final day = ref.watch(monthStartDayProvider);
-              return OptionRow(
-                icon: AppIcons.calendarMonthOutlined,
-                color: const Color(0xFF2E6BE6),
-                title: 'My month starts on',
-                subtitle: 'The ${ordinal(day)} of each month',
-                onTap: () async {
-                  final picked = await showMonthStartDaySheet(
-                    context,
-                    initialDay: day,
-                    formatDay: ordinal,
-                  );
-                  if (picked != null) {
-                    await ref.read(monthStartDayProvider.notifier).set(picked);
-                  }
-                },
-              );
-            },
-          ),
-          const OptionRow(
-            icon: AppIcons.currencyRupeeRounded,
-            color: Color(0xFF2EC4C4),
-            title: 'Currency',
-            subtitle: 'Indian Rupee (₹ INR)',
-            showChevron: false,
+            icon: AppIcons.visibilityOffOutlined,
+            color: const Color(0xFF2EC4C4),
+            title: 'Hide balance',
+            subtitle: 'Show ₹ • • • • • instead of amounts',
+            trailing: Switch(
+              value: hideBalance,
+              onChanged: (_) => ref.read(hideBalanceProvider.notifier).toggle(),
+            ),
+            onTap: () => ref.read(hideBalanceProvider.notifier).toggle(),
           ),
 
-          // ── More ──────────────────────────────────────────────────
-          const OptionSection(AppIcons.starOutline, 'More'),
+          // ── 6. Help & Support ─────────────────────────────────────
+          const OptionSection(AppIcons.schoolOutlined, 'Help & Support'),
           OptionRow(
             icon: AppIcons.schoolOutlined,
             color: const Color(0xFF34C77B),
-            title: 'How to use TYF',
-            subtitle: 'A quick guide to every feature',
-            onTap: () => push(const HowToScreen()),
+            title: 'Help & Support',
+            subtitle: 'Guide, store rating, and sharing',
+            onTap: () => push(const HelpSupportScreen()),
           ),
-          OptionRow(
-            icon: AppIcons.starOutline,
-            color: const Color(0xFFE8A93A),
-            title: 'Rate TYF',
-            subtitle: 'Enjoying TYF? Leave a review',
-            onTap: () async {
-              if (!await openStoreListing()) toast('Couldn\'t open the store');
-            },
-          ),
-          OptionRow(
-            icon: AppIcons.chatCircle,
-            color: const Color(0xFF8B7CF6),
-            title: 'Feedback',
-            subtitle: 'Send a suggestion or report a bug',
-            onTap: () => _feedback(context),
-          ),
-          OptionRow(
-            icon: AppIcons.shareNetwork,
-            color: const Color(0xFF5B8DEF),
-            title: 'Recommend TYF',
-            subtitle: 'Share TYF with friends',
-            onTap: () => SharePlus.instance.share(
-              ShareParams(
-                text:
-                    'I track my money with TYF – Track Your Finances. '
-                    'Track spending, set budgets, and see where your money goes.',
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
-/// Feedback or bug report, sent by email.
-Future<void> _feedback(BuildContext context) async {
-  final kind = await showAppSheet<FeedbackKind>(
-    context: context,
-    builder: (c) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(AppIcons.chatCircle),
-            title: const Text('Send feedback'),
-            subtitle: const Text('Ideas, suggestions, what you like'),
-            onTap: () => Navigator.pop(c, FeedbackKind.feedback),
-          ),
-          ListTile(
-            leading: const Icon(AppIcons.bug),
-            title: const Text('Report a bug'),
-            subtitle: const Text('Includes app version and phone model'),
-            onTap: () => Navigator.pop(c, FeedbackKind.bug),
+          // ── 7. About TYF ──────────────────────────────────────────
+          const OptionSection(AppIcons.infoOutlineRounded, 'About TYF'),
+          OptionRow(
+            icon: AppIcons.infoOutlineRounded,
+            color: scheme.primary,
+            title: 'About TYF',
+            subtitle: versionSummary ?? 'Track Your Finances',
+            onTap: () => push(const AboutScreen()),
           ),
         ],
-      ),
-    ),
-  );
-  if (kind == null || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  if (!await sendFeedback(kind)) {
-    messenger.showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('No email app found. Write to $supportEmail'),
       ),
     );
   }

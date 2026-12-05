@@ -21,11 +21,15 @@ class GoalsScreen extends ConsumerStatefulWidget {
 class _GoalsScreenState extends ConsumerState<GoalsScreen> {
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: const InnerAppBar(title: Text('Goals')),
+      appBar: const InnerAppBar(title: Text('Savings goals')),
       // Always there, so adding a goal is one tap from anywhere.
       floatingActionButton: FloatingActionButton(
         tooltip: 'New goal',
+        elevation: 0,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
         onPressed: () =>
             showAddTransactionScreen(context, initialType: EntryType.goal),
         shape: const CircleBorder(),

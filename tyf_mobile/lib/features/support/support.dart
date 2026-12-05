@@ -1,11 +1,24 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Where feedback and bug reports are sent.
+///
+/// Configuration blocker: replace with a verified TYF support address before
+/// enabling Feedback / Report a Bug UI actions.
 const supportEmail = 'support@example.com';
+
+/// True only when [supportEmail] is a non-placeholder address.
+bool get supportEmailConfigured =>
+    supportEmail.trim().isNotEmpty && !supportEmail.endsWith('@example.com');
+
+/// Live application version and build number from the platform package.
+final appPackageInfoProvider = FutureProvider<PackageInfo>(
+  (ref) => PackageInfo.fromPlatform(),
+);
 
 /// TYF on Google Play.
 const androidPackage = 'com.jassi.tyf_mobile';

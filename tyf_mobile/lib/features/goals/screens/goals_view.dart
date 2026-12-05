@@ -66,8 +66,10 @@ class _Overview extends StatelessWidget {
     final monthly = goals.fold(0, (s, g) => s + g.perMonthPaise);
     final reached = goals.where((g) => g.isDone).length;
 
-    return HeroCard(
-      padding: const EdgeInsets.all(20),
+    return AppCard(
+      radius: AppTheme.radius,
+      showShadow: false,
+      padding: const EdgeInsets.all(AppSpace.lg),
       child: Row(
         children: [
           Expanded(
@@ -111,15 +113,15 @@ class _Overview extends StatelessWidget {
           const SizedBox(width: 12),
           GoalRing(
             ratio: target == 0 ? 0 : saved / target,
-            color: on,
-            trackColor: on.withValues(alpha: 0.2),
-            size: 88,
-            stroke: 9,
+            color: scheme.primary,
+            size: 84,
+            stroke: 8,
             child: Text(
               '${target == 0 ? 0 : (saved / target * 100).floor()}%',
               style: theme.textTheme.titleMedium?.copyWith(
                 color: on,
                 fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
