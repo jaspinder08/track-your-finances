@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../reports/data/month_report.dart';
 import '../transactions/data/entry.dart';
 import '../transactions/data/transaction_options.dart';
+import 'services/financial_calculations.dart';
 
 /// The span the Analytics tab looks at.
 enum AnalyticsPeriod {
@@ -27,6 +28,7 @@ class ChartBucket {
     required this.income,
     required this.expense,
     required this.hasData,
+    this.isFuture = false,
   });
 
   final String label;
@@ -37,6 +39,7 @@ class ChartBucket {
   /// True when at least one non-deleted entry falls inside this bucket,
   /// distinguishing unrecorded periods from an actual ₹0 net total.
   final bool hasData;
+  final bool isFuture;
 
   int get net => income - expense;
 }
@@ -47,12 +50,19 @@ class AnalyticsData {
     required this.period,
     required this.rangeStart,
     required this.rangeEndInclusive,
+    required this.effectiveEndInclusive,
+    required this.isPartialPeriod,
     required this.income,
     required this.expense,
+    required this.previousIncome,
+    required this.previousExpense,
     required this.previousSaved,
     required this.previousHasData,
+    this.previousFullPeriodHasData = false,
     required this.categories,
+    required this.previousCategoryTotals,
     required this.paymentMethods,
+    required this.paymentMethodCounts,
     required this.months,
     required this.buckets,
   });
@@ -60,14 +70,21 @@ class AnalyticsData {
   final AnalyticsPeriod period;
   final DateTime rangeStart;
   final DateTime rangeEndInclusive;
+  final DateTime effectiveEndInclusive;
+  final bool isPartialPeriod;
   final int income;
   final int expense;
 
-  /// Savings in the period just before, for "compared to last …".
+  /// Previous equivalent period totals for accurate deltas.
+  final int previousIncome;
+  final int previousExpense;
   final int previousSaved;
   final bool previousHasData;
+  final bool previousFullPeriodHasData;
   final List<Slice> categories;
+  final Map<String, int> previousCategoryTotals;
   final List<Slice> paymentMethods;
+  final Map<String, int> paymentMethodCounts;
 
   /// Income and expense per month, oldest first.
   final List<MonthTotals> months;
@@ -75,18 +92,67 @@ class AnalyticsData {
   /// Period-adaptive buckets (daily/weekly/monthly) for bar & trend charts.
   final List<ChartBucket> buckets;
 
-  int get saved => income - expense;
+  int get saved => FinancialCalculations.netSavings(income, expense);
 
-  /// Change in savings vs the previous period (0.29 = 29% more), or null
-  /// if there's nothing to compare with.
+  int get incomeDelta => income - previousIncome;
+  int get expenseDelta => expense - previousExpense;
+  int get savedDelta => saved - previousSaved;
+
+  double? get incomeChange =>
+      FinancialCalculations.percentChange(income, previousIncome);
+  double? get expenseChange =>
+      FinancialCalculations.percentChange(expense, previousExpense);
+
+  /// Change in savings vs the previous equivalent period, or null on zero baseline.
   double? get savedChange =>
-      previousSaved == 0 ? null : (saved - previousSaved) / previousSaved.abs();
+      FinancialCalculations.percentChange(saved, previousSaved);
 
-  /// Share of income kept, 0..1 (null without income).
-  double? get savingsRate =>
-      income == 0 ? null : (saved / income).clamp(0, 1).toDouble();
+  /// Unclamped share of income kept (e.g. -0.20 = -20%, 0.35 = 35%), null if income <= 0.
+  double? get savingsRate => FinancialCalculations.savingsRate(income, saved);
 
   int get savingsRatePercent => ((savingsRate ?? 0) * 100).round();
+
+  String? get mostFrequentPaymentMethod {
+    if (paymentMethodCounts.isEmpty) return null;
+    return (paymentMethodCounts.entries.toList()
+          ..sort((a, b) => b.value.compareTo(a.value)))
+        .first
+        .key;
+  }
+
+  ({String category, int deltaPaise})? get highestIncreasingCategory {
+    String? best;
+    var bestDelta = 0;
+    for (final c in categories) {
+      final prev = previousCategoryTotals[c.name] ?? 0;
+      final d = c.paise - prev;
+      if (d > bestDelta) {
+        bestDelta = d;
+        best = c.name;
+      }
+    }
+    return best == null ? null : (category: best, deltaPaise: bestDelta);
+  }
+
+  ({String category, int deltaPaise})? get highestDecreasingCategory {
+    String? best;
+    var bestDrop = 0;
+    final allCats = <String>{
+      for (final c in categories) c.name,
+      ...previousCategoryTotals.keys,
+    };
+    final currentMap = {for (final c in categories) c.name: c.paise};
+    for (final name in allCats) {
+      final curr = currentMap[name] ?? 0;
+      final prev = previousCategoryTotals[name] ?? 0;
+      final drop = prev - curr;
+      if (drop > bestDrop) {
+        bestDrop = drop;
+        best = name;
+      }
+    }
+    return best == null ? null : (category: best, deltaPaise: -bestDrop);
+  }
 
   String get previousPeriodLabel => switch (period) {
     AnalyticsPeriod.monthly => 'prior month',
@@ -209,15 +275,42 @@ class AnalyticsData {
         prevStart = start.subtract(Duration(days: spanDays));
     }
 
+    final bounds = FinancialCalculations.equivalentElapsedBounds(
+      start: start,
+      endExclusive: end,
+      prevStart: prevStart,
+      now: t,
+    );
+
     bool within(Entry e, DateTime a, DateTime b) =>
-        !e.isDeleted && !e.date.isBefore(a) && e.date.isBefore(b);
+        FinancialCalculations.isActualCashflow(e, now: t) &&
+        !e.date.isBefore(a) &&
+        e.date.isBefore(b);
     int sum(Iterable<Entry> es, EntryType type) =>
         es.where((e) => e.type == type).fold(0, (s, e) => s + e.amountPaise);
 
-    final inPeriod = entries.where((e) => within(e, start, end)).toList();
-    final before = entries.where((e) => within(e, prevStart, start)).toList();
+    final inPeriod = entries
+        .where((e) => within(e, start, bounds.currentEnd))
+        .toList();
+    final before = entries
+        .where((e) => within(e, prevStart, bounds.prevEnd))
+        .toList();
     final income = sum(inPeriod, EntryType.income);
     final expense = sum(inPeriod, EntryType.expense);
+    final prevIncome = sum(before, EntryType.income);
+    final prevExpense = sum(before, EntryType.expense);
+
+    final previousCategoryTotals = <String, int>{};
+    for (final e in before.where((e) => e.type == EntryType.expense)) {
+      final c = e.data.category ?? 'Other';
+      previousCategoryTotals[c] = (previousCategoryTotals[c] ?? 0) + e.amountPaise;
+    }
+
+    final paymentMethodCounts = <String, int>{};
+    for (final e in inPeriod.where((e) => e.type == EntryType.expense)) {
+      final pm = e.data.paymentMethod ?? 'Other';
+      paymentMethodCounts[pm] = (paymentMethodCounts[pm] ?? 0) + 1;
+    }
 
     List<Slice> group(String Function(Entry) key, {bool withEmoji = false}) {
       final totals = <String, int>{};
@@ -288,6 +381,7 @@ class AnalyticsData {
           inPeriod,
           safeMonth.year,
           safeMonth.month,
+          today: DateUtils.dateOnly(t),
         );
       case AnalyticsPeriod.sixMonths:
       case AnalyticsPeriod.yearly:
@@ -295,25 +389,39 @@ class AnalyticsData {
       case AnalyticsPeriod.custom:
         final spanDays = end.difference(start).inDays;
         if (spanDays <= 14) {
-          buckets = _dailyBuckets(inPeriod, start, end);
+          buckets = _dailyBuckets(inPeriod, start, end, today: DateUtils.dateOnly(t));
         } else if (spanDays <= 60) {
-          buckets = _weeklySpanBuckets(inPeriod, start, end);
+          buckets = _weeklySpanBuckets(inPeriod, start, end, today: DateUtils.dateOnly(t));
         } else {
           buckets = monthlyBuckets;
         }
     }
 
+    final effectiveEndInclusive = bounds.currentEnd.subtract(
+      const Duration(days: 1),
+    );
+    final prevFullHasData = before.isNotEmpty ||
+        entries.any((e) => within(e, prevStart, start));
+
     return AnalyticsData(
       period: period,
       rangeStart: start,
       rangeEndInclusive: rangeEndInclusive,
+      effectiveEndInclusive: effectiveEndInclusive.isBefore(start)
+          ? start
+          : effectiveEndInclusive,
+      isPartialPeriod: bounds.isPartial,
       income: income,
       expense: expense,
-      previousSaved:
-          sum(before, EntryType.income) - sum(before, EntryType.expense),
+      previousIncome: prevIncome,
+      previousExpense: prevExpense,
+      previousSaved: prevIncome - prevExpense,
       previousHasData: before.isNotEmpty,
+      previousFullPeriodHasData: prevFullHasData,
       categories: group((e) => e.data.category ?? 'Other', withEmoji: true),
+      previousCategoryTotals: previousCategoryTotals,
       paymentMethods: group((e) => e.data.paymentMethod ?? 'Other'),
+      paymentMethodCounts: paymentMethodCounts,
       months: months,
       buckets: buckets,
     );
@@ -322,8 +430,9 @@ class AnalyticsData {
   static List<ChartBucket> _weeklyBucketsForMonth(
     List<Entry> inMonth,
     int year,
-    int month,
-  ) {
+    int month, {
+    required DateTime today,
+  }) {
     final daysInMonth = DateUtils.getDaysInMonth(year, month);
     final monthAbbr = DateFormat.MMM().format(DateTime(year, month));
     final buckets = <ChartBucket>[];
@@ -339,6 +448,7 @@ class AnalyticsData {
           end,
           label: 'W$weekIndex',
           tooltipLabel: '$monthAbbr $startDay–$endDay',
+          isFuture: start.isAfter(today),
         ),
       );
       weekIndex++;
@@ -349,8 +459,9 @@ class AnalyticsData {
   static List<ChartBucket> _dailyBuckets(
     List<Entry> inRange,
     DateTime start,
-    DateTime end,
-  ) {
+    DateTime end, {
+    required DateTime today,
+  }) {
     final buckets = <ChartBucket>[];
     for (
       var d = start;
@@ -365,6 +476,7 @@ class AnalyticsData {
           next,
           label: '${d.day}',
           tooltipLabel: DateFormat('d MMM').format(d),
+          isFuture: d.isAfter(today),
         ),
       );
     }
@@ -374,8 +486,9 @@ class AnalyticsData {
   static List<ChartBucket> _weeklySpanBuckets(
     List<Entry> inRange,
     DateTime start,
-    DateTime end,
-  ) {
+    DateTime end, {
+    required DateTime today,
+  }) {
     final buckets = <ChartBucket>[];
     var idx = 1;
     for (
@@ -394,6 +507,7 @@ class AnalyticsData {
           label: 'W$idx',
           tooltipLabel:
               '${DateFormat('d MMM').format(cur)}–${DateFormat('d MMM').format(endInc)}',
+          isFuture: cur.isAfter(today),
         ),
       );
       idx++;
@@ -407,6 +521,7 @@ class AnalyticsData {
     DateTime end, {
     required String label,
     required String tooltipLabel,
+    bool isFuture = false,
   }) {
     final es = entries
         .where((e) => !e.date.isBefore(start) && e.date.isBefore(end))
@@ -423,6 +538,7 @@ class AnalyticsData {
       income: inc,
       expense: exp,
       hasData: es.isNotEmpty,
+      isFuture: isFuture,
     );
   }
 }

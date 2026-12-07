@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../analytics/services/financial_calculations.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/transaction_options.dart';
 
@@ -55,15 +56,14 @@ class MonthReport {
   /// Days elapsed in the month (all days for past months).
   final int daysCounted;
 
-  int get saved => income - expense;
-  double? get savingsRate => income == 0 ? null : saved / income;
+  int get saved => FinancialCalculations.netSavings(income, expense);
+  double? get savingsRate => FinancialCalculations.savingsRate(income, saved);
   int get perDay => daysCounted == 0 ? 0 : expense ~/ daysCounted;
   bool get isEmpty => income == 0 && expense == 0;
 
-  /// Change in spending vs last month, e.g. 0.12 = 12% more.
-  double? get vsLastMonth => previousExpense == 0
-      ? null
-      : (expense - previousExpense) / previousExpense;
+  /// Change in spending vs equivalent prior period, e.g. 0.12 = 12% more.
+  double? get vsLastMonth =>
+      FinancialCalculations.percentChange(expense, previousExpense);
 
   factory MonthReport.build(
     List<Entry> entries,
@@ -81,7 +81,27 @@ class MonthReport {
     int sum(Iterable<Entry> es) => es.fold(0, (s, e) => s + e.amountPaise);
 
     final m = DateTime(month.year, month.month);
-    final thisMonth = entries.where((e) => inMonth(e, m)).toList();
+    final mNext = DateTime(m.year, m.month + 1);
+    final prev = DateTime(m.year, m.month - 1);
+    final bounds = FinancialCalculations.equivalentElapsedBounds(
+      start: m,
+      endExclusive: mNext,
+      prevStart: prev,
+      now: today,
+    );
+    final actuals = entries
+        .where((e) => FinancialCalculations.isActualCashflow(e, now: today))
+        .toList();
+    final thisMonth = actuals
+        .where(
+          (e) => !e.date.isBefore(m) && e.date.isBefore(bounds.currentEnd),
+        )
+        .toList();
+    final prevWindow = actuals
+        .where(
+          (e) => !e.date.isBefore(prev) && e.date.isBefore(bounds.prevEnd),
+        )
+        .toList();
     final expenses = thisMonth
         .where((e) => e.type == EntryType.expense)
         .toList();
@@ -105,12 +125,11 @@ class MonthReport {
       return list;
     }
 
-    final prev = DateTime(m.year, m.month - 1);
     final trend = [
       for (var i = 5; i >= 0; i--)
         () {
           final mm = DateTime(m.year, m.month - i);
-          final es = entries.where((e) => inMonth(e, mm));
+          final es = actuals.where((e) => inMonth(e, mm));
           return MonthTotals(
             mm,
             sum(es.where((e) => e.type == EntryType.income)),
@@ -128,7 +147,7 @@ class MonthReport {
       income: income,
       expense: expense,
       previousExpense: sum(
-        entries.where((e) => e.type == EntryType.expense && inMonth(e, prev)),
+        prevWindow.where((e) => e.type == EntryType.expense),
       ),
       categories: group((e) => e.data.category ?? 'Other', withEmoji: true),
       paymentMethods: group((e) => e.data.paymentMethod ?? 'Other'),

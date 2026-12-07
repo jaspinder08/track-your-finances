@@ -8,8 +8,8 @@ import '../../../core/design/design.dart';
 import '../../../core/widgets/date_sheet.dart';
 import '../analytics_data.dart';
 
-/// Pinned header containing the 4 period tabs and the context-sensitive
-/// date range bar underneath, painted with an opaque [AppBackground] fill.
+/// Compact single-row pinned header containing the reporting-period dropdown
+/// and the context-sensitive date selector.
 class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
   const AnalyticsPeriodHeaderDelegate({
     required this.value,
@@ -34,10 +34,10 @@ class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
   final VoidCallback onPickCustom;
 
   @override
-  double get minExtent => value == AnalyticsPeriod.monthly ? 52 : 96;
+  double get minExtent => 52;
 
   @override
-  double get maxExtent => value == AnalyticsPeriod.monthly ? 52 : 96;
+  double get maxExtent => 52;
 
   @override
   Widget build(
@@ -50,32 +50,34 @@ class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
     final canvas = theme.brightness == Brightness.dark
         ? AppBackground.backgroundBase(scheme.primary)
         : AppBackground.lightBackgroundBase(scheme.primary);
-    return Container(
-      decoration: BoxDecoration(
-        color: canvas,
-        border: overlapsContent
-            ? Border(bottom: BorderSide(color: scheme.cardBorder, width: 0.75))
-            : null,
-      ),
-      padding: const EdgeInsets.fromLTRB(AppSpace.lg, 6, AppSpace.lg, 8),
-      child: Column(
-        mainAxisAlignment: value == AnalyticsPeriod.monthly
-            ? MainAxisAlignment.center
-            : MainAxisAlignment.spaceBetween,
-        children: [
-          AnalyticsPeriodSwitch(value: value, onChanged: onChanged),
-          if (value != AnalyticsPeriod.monthly)
-            AnalyticsPeriodRangeBar(
-              period: value,
-              rangeLabel: rangeLabel,
-              isCurrentMonth: isCurrentMonth,
-              onPrevMonth: onPrevMonth,
-              onNextMonth: onNextMonth,
-              onPickMonth: onPickMonth,
-              onPickYear: onPickYear,
-              onPickCustom: onPickCustom,
+    return SizedBox.expand(
+      child: Container(
+        decoration: BoxDecoration(
+          color: canvas,
+          border: overlapsContent
+              ? Border(bottom: BorderSide(color: scheme.cardBorder, width: 0.75))
+              : null,
+        ),
+        padding: const EdgeInsets.fromLTRB(AppSpace.lg, 6, AppSpace.lg, 8),
+        alignment: Alignment.center,
+        child: Row(
+          children: [
+            _PeriodDropdownChip(value: value, onChanged: onChanged),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AnalyticsPeriodRangeBar(
+                period: value,
+                rangeLabel: rangeLabel,
+                isCurrentMonth: isCurrentMonth,
+                onPrevMonth: onPrevMonth,
+                onNextMonth: onNextMonth,
+                onPickMonth: onPickMonth,
+                onPickYear: onPickYear,
+                onPickCustom: onPickCustom,
+              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -86,6 +88,76 @@ class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
       old.rangeLabel != rangeLabel ||
       old.isCurrentMonth != isCurrentMonth ||
       old.onNextMonth != onNextMonth;
+}
+
+class _PeriodDropdownChip extends StatelessWidget {
+  const _PeriodDropdownChip({required this.value, required this.onChanged});
+
+  final AnalyticsPeriod value;
+  final ValueChanged<AnalyticsPeriod> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final light = scheme.isLight;
+    return PopupMenuButton<AnalyticsPeriod>(
+      initialValue: value,
+      onSelected: onChanged,
+      position: PopupMenuPosition.under,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      itemBuilder: (ctx) => [
+        for (final p in AnalyticsPeriod.values)
+          PopupMenuItem<AnalyticsPeriod>(
+            value: p,
+            child: Row(
+              children: [
+                if (p == value)
+                  Icon(AppIcons.checkRounded, size: 16, color: scheme.primary)
+                else
+                  const SizedBox(width: 16),
+                const SizedBox(width: 8),
+                Text(
+                  p.label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: p == value ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: light ? scheme.surface : scheme.cardFill(0.45),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
+          border: Border.all(color: scheme.cardBorder, width: 0.75),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value.label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: scheme.primary,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              AppIcons.expandMoreRounded,
+              size: 16,
+              color: scheme.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class AnalyticsPeriodSwitch extends StatelessWidget {

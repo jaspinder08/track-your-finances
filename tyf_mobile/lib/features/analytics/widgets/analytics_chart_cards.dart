@@ -74,21 +74,31 @@ class _AnalyticsIncomeVsExpenseState extends State<AnalyticsIncomeVsExpense> {
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    '+${Money.compact(active.income)}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: incomeColor,
-                      fontWeight: FontWeight.w700,
+                  if (active.isFuture)
+                    Text(
+                      'Upcoming (not reached)',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      '+${Money.format(active.income)}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: incomeColor,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    '−${Money.compact(active.expense)}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: expenseColor,
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(width: 10),
+                    Text(
+                      '−${Money.format(active.expense)}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: expenseColor,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -192,7 +202,9 @@ class _BarsPainter extends CustomPainter {
         canvas,
         b.label,
         Offset(cx, size.height - bottom / 2 + 2),
-        selected == i ? income : text,
+        selected == i
+            ? income
+            : (b.isFuture ? text.withValues(alpha: 0.45) : text),
         center: true,
         size: 10,
         weight: selected == i ? FontWeight.w700 : FontWeight.w500,
@@ -205,17 +217,38 @@ class _BarsPainter extends CustomPainter {
       o.t != t || o.buckets != buckets || o.selected != selected;
 }
 
-class AnalyticsTrendCard extends StatelessWidget {
+enum _TrendMetric {
+  net('Net Savings'),
+  income('Income'),
+  expense('Expense');
+
+  const _TrendMetric(this.label);
+  final String label;
+}
+
+class AnalyticsTrendCard extends StatefulWidget {
   const AnalyticsTrendCard({super.key, required this.buckets});
   final List<ChartBucket> buckets;
 
   @override
+  State<AnalyticsTrendCard> createState() => _AnalyticsTrendCardState();
+}
+
+class _AnalyticsTrendCardState extends State<AnalyticsTrendCard> {
+  var _metric = _TrendMetric.net;
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final hasAny = buckets.any((b) => b.hasData);
+    final hasAny = widget.buckets.any((b) => b.hasData);
+    final lineColor = switch (_metric) {
+      _TrendMetric.net => scheme.primary,
+      _TrendMetric.income => FinanceColors.incomeOf(context),
+      _TrendMetric.expense => FinanceColors.expenseOf(context),
+    };
     return AnalyticsPanel(
       icon: AppIcons.showChartRounded,
-      title: 'Net Savings Trend',
+      title: 'Financial Trend',
       child: !hasAny
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
@@ -226,25 +259,46 @@ class AnalyticsTrendCard extends StatelessWidget {
                 ),
               ),
             )
-          : TweenAnimationBuilder<double>(
-              key: ValueKey('${TabVisit.of(context)}${buckets.length}'),
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 900),
-              curve: Curves.easeOutCubic,
-              builder: (context, t, _) => SizedBox(
-                height: 140,
-                child: CustomPaint(
-                  painter: _LinePainter(
-                    buckets: buckets,
-                    t: t,
-                    line: scheme.primary,
-                    onLine: scheme.onPrimary,
-                    zeroLine: scheme.outlineVariant.withValues(alpha: 0.7),
-                    text: scheme.onSurfaceVariant,
-                    grid: scheme.outlineVariant.withValues(alpha: 0.22),
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final m in _TrendMetric.values)
+                      ChoiceChip(
+                        label: Text(m.label),
+                        selected: _metric == m,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _metric = m),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.sm),
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(
+                    '${TabVisit.of(context)}${widget.buckets.length}$_metric',
+                  ),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 650),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, t, _) => SizedBox(
+                    height: 140,
+                    child: CustomPaint(
+                      painter: _LinePainter(
+                        buckets: widget.buckets,
+                        metric: _metric,
+                        t: t,
+                        line: lineColor,
+                        onLine: scheme.onPrimary,
+                        zeroLine: scheme.outlineVariant.withValues(alpha: 0.7),
+                        text: scheme.onSurfaceVariant,
+                        grid: scheme.outlineVariant.withValues(alpha: 0.22),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
     );
   }
@@ -253,6 +307,7 @@ class AnalyticsTrendCard extends StatelessWidget {
 class _LinePainter extends CustomPainter {
   _LinePainter({
     required this.buckets,
+    required this.metric,
     required this.t,
     required this.line,
     required this.onLine,
@@ -262,8 +317,15 @@ class _LinePainter extends CustomPainter {
   });
 
   final List<ChartBucket> buckets;
+  final _TrendMetric metric;
   final double t;
   final Color line, onLine, zeroLine, text, grid;
+
+  int _val(ChartBucket b) => switch (metric) {
+    _TrendMetric.net => b.net,
+    _TrendMetric.income => b.income,
+    _TrendMetric.expense => b.expense,
+  };
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -274,7 +336,7 @@ class _LinePainter extends CustomPainter {
 
     final dataValues = [
       for (final b in buckets)
-        if (b.hasData) b.net,
+        if (b.hasData) _val(b),
     ];
     final minNet = dataValues.isEmpty ? 0 : dataValues.reduce(math.min);
     final maxNet = dataValues.isEmpty ? 0 : dataValues.reduce(math.max);
@@ -336,6 +398,7 @@ class _LinePainter extends CustomPainter {
         center: true,
         size: 10,
       );
+      if (b.isFuture) continue;
       if (!b.hasData) {
         prevPoint = null;
         final zeroY = y(0);
@@ -349,13 +412,14 @@ class _LinePainter extends CustomPainter {
         );
         continue;
       }
-      final pt = Offset(dx, y((b.net * t).round()));
+      final v = _val(b);
+      final pt = Offset(dx, y((v * t).round()));
       if (prevPoint != null) {
         canvas.drawLine(prevPoint, pt, linePaint);
       }
       prevPoint = pt;
       lastDataPoint = pt;
-      lastDataValue = b.net;
+      lastDataValue = v;
       canvas.drawCircle(pt, 4, Paint()..color = line);
       canvas.drawCircle(pt, 1.8, Paint()..color = onLine);
     }

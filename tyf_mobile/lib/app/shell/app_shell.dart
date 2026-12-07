@@ -16,6 +16,7 @@ import '../../features/notifications/notifications.dart';
 import '../../features/sms/sms_scan_screen.dart';
 import '../../features/onboarding/home_hints.dart';
 import '../../features/analytics/analytics_screen.dart';
+import '../../features/analytics/forecast_screen.dart';
 import '../../features/backup/backup_controller.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
 import 'profile_menu_screen.dart';
@@ -134,11 +135,20 @@ class _AppShellState extends ConsumerState<AppShell>
       onBalance: () => Navigator.of(
         context,
       ).push(appPageRoute<void>(const AccountsScreen())),
-      onReports: () => showInsightsSheet(context, onOpenReports: () => _go(1)),
+      onReports: () => showInsightsSheet(
+        context,
+        onOpenReports: () => _go(1),
+        onOpenForecast: () => Navigator.of(context).push(
+          appPageRoute<void>(
+            ForecastScreen(onConfigureBudget: () => _go(2)),
+          ),
+        ),
+        onOpenBudgets: () => _go(2),
+      ),
     );
     final pages = [
       const CalendarScreen(),
-      AnalyticsScreen(header: topBar),
+      AnalyticsScreen(header: topBar, onOpenBudgets: () => _go(2)),
       BudgetsScreen(header: topBar),
       const HistoryScreen(asTab: true),
     ];

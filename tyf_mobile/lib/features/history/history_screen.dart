@@ -22,14 +22,26 @@ class HistoryFilter {
     this.type,
     this.category,
     this.account,
+    this.paymentMethod,
+    this.startDate,
+    this.endDate,
   });
   final String query;
   final EntryType? type;
   final String? category;
   final String? account;
+  final String? paymentMethod;
+  final DateTime? startDate;
+  final DateTime? endDate;
 
   bool get isEmpty =>
-      query.isEmpty && type == null && category == null && account == null;
+      query.isEmpty &&
+      type == null &&
+      category == null &&
+      account == null &&
+      paymentMethod == null &&
+      startDate == null &&
+      endDate == null;
 
   /// True if [e] should be listed.
   bool matches(Entry e) {
@@ -37,6 +49,22 @@ class HistoryFilter {
     if (type != null && e.type != type) return false;
     if (category != null && e.data.category != category) return false;
     if (account != null && !entryTouches(e, account!)) return false;
+    if (paymentMethod != null &&
+        (e.data.paymentMethod ?? 'Other') != paymentMethod) {
+      return false;
+    }
+    if (startDate != null &&
+        e.date.isBefore(DateUtils.dateOnly(startDate!))) {
+      return false;
+    }
+    if (endDate != null) {
+      final endExclusive = DateTime(
+        endDate!.year,
+        endDate!.month,
+        endDate!.day + 1,
+      );
+      if (!e.date.isBefore(endExclusive)) return false;
+    }
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     final d = e.data;
@@ -75,11 +103,25 @@ class HistoryScreen extends ConsumerStatefulWidget {
     super.key,
     this.account,
     this.category,
+    this.type,
+    this.paymentMethod,
+    this.startDate,
+    this.endDate,
     this.asTab = false,
   });
 
   /// Opens already filtered to this category (from Analytics).
   final String? category;
+
+  /// Optional initial transaction type filter.
+  final EntryType? type;
+
+  /// Optional initial payment method filter.
+  final String? paymentMethod;
+
+  /// Optional inclusive date range bounds.
+  final DateTime? startDate;
+  final DateTime? endDate;
 
   /// Shown as a main tab: no app bar, room for the floating nav bar.
   final bool asTab;
@@ -96,6 +138,10 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   late var _filter = HistoryFilter(
     account: widget.account,
     category: widget.category,
+    type: widget.type,
+    paymentMethod: widget.paymentMethod,
+    startDate: widget.startDate,
+    endDate: widget.endDate,
   );
 
   @override
@@ -116,6 +162,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       type: clearType ? null : (type ?? _filter.type),
       category: clearCategory ? null : (category ?? _filter.category),
       account: _filter.account,
+      paymentMethod: _filter.paymentMethod,
+      startDate: _filter.startDate,
+      endDate: _filter.endDate,
     ),
   );
 

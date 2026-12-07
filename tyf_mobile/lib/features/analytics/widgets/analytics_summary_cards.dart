@@ -8,6 +8,314 @@ import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
 import '../analytics_data.dart';
 
+/// Unified financial summary card combining Net Savings/Deficit,
+/// a compact savings-rate indicator (without forcing negative/zero-income
+/// into a circular ring), and connected Income & Expenses sub-tiles.
+class AnalyticsFinancialSummaryCard extends StatelessWidget {
+  const AnalyticsFinancialSummaryCard({super.key, required this.data});
+  final AnalyticsData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final on = scheme.onSurface;
+    final dim = scheme.onSurfaceVariant;
+    final saved = data.saved;
+    final change = data.savedChange;
+    final up = (change ?? 0) >= 0;
+    final than = data.previousPeriodLabel;
+    final incomeColor = FinanceColors.incomeOf(context);
+    final expenseColor = FinanceColors.expenseOf(context);
+
+    final String comparisonNote;
+    if (data.isEmpty) {
+      comparisonNote = 'Nothing recorded yet';
+    } else if (data.previousHasData) {
+      comparisonNote = 'Previous $than was ₹0';
+    } else if (data.previousFullPeriodHasData && data.isPartialPeriod) {
+      comparisonNote = 'No transactions in equivalent prior window';
+    } else {
+      comparisonNote = 'No data for $than';
+    }
+
+    return AppCard(
+      radius: AppTheme.radius,
+      showShadow: false,
+      padding: const EdgeInsets.all(AppSpace.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          saved >= 0
+                              ? AppIcons.trendingUpRounded
+                              : AppIcons.trendingDownRounded,
+                          color: saved >= 0 ? incomeColor : expenseColor,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          saved >= 0 ? 'Net Savings' : 'Net Deficit',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: dim,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Income minus expenses · Not account balance',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: dim.withValues(alpha: 0.8),
+                        fontSize: 10.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (saved < 0)
+                            Text(
+                              '−',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                color: on,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          AnimatedMoney(
+                            saved.abs(),
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              color: on,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (change != null)
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text:
+                                  '${up ? '↑' : '↓'} ${(change.abs() * 100).round()}%',
+                              style: TextStyle(
+                                color: up ? incomeColor : expenseColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            TextSpan(text: ' vs $than'),
+                          ],
+                        ),
+                        style: theme.textTheme.bodySmall?.copyWith(color: dim),
+                      )
+                    else
+                      Text(
+                        comparisonNote,
+                        style: theme.textTheme.bodySmall?.copyWith(color: dim),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpace.md),
+              _CompactSavingsRateIndicator(
+                rate: data.savingsRate,
+                percent: data.savingsRatePercent,
+                hasIncome: data.income > 0,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          Divider(height: 1, color: scheme.cardBorder.withValues(alpha: 0.7)),
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              Expanded(
+                child: _ConnectedFlowStat(
+                  label: 'Income',
+                  paise: data.income,
+                  color: incomeColor,
+                  previousPaise: data.previousIncome,
+                  previousHasData: data.previousHasData,
+                  isExpense: false,
+                ),
+              ),
+              Container(
+                width: 1,
+                height: 36,
+                margin: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+                color: scheme.cardBorder.withValues(alpha: 0.7),
+              ),
+              Expanded(
+                child: _ConnectedFlowStat(
+                  label: 'Expenses',
+                  paise: data.expense,
+                  color: expenseColor,
+                  previousPaise: data.previousExpense,
+                  previousHasData: data.previousHasData,
+                  isExpense: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactSavingsRateIndicator extends StatelessWidget {
+  const _CompactSavingsRateIndicator({
+    required this.rate,
+    required this.percent,
+    required this.hasIncome,
+  });
+
+  final double? rate;
+  final int percent;
+  final bool hasIncome;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    if (!hasIncome || rate == null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Text(
+          'No income',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+    }
+
+    if (percent < 0) {
+      final expColor = FinanceColors.expenseOf(context);
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: expColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Text(
+          '${percent.abs()}% deficit',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: expColor,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+    }
+
+    return _SavingsRing(
+      rate: rate!.clamp(0.0, 1.0),
+      percent: percent,
+      hasIncome: true,
+    );
+  }
+}
+
+class _ConnectedFlowStat extends StatelessWidget {
+  const _ConnectedFlowStat({
+    required this.label,
+    required this.paise,
+    required this.color,
+    required this.previousPaise,
+    required this.previousHasData,
+    required this.isExpense,
+  });
+
+  final String label;
+  final int paise;
+  final Color color;
+  final int previousPaise;
+  final bool previousHasData;
+  final bool isExpense;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    String? delta;
+    Color? deltaColor;
+    if (previousHasData && previousPaise > 0) {
+      final diff = paise - previousPaise;
+      final pct = ((diff.abs() / previousPaise) * 100).round();
+      if (diff != 0) {
+        final good = isExpense ? diff < 0 : diff > 0;
+        deltaColor = good
+            ? FinanceColors.incomeOf(context)
+            : FinanceColors.expenseOf(context);
+        delta = '${diff > 0 ? '↑' : '↓'} $pct%';
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            if (delta != null) ...[
+              const Spacer(),
+              Text(
+                delta,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: deltaColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: AnimatedMoney(
+            paise,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class AnalyticsSavingsCard extends StatelessWidget {
   const AnalyticsSavingsCard({super.key, required this.data});
   final AnalyticsData data;
@@ -113,7 +421,7 @@ class AnalyticsSavingsCard extends StatelessWidget {
           ),
           const SizedBox(width: AppSpace.md),
           _SavingsRing(
-            rate: data.savingsRate ?? 0,
+            rate: (data.savingsRate ?? 0).clamp(0.0, 1.0),
             percent: data.savingsRatePercent,
             hasIncome: data.income > 0,
           ),
@@ -138,7 +446,9 @@ class _SavingsRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = FinanceColors.incomeOf(context);
+    final color = percent < 0
+        ? FinanceColors.expenseOf(context)
+        : FinanceColors.incomeOf(context);
     return TweenAnimationBuilder<double>(
       key: ValueKey(TabVisit.of(context)),
       tween: Tween(begin: 0, end: rate),
@@ -160,7 +470,7 @@ class _SavingsRing extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'saved',
+                  percent < 0 ? 'deficit' : 'saved',
                   style: theme.textTheme.labelSmall?.copyWith(
                     fontSize: 10,
                     color: scheme.onSurfaceVariant,
@@ -219,17 +529,36 @@ class AnalyticsTotalTile extends StatelessWidget {
     required this.paise,
     required this.icon,
     required this.color,
+    this.previousPaise,
+    this.previousHasData = false,
+    this.isExpense = false,
   });
 
   final String label;
   final int paise;
   final IconData icon;
   final Color color;
+  final int? previousPaise;
+  final bool previousHasData;
+  final bool isExpense;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    String? deltaText;
+    Color? deltaColor;
+    if (previousHasData && previousPaise != null && previousPaise! > 0) {
+      final diff = paise - previousPaise!;
+      final pct = ((diff.abs() / previousPaise!) * 100).round();
+      if (diff != 0) {
+        final good = isExpense ? diff < 0 : diff > 0;
+        deltaColor = good
+            ? FinanceColors.incomeOf(context)
+            : FinanceColors.expenseOf(context);
+        deltaText = '${diff > 0 ? '↑' : '↓'} $pct% (${Money.compact(diff.abs())})';
+      }
+    }
     return Expanded(
       child: AppCard(
         radius: AppRadius.cardLarge,
@@ -270,6 +599,19 @@ class AnalyticsTotalTile extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (deltaText != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      deltaText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: deltaColor,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
