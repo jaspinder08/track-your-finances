@@ -81,11 +81,9 @@ class _ProfileMenuScreenState extends ConsumerState<ProfileMenuScreen> {
     Widget section(String title) => Padding(
       padding: const EdgeInsets.only(top: AppSpace.md, bottom: AppSpace.sm),
       child: Text(
-        title.toUpperCase(),
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: scheme.onSurfaceVariant,
+        title,
+        style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
         ),
       ),
     );

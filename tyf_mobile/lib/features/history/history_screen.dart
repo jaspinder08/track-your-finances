@@ -359,11 +359,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                 child: Row(
                   children: [
                     Text(
-                      _dayLabel(day).toUpperCase(),
-                      style: theme.textTheme.labelMedium?.copyWith(
+                      _dayLabel(day),
+                      style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: scheme.onSurfaceVariant,
-                        letterSpacing: 0.8,
                       ),
                     ),
                     const Spacer(),
