@@ -2,7 +2,7 @@ import '../../database/database_helper.dart';
 import '../../database/tables/category_budget_table.dart';
 import '../../database/tables/entry_table.dart';
 import '../../database/tables/user_category_table.dart';
-import '../accounts/account_balances.dart' show adjustmentAccount;
+import '../accounts/data/account_balances.dart' show adjustmentAccount;
 import '../transactions/data/transaction_options.dart';
 
 typedef BackupRow = Map<String, Object?>;

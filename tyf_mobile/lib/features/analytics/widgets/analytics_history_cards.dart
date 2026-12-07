@@ -10,7 +10,7 @@ import '../../../core/navigation/page_route.dart';
 import '../../../core/utils/money.dart';
 import '../../history/history_screen.dart';
 import '../../transactions/data/transaction_options.dart';
-import '../analytics_data.dart';
+import '../data/analytics_data.dart';
 import '../services/historical_comparison_engine.dart';
 import 'analytics_panel.dart';
 

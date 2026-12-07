@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../reports/data/month_report.dart';
-import '../transactions/data/entry.dart';
-import '../transactions/data/transaction_options.dart';
-import 'services/financial_calculations.dart';
+import '../../reports/data/month_report.dart';
+import '../../transactions/data/entry.dart';
+import '../../transactions/data/transaction_options.dart';
+import '../services/financial_calculations.dart';
 
 /// The span the Analytics tab looks at.
 enum AnalyticsPeriod {

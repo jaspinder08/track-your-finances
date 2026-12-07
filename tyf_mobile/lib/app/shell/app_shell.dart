@@ -8,7 +8,7 @@ import '../../features/budgets/screens/budgets_screen.dart';
 import '../../features/budgets/widgets/budget_sheet.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../core/navigation/page_route.dart';
-import '../../features/accounts/account_balances.dart';
+import '../../features/accounts/data/account_balances.dart';
 import '../../features/accounts/accounts_screen.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/insights/insights_sheet.dart';

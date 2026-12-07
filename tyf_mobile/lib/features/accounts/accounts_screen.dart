@@ -12,7 +12,7 @@ import '../history/history_screen.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
 import '../transactions/screens/add_transaction_screen.dart';
-import 'account_balances.dart';
+import 'data/account_balances.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/round_icon_button.dart';

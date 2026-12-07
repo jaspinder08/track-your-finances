@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../transactions/data/entry.dart';
-import '../transactions/data/entry_repository.dart';
-import '../transactions/data/transaction_options.dart';
+import '../../transactions/data/entry.dart';
+import '../../transactions/data/entry_repository.dart';
+import '../../transactions/data/transaction_options.dart';
 
 /// The hidden "account" that balance corrections come from, so setting an
 /// account's balance doesn't count as income or spending.

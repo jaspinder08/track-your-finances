@@ -73,8 +73,21 @@ Future<void> deleteEntry(
 ) async {
   HapticFeedback.mediumImpact();
 
+  final messenger = ScaffoldMessenger.maybeOf(context);
   final notifier = ref.read(entriesProvider.notifier);
   await notifier.delete(entry.id);
+  messenger?.hideCurrentSnackBar();
+  messenger?.showSnackBar(
+    SnackBar(
+      content: Text(
+        'Deleted ${entry.data.name ?? entry.data.category ?? 'entry'}',
+      ),
+      action: SnackBarAction(
+        label: 'Undo',
+        onPressed: () => notifier.restore(entry.id),
+      ),
+    ),
+  );
 }
 
 /// Adds a copy of [entry] dated today.

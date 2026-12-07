@@ -7,7 +7,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
-import '../analytics_data.dart';
+import '../data/analytics_data.dart';
 import '../services/forecast_engine.dart';
 import 'analytics_panel.dart';
 

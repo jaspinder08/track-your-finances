@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tyf_mobile/features/analytics/analytics_data.dart';
+import 'package:tyf_mobile/features/analytics/data/analytics_data.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 

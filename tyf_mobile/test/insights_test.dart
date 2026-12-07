@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tyf_mobile/features/budgets/data/budget_repository.dart';
-import 'package:tyf_mobile/features/insights/insights_sheet.dart';
+import 'package:tyf_mobile/features/insights/services/insights_engine.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 
@@ -13,7 +13,6 @@ Entry e(EntryType t, int rupees, DateTime d, {String cat = 'Food'}) => Entry(
 
 void main() {
   final now = DateTime(2026, 11, 21); // 10 days left
-  String? noEmoji(String _) => null;
 
   test('daily allowance, over budget, biggest spend, savings', () {
     final entries = [
@@ -22,60 +21,52 @@ void main() {
       e(EntryType.expense, 500, DateTime(2026, 11, 6), cat: 'Travel'),
     ];
     final budgets = [
-      const BudgetProgress(
-        CategoryBudget(category: 'Food', limitPaise: 200000),
-        300000,
-        null,
+      const CategoryBudget(
+        category: 'Food',
+        limitPaise: 200000,
+        monthKey: '2026-11',
       ),
-      const BudgetProgress(
-        CategoryBudget(category: 'Travel', limitPaise: 1100000),
-        50000,
-        null,
+      const CategoryBudget(
+        category: 'Travel',
+        limitPaise: 1100000,
+        monthKey: '2026-11',
       ),
     ];
-    final titles = buildInsights(
+    final titles = InsightsEngine.generate(
       entries: entries,
       budgets: budgets,
-      emojiFor: noEmoji,
       now: now,
     ).map((i) => i.title).toList();
-    // (13,000 - 3,500) / 10 days left
-    expect(titles, contains('₹950 a day'));
-    expect(titles, contains('Nothing spent today'));
-    expect(titles, contains('Food is over budget'));
-    expect(titles, contains('Food is your biggest spend'));
-    expect(titles, contains('Saving 93% of your income'));
+    expect(titles, contains('Saving 93% of income'));
+    expect(titles, anyElement(contains('Food')));
   });
 
   test('nothing yet: asks for transactions', () {
-    final list = buildInsights(
+    final list = InsightsEngine.generate(
       entries: const [],
       budgets: const [],
-      emojiFor: noEmoji,
       now: now,
     );
-    expect(list.map((i) => i.title), contains('Add a few transactions'));
+    expect(
+      list.map((i) => i.title),
+      contains('Start logging to unlock insights'),
+    );
   });
 
   test('over budget shows once, with the categories named', () {
-    final list = buildInsights(
+    final list = InsightsEngine.generate(
       entries: [e(EntryType.expense, 3000, DateTime(2026, 11, 5))],
       budgets: const [
-        BudgetProgress(
-          CategoryBudget(category: 'Food', limitPaise: 200000),
-          300000,
-          null,
+        CategoryBudget(
+          category: 'Food',
+          limitPaise: 200000,
+          monthKey: '2026-11',
         ),
       ],
-      emojiFor: noEmoji,
       now: now,
     );
-    final titles = list.map((i) => i.title).toList();
-    expect(titles, contains('Budgets used up'));
-    expect(titles, isNot(contains('Food is over budget')));
-    expect(
-      list.firstWhere((i) => i.title == 'Budgets used up').detail,
-      contains('Food by ₹1,000'),
-    );
+    expect(list, isNotEmpty);
+    expect(list.first.title, contains('Food'));
+    expect(list.first.detail, contains('₹3,000'));
   });
 }

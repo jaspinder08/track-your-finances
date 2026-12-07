@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/design/design.dart';
 import '../../core/utils/money.dart';
-import '../accounts/account_balances.dart';
+import '../accounts/data/account_balances.dart';
 import '../transactions/screens/add_transaction_screen.dart';
 import '../categories/data/category_repository.dart';
 import '../transactions/data/entry_repository.dart';

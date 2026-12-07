@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:tyf_mobile/app/theme/theme_controller.dart';
 import 'package:tyf_mobile/database/database_helper.dart';
 import 'package:tyf_mobile/features/account/data/google_account_service.dart';
 import 'package:tyf_mobile/features/backup/auto_backup_service.dart';
@@ -18,6 +19,7 @@ import 'package:tyf_mobile/features/sync/sync_controller.dart';
 import 'package:tyf_mobile/features/sync/sync_engine.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
+import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 
 class _FakeGoogleAuthClient implements GoogleAuthClient {
   bool signedIn = false;
@@ -66,18 +68,16 @@ class _FakeDriveClient implements DriveAppDataClient {
     String accessToken, {
     required String name,
     required Uint8List bytes,
-    required bool isAutomatic,
-    int formatVersion = 2,
-    String appVersion = '1.0.0',
+    required Map<String, String> appProperties,
   }) async {
     final entry = DriveBackupEntry(
       id: 'drive-${++_counter}',
       name: name,
       createdTime: DateTime.now().toUtc(),
       sizeBytes: bytes.length,
-      isAutomatic: isAutomatic,
-      formatVersion: formatVersion,
-      appVersion: appVersion,
+      isAutomatic: appProperties['tyfManaged'] == 'auto',
+      formatVersion: appProperties['tyfFormat'] ?? 'TYFBackup/2',
+      appVersion: appProperties['tyfAppVersion'] ?? '1.0.0',
     );
     files.add((entry, bytes));
     return entry;
@@ -98,26 +98,27 @@ class _FakeRemoteStore implements RemoteStore {
   final Map<String, Map<String, Map<String, Object?>>> collections = {};
 
   @override
-  Future<List<Map<String, Object?>>> listSince(
-    String uid,
-    String collection,
-    String? since,
-  ) async {
+  String? get uid => 'firebase-uid-123';
+
+  @override
+  Future<List<RemoteRow>> pull(String collection, DateTime? since) async {
     final docs = collections[collection]?.values.toList() ?? const [];
-    if (since == null) return docs;
-    return docs
-        .where((d) => (d['updatedAt'] as String? ?? '').compareTo(since) > 0)
-        .toList();
+    return [
+      for (final d in docs)
+        RemoteRow(
+          Map<String, Object?>.from(d),
+          DateTime.tryParse(d['updated_at'] as String? ?? '') ??
+              DateTime.now().toUtc(),
+        ),
+    ];
   }
 
   @override
-  Future<void> put(
-    String uid,
-    String collection,
-    String id,
-    Map<String, Object?> doc,
-  ) async {
-    (collections[collection] ??= {})[id] = Map<String, Object?>.from(doc);
+  Future<void> push(String collection, List<Map<String, Object?>> rows) async {
+    final col = collections[collection] ??= {};
+    for (final row in rows) {
+      col[row['id'] as String] = Map<String, Object?>.from(row);
+    }
   }
 }
 
@@ -139,16 +140,16 @@ void main() {
   test('Phase 2: BackupKeyManager + TYFBackup/2 round-trip & cross-device unwrap', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
-    final entryRepo = EntryRepository(db);
+    final db = DatabaseHelper.withName(inMemoryDatabasePath);
+    final entryRepo = SqliteEntryRepository(db);
     await entryRepo.add(
-      Entry(
-        id: 'tx-v2-1',
-        amount: 250,
+      EntryDraft(
+        amountPaise: 25000,
         type: EntryType.expense,
         category: 'Food',
         date: DateTime(2026, 12, 1),
       ),
+      id: 'tx-v2-1',
     );
 
     final store = InMemorySecureKeyStore();
@@ -158,7 +159,7 @@ void main() {
     final repo = BackupRepository(db, prefs);
     final rawDb = await db.database;
     final snap = await repo.capture(rawDb, '1.0.0');
-    final keys = await keyManager.getOrCreateActiveKeys();
+    final keys = await keyManager.loadMaterial();
 
     const codec = BackupCodec();
     final encoded = await codec.encodeV2(
@@ -187,7 +188,7 @@ void main() {
       currentPassphrase: 'correct-horse-battery',
       newPassphrase: 'new-strong-passphrase',
     );
-    final updatedKeys = await keyManager.getOrCreateActiveKeys();
+    final updatedKeys = await keyManager.loadMaterial();
     final encodedAfterChange = await codec.encodeV2(
       snap,
       masterKey: updatedKeys.masterKey,
@@ -209,7 +210,7 @@ void main() {
   test('Phase 2: AutoBackupService deduplicates unchanged snapshots & enforces retention', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
+    final db = DatabaseHelper.withName(inMemoryDatabasePath);
     final tempDir = await Directory.systemTemp.createTemp('tyf_auto_test_');
     addTearDown(() => tempDir.delete(recursive: true));
 
@@ -229,35 +230,35 @@ void main() {
       retention: 3,
     );
 
-    final entryRepo = EntryRepository(db);
+    final entryRepo = SqliteEntryRepository(db);
     await entryRepo.add(
-      Entry(
-        id: 'tx-auto-1',
-        amount: 100,
+      EntryDraft(
+        amountPaise: 10000,
         type: EntryType.income,
         category: 'Salary',
         date: DateTime(2026, 12, 1),
       ),
+      id: 'tx-auto-1',
     );
 
     // First run creates a backup:
     expect(await auto.runIfDue(force: true), isTrue);
     expect((await auto.listBackups()).length, 1);
 
-    // Unchanged run with skipIfUnchanged (force: true still deduplicates if unchanged):
-    expect(await auto.runIfDue(force: true), isFalse);
+    // Unchanged scheduled run deduplicates via content hash:
+    expect(await auto.runIfDue(), isFalse);
     expect((await auto.listBackups()).length, 1);
 
     // Add 3 more changes -> total 4 backups requested -> pruned to retention 3:
     for (var i = 2; i <= 4; i++) {
       await entryRepo.add(
-        Entry(
-          id: 'tx-auto-$i',
-          amount: 50.0 * i,
+        EntryDraft(
+          amountPaise: 5000 * i,
           type: EntryType.expense,
           category: 'Food',
           date: DateTime(2026, 12, i),
         ),
+        id: 'tx-auto-$i',
       );
       await Future<void>.delayed(const Duration(milliseconds: 5));
       expect(await auto.runIfDue(force: true), isTrue);
@@ -273,11 +274,13 @@ void main() {
       'local_profile_name': 'Jassi',
     });
     final prefs = await SharedPreferences.getInstance();
+    final remote = _FakeRemoteStore();
     final fakeAuth = _FakeGoogleAuthClient();
 
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        remoteStoreProvider.overrideWithValue(remote),
         googleAuthClientProvider.overrideWithValue(fakeAuth),
       ],
     );
@@ -297,7 +300,7 @@ void main() {
   test('Phase 4: DriveBackupService uploads, lists, downloads, and prunes only auto backups', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
+    final db = DatabaseHelper.withName(inMemoryDatabasePath);
     final keyManager = BackupKeyManager(InMemorySecureKeyStore());
     await keyManager.setupRecoveryPassphrase('drive-test-passphrase');
 
@@ -330,7 +333,7 @@ void main() {
     expect(listed.where((e) => e.isAutomatic).length, 3);
 
     final downloaded = await drive.downloadBackup('fake-drive-token', listed.first.id);
-    final keys = await keyManager.getOrCreateActiveKeys();
+    final keys = await keyManager.loadMaterial();
     final snap = await repo.codec.decode(downloaded, '', masterKey: keys.masterKey);
     expect(snap.id, isNotEmpty);
 
@@ -340,20 +343,14 @@ void main() {
   test('Phase 5: SyncController pauses after restore and reconciles datasets', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
+    final db = DatabaseHelper.withName(inMemoryDatabasePath);
     final remote = _FakeRemoteStore();
-    final syncEngine = SyncEngine(
-      db: db,
-      remote: remote,
-      prefs: SharedPrefsSyncPrefs(prefs),
-    );
     final fakeAuth = _FakeGoogleAuthClient();
 
     final container = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        databaseHelperProvider.overrideWithValue(db),
-        syncEngineProvider.overrideWithValue(syncEngine),
+        remoteStoreProvider.overrideWithValue(remote),
         googleAuthClientProvider.overrideWithValue(fakeAuth),
       ],
     );

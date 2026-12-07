@@ -286,7 +286,8 @@ void main() {
     );
 
     expect(find.text('Getting things ready'), findsOneWidget);
-    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
     expect(continuedAsNew, isTrue);
 
     await db.close();

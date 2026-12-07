@@ -12,7 +12,7 @@ import '../../budgets/widgets/budget_progress_bar.dart';
 import '../../history/history_screen.dart';
 import '../../reports/widgets/charts.dart';
 import '../../transactions/data/transaction_options.dart';
-import '../analytics_data.dart';
+import '../data/analytics_data.dart';
 import 'analytics_panel.dart';
 
 const _methodColors = [

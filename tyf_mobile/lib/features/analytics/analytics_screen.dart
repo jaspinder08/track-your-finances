@@ -10,7 +10,7 @@ import '../budgets/data/budget_repository.dart';
 import '../calendar/data/calendar_month_provider.dart';
 import '../categories/data/category_repository.dart';
 import '../transactions/data/entry_repository.dart';
-import 'analytics_data.dart';
+import 'data/analytics_data.dart';
 import 'forecast_screen.dart';
 import 'services/historical_comparison_engine.dart';
 import 'widgets/analytics_breakdown_cards.dart';

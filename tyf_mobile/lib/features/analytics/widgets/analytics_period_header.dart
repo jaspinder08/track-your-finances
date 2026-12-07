@@ -6,7 +6,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/widgets/date_sheet.dart';
-import '../analytics_data.dart';
+import '../data/analytics_data.dart';
 
 /// Compact single-row pinned header containing the reporting-period dropdown
 /// and the context-sensitive date selector.

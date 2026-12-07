@@ -6,7 +6,7 @@ import 'package:intl/intl.dart';
 import '../../app/theme/theme_controller.dart';
 import '../../core/navigation/page_route.dart';
 import '../account/data/account.dart';
-import '../accounts/account_balances.dart';
+import '../accounts/data/account_balances.dart';
 import '../notifications/notifications.dart';
 import '../sms/sms_scan_screen.dart';
 import '../sms/sms_tracking.dart';

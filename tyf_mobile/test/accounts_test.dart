@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tyf_mobile/features/accounts/account_balances.dart';
+import 'package:tyf_mobile/features/accounts/data/account_balances.dart';
 import 'package:tyf_mobile/features/history/history_screen.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';

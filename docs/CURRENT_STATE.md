@@ -17,9 +17,11 @@
 - [x] **Design System Consolidation:** Migrated `analytics_screen.dart` `_Panel` to `AppCard` and adopted `AppButton` in `budget_sheet.dart` and `goal_sheet.dart`.
 
 ## Active / Next Tasks
-- [ ] **Feature `data/` Consistency:** Move `accounts/account_balances.dart` and `analytics/analytics_data.dart` into their respective `data/` folders.
-- [ ] **Sync & End-to-End Verification:** Verify multi-device Firestore sync and retry queue edge cases.
-- [ ] **Test Suite Execution:** Restore local Flutter SDK test runner artifacts (`flutter precache`) and run full `flutter test` + `flutter analyze`.
+- [x] **Feature `data/` Consistency:** Moved `accounts/account_balances.dart` and `analytics/analytics_data.dart` into their respective `data/` folders and updated all imports.
+- [x] **Static Analysis:** `flutter analyze` passes with **0 issues** across both `lib/` and `test/`.
+- [x] **Manual Testing Checklist:** Created `docs/MANUAL_TESTING_CHECKLIST.md` covering all MVP modules.
+- [ ] **Remaining Phase 0 Blockers:** Isolate `BackupKeyManager` test DB & `SyncController._syncFinancialPreferences` Firestore mock in `phase2_to_6_test.dart`, resolve `discovery_and_external_backup_test.dart` widget hang, and complete manual device verification (`docs/MANUAL_TESTING_CHECKLIST.md`).
+- [ ] **MVP 1 Mandatory Release Requirement — Family Sharing:** Implement Personal/Family onboarding, game-style invitation codes, dual-scope offline-first sync (`My Finances` / `Our Finances`), member-wise filtering, and combined analytics (starts after Phase 0 manual verification).
 
 ## Known Blockers / Environment Notes
 - Local Flutter SDK cache at `/Users/jassi/Development/flutter/bin/cache/` is currently missing `analysis_server.dart.snapshot` and `flutter_tester` (`flutter analyze` and `flutter test` fail until `flutter precache` is run; `flutter build bundle` works cleanly).

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -132,6 +131,8 @@ class SharedPrefsSyncPrefs implements SyncPrefs {
   Future<void> remove(String key) => _prefs.remove(key);
 }
 
+final remoteStoreProvider = Provider<RemoteStore>((ref) => FirestoreRemoteStore());
+
 final syncControllerProvider =
     NotifierProvider<SyncController, SyncControllerState>(SyncController.new);
 
@@ -178,7 +179,7 @@ class SyncController extends Notifier<SyncControllerState> {
     final prefs = _prefs;
     if (prefs == null) return;
     try {
-      final remote = FirestoreRemoteStore();
+      final remote = ref.read(remoteStoreProvider);
       final engine = SyncEngine(
         DatabaseHelper.instance,
         remote,
@@ -342,7 +343,7 @@ class SyncController extends Notifier<SyncControllerState> {
       }
       final engine = SyncEngine(
         DatabaseHelper.instance,
-        FirestoreRemoteStore(),
+        ref.read(remoteStoreProvider),
         SharedPrefsSyncPrefs(prefs),
       );
       final result = await engine.sync();

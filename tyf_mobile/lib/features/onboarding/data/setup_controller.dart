@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme_controller.dart';
 import '../../account/data/account.dart';
-import '../../accounts/account_balances.dart';
+import '../../accounts/data/account_balances.dart';
 import '../../budgets/data/budget_repository.dart';
 import '../../categories/data/category_repository.dart';
 import '../../transactions/data/entry_repository.dart';
