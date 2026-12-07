@@ -17,9 +17,6 @@ class HelpSupportScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    void toast(String text) => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(behavior: SnackBarBehavior.floating, content: Text(text)),
-    );
 
     return Scaffold(
       appBar: const InnerAppBar(title: Text('Help & Support')),
@@ -47,9 +44,7 @@ class HelpSupportScreen extends StatelessWidget {
               title: 'Send feedback',
               subtitle: 'Share ideas or suggestions',
               onTap: () async {
-                if (!await sendFeedback(FeedbackKind.feedback)) {
-                  toast('No email app found. Write to $supportEmail');
-                }
+                await sendFeedback(FeedbackKind.feedback);
               },
             ),
             OptionRow(
@@ -58,9 +53,7 @@ class HelpSupportScreen extends StatelessWidget {
               title: 'Report a bug',
               subtitle: 'Includes app version and device model',
               onTap: () async {
-                if (!await sendFeedback(FeedbackKind.bug)) {
-                  toast('No email app found. Write to $supportEmail');
-                }
+                await sendFeedback(FeedbackKind.bug);
               },
             ),
           ],
@@ -70,7 +63,7 @@ class HelpSupportScreen extends StatelessWidget {
             title: 'Rate TYF',
             subtitle: 'Enjoying TYF? Leave a review',
             onTap: () async {
-              if (!await openStoreListing()) toast('Couldn\'t open the store');
+              await openStoreListing();
             },
           ),
           OptionRow(

@@ -74,8 +74,8 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             child: Row(
               children: [
-                Icon(icon, color: scheme.onSurfaceVariant, size: 20),
-                const SizedBox(width: 14),
+                IconBadge.icon(icon, color: scheme.primary, size: 40),
+                const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: Text(
                     label,
@@ -223,36 +223,20 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                       'How to use TYF',
                       () => _open(const HowToScreen()),
                     ),
-                    item(
-                      AppIcons.starOutline,
-                      'Rate TYF',
-                      () async {
-                        final messenger = ScaffoldMessenger.of(context);
-                        Navigator.of(context).pop();
-                        if (!await openStoreListing()) {
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              behavior: SnackBarBehavior.floating,
-                              content: Text('Couldn\'t open the store'),
-                            ),
-                          );
-                        }
-                      },
-                    ),
-                    item(
-                      AppIcons.shareNetwork,
-                      'Recommend TYF',
-                      () {
-                        Navigator.of(context).pop();
-                        SharePlus.instance.share(
-                          ShareParams(
-                            text:
-                                'I track my money with TYF – Track Your Finances. '
-                                'Track spending, set budgets, and see where your money goes.',
-                          ),
-                        );
-                      },
-                    ),
+                    item(AppIcons.starOutline, 'Rate TYF', () async {
+                      Navigator.of(context).pop();
+                      await openStoreListing();
+                    }),
+                    item(AppIcons.shareNetwork, 'Recommend TYF', () {
+                      Navigator.of(context).pop();
+                      SharePlus.instance.share(
+                        ShareParams(
+                          text:
+                              'I track my money with TYF – Track Your Finances. '
+                              'Track spending, set budgets, and see where your money goes.',
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),

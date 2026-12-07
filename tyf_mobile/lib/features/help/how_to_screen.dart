@@ -26,8 +26,8 @@ class HowToScreen extends StatelessWidget {
       '🧾',
       'Find any transaction',
       'The Transactions tab lists everything, newest first. Search by name, '
-          'category or amount, and filter by type. Swipe left to delete '
-          '(with Undo), right to copy it to today.',
+          'category or amount, and filter by type. Swipe left to delete, '
+          'right to copy it to today.',
     ),
     (
       '💳',
@@ -106,11 +106,14 @@ class HowToScreen extends StatelessWidget {
             child: AppCard(
               radius: AppTheme.radius,
               showShadow: false,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.md,
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconBadge.emoji(emoji),
+                  IconBadge.emoji(emoji, size: 40),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -118,14 +121,14 @@ class HowToScreen extends StatelessWidget {
                       children: [
                         Text(
                           '${i + 1}. $title',
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           body,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),

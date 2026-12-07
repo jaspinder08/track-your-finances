@@ -8,6 +8,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:tyf_mobile/app/theme/theme_controller.dart';
 import 'package:tyf_mobile/database/database_helper.dart';
 import 'package:tyf_mobile/features/backup/auto_backup_service.dart';
 import 'package:tyf_mobile/features/backup/backup_controller.dart';
@@ -21,6 +22,7 @@ import 'package:tyf_mobile/features/onboarding/data/setup_prefs.dart';
 import 'package:tyf_mobile/features/onboarding/onboarding_screen.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
+import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 
 class _FakeExternalDriver implements ExternalBackupDriver {
   @override
@@ -136,85 +138,68 @@ void main() {
     );
   });
 
-  test('AutoBackupService saves to both internal dir and external SAF folder', () async {
+  test('AutoBackupService saves silently to internal dir', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
     final tempDir = await Directory.systemTemp.createTemp('tyf_ext_auto_');
     addTearDown(() => tempDir.delete(recursive: true));
-
-    final driver = _FakeExternalDriver();
-    final externalStorage = ExternalBackupStorage(prefs, driver: driver);
-    await externalStorage.pickAndSaveFolder();
+    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
 
     final keyManager = BackupKeyManager(InMemorySecureKeyStore());
-    await keyManager.setupRecoveryPassphrase('strong-recovery-pass');
-
-    final entryRepo = EntryRepository(db);
+    final entryRepo = SqliteEntryRepository(db);
     await entryRepo.add(
-      Entry(
-        id: 'tx-ext-1',
-        amount: 500,
+      EntryDraft(
         type: EntryType.expense,
+        amountPaise: 50000,
         category: 'Bills',
         date: DateTime(2026, 12, 5),
       ),
+      id: 'tx-ext-1',
     );
 
     final auto = AutoBackupService(
       BackupRepository(db, prefs),
       keyManager,
       prefs,
-      externalStorage: externalStorage,
       autoDirOverride: () async => tempDir,
     );
     await auto.setSchedule(enabled: true, retention: 3);
 
     expect(await auto.runIfDue(force: true), isTrue);
     expect((await auto.listBackups()).length, 1);
-    expect(driver.entries.length, 1);
-    expect(externalStorage.lastBackupAt, isNotNull);
-    expect(externalStorage.lastBackupSizeBytes, greaterThan(0));
 
-    // Revoking external permission records error without breaking internal backup:
-    driver.hasAccess = false;
     await entryRepo.add(
-      Entry(
-        id: 'tx-ext-2',
-        amount: 250,
+      EntryDraft(
         type: EntryType.expense,
+        amountPaise: 25000,
         category: 'Food',
         date: DateTime(2026, 12, 5),
       ),
+      id: 'tx-ext-2',
     );
     expect(await auto.runIfDue(force: true), isTrue);
     expect((await auto.listBackups()).length, 2);
-    expect(externalStorage.lastError, isNotNull);
 
     await db.close();
   });
 
-  test('BackupDiscoveryService handles empty, internal, external, revoked & unsupported states', () async {
+  test('BackupDiscoveryService handles empty, internal, unsupported & live data states', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
     final tempDir = await Directory.systemTemp.createTemp('tyf_disc_');
     addTearDown(() => tempDir.delete(recursive: true));
+    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
 
-    final driver = _FakeExternalDriver();
-    final externalStorage = ExternalBackupStorage(prefs, driver: driver);
     final keyManager = BackupKeyManager(InMemorySecureKeyStore());
     final auto = AutoBackupService(
       BackupRepository(db, prefs),
       keyManager,
       prefs,
-      externalStorage: externalStorage,
       autoDirOverride: () async => tempDir,
     );
     final discovery = BackupDiscoveryService(
       preferences: prefs,
       autoBackup: auto,
-      externalStorage: externalStorage,
     );
 
     // 1. No backups anywhere:
@@ -228,30 +213,23 @@ void main() {
     expect(unsupported.status, BackupDiscoveryStatus.unsupportedBackup);
     await badFile.delete();
 
-    // 3. Valid internal TYFBackup/2 header:
+    // 3. Valid internal TYFBackup/3 header:
     final goodFile = File(p.join(tempDir.path, 'TYF-2026-12-05.tyfbackup'));
-    await goodFile.writeAsString('TYFBackup/2\n{}');
+    await goodFile.writeAsString('{"format":"TYFBackup/3"}');
     final found = await discovery.discover();
     expect(found.status, BackupDiscoveryStatus.backupFound);
-    expect(found.latestCandidate?.formatVersion, 2);
+    expect(found.latestCandidate?.formatVersion, 3);
     await goodFile.delete();
 
-    // 4. Configured external folder with revoked permission:
-    await externalStorage.pickAndSaveFolder();
-    driver.hasAccess = false;
-    final permRequired = await discovery.discover();
-    expect(permRequired.status, BackupDiscoveryStatus.permissionRequired);
-    expect(permRequired.permissionMissing, isTrue);
-
-    // 5. Existing live SQLite data is detected without overwriting:
-    await EntryRepository(db).add(
-      Entry(
-        id: 'tx-live-1',
-        amount: 99,
+    // 4. Existing live SQLite data is detected without overwriting:
+    await SqliteEntryRepository(db).add(
+      EntryDraft(
         type: EntryType.expense,
+        amountPaise: 9900,
         category: 'Food',
         date: DateTime(2026, 12, 5),
       ),
+      id: 'tx-live-1',
     );
     final liveCheck = await discovery.discover();
     expect(liveCheck.hasExistingLiveData, isTrue);
@@ -273,23 +251,19 @@ void main() {
   testWidgets('BackupDiscoveryScreen transitions to onboarding when no backup is found', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
     final tempDir = await Directory.systemTemp.createTemp('tyf_disc_widget_');
     addTearDown(() => tempDir.delete(recursive: true));
+    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
 
-    final driver = _FakeExternalDriver();
-    final externalStorage = ExternalBackupStorage(prefs, driver: driver);
     final auto = AutoBackupService(
       BackupRepository(db, prefs),
       BackupKeyManager(InMemorySecureKeyStore()),
       prefs,
-      externalStorage: externalStorage,
       autoDirOverride: () async => tempDir,
     );
     final discovery = BackupDiscoveryService(
       preferences: prefs,
       autoBackup: auto,
-      externalStorage: externalStorage,
     );
 
     var continuedAsNew = false;

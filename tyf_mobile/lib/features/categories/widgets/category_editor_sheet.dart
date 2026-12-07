@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../../../core/design/design.dart';
@@ -14,16 +13,10 @@ Future<void> showCategoryEditor(
   required CategoryKind kind,
   CategoryOption? existing,
 }) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final msg = await showAppSheet<String>(
+  await showAppSheet<String>(
     context: context,
     builder: (_) => CategoryEditorSheet(kind: kind, existing: existing),
   );
-  if (msg != null) {
-    messenger.showSnackBar(
-      SnackBar(behavior: SnackBarBehavior.floating, content: Text(msg)),
-    );
-  }
 }
 
 class CategoryEditorSheet extends ConsumerStatefulWidget {

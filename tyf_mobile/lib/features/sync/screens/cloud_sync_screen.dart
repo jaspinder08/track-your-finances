@@ -118,9 +118,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
             if (sync.enabled) ...[
               OptionRow(
                 icon: AppIcons.scheduleRounded,
-                color: sync.paused
-                    ? scheme.tertiary
-                    : scheme.onSurfaceVariant,
+                color: sync.paused ? scheme.tertiary : scheme.onSurfaceVariant,
                 title: sync.paused ? 'Sync Paused' : 'Pause Synchronization',
                 subtitle: sync.paused
                     ? 'Tap to resume automatic background sync'
@@ -155,8 +153,8 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
                   onChanged: _busy
                       ? null
                       : (val) => ref
-                          .read(syncControllerProvider.notifier)
-                          .setWifiOnly(val),
+                            .read(syncControllerProvider.notifier)
+                            .setWifiOnly(val),
                 ),
               ),
             ],
@@ -269,8 +267,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
               ),
             ],
           ),
-          if (sync.lastError != null &&
-              sync.status != SyncStatus.failed) ...[
+          if (sync.lastError != null && sync.status != SyncStatus.failed) ...[
             const SizedBox(height: AppSpace.sm),
             Text(
               sync.lastError!,
@@ -332,11 +329,6 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
           .read(syncControllerProvider.notifier)
           .inspectDatasets();
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not inspect cloud dataset: $e')),
-        );
-      }
       if (mounted) setState(() => _busy = false);
       return;
     }
@@ -367,9 +359,9 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
           children: [
             Text(
               'Choose how to sync your data',
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppSpace.sm),
             AppCard(
@@ -433,17 +425,8 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
       await ref
           .read(syncControllerProvider.notifier)
           .applyReconciliationAndEnable(resolution);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cloud synchronization updated')),
-        );
-      }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Sync failed: $e')));
-      }
+      debugPrint('Cloud operation failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -466,9 +449,9 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
           children: [
             Text(
               'Delete cloud sync data?',
-              style: Theme.of(sheetCtx).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(
+                sheetCtx,
+              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: AppSpace.sm),
             Text(
@@ -500,17 +483,8 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
     setState(() => _busy = true);
     try {
       await ref.read(syncControllerProvider.notifier).deleteCloudData();
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Cloud sync data deleted')),
-        );
-      }
     } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not delete cloud data: $e')),
-        );
-      }
+      debugPrint('Cloud operation failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -205,17 +205,6 @@ class GoalSheet extends ConsumerWidget {
         .read(entriesProvider.notifier)
         .edit(goal.id, goal.entry.data.withSaved(saved));
     if (!context.mounted) return;
-    final reached = !goal.isDone && saved >= goal.targetPaise;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(
-          reached
-              ? '🎉 ${goal.name} reached!'
-              : '${Money.format(amount)} ${withdraw ? 'withdrawn from' : 'added to'} ${goal.name}',
-        ),
-      ),
-    );
   }
 }
 

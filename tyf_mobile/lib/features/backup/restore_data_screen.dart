@@ -12,10 +12,10 @@ import 'backup_discovery_service.dart';
 import 'backup_restore_flow.dart';
 import 'drive_backup_service.dart';
 
-/// Dedicated, reusable Restore Data screen supporting:
-/// - Find local backups (user-selected external folder)
-/// - Restore from file (`.tyfbackup` document picker)
-/// - Restore from Google Drive (on-demand Google Sign-In + Drive authorization)
+/// Reusable recovery screen supporting:
+/// - Detected backups on this device (when passed from startup discovery)
+/// - Restore from a `.tyfbackup` file (no login required)
+/// - Restore from Google Drive (on-demand Google Sign-In)
 /// - Set up as new (when opened during onboarding)
 class RestoreDataScreen extends ConsumerStatefulWidget {
   const RestoreDataScreen({
@@ -34,10 +34,6 @@ class RestoreDataScreen extends ConsumerStatefulWidget {
 }
 
 class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
-  List<DiscoveredBackupCandidate>? _folderBackups;
-  String? _scannedFolderName;
-  bool _scanningFolder = false;
-
   List<DriveBackupEntry>? _driveBackups;
   bool _loadingDrive = false;
   String? _driveError;
@@ -46,14 +42,13 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
     BuildContext context,
     BackupController controller,
     keyManager,
-    externalStorage,
     DiscoveredBackupCandidate item,
   ) async {
     var restored = false;
     await runGuardedBackupAction(context, controller, () async {
       final bytes = item.file != null
           ? await item.file!.readAsBytes()
-          : await externalStorage.readBackupUri(item.pathOrUri);
+          : throw StateError('Backup file is no longer accessible.');
       if (!context.mounted) return;
       restored = await restoreFromEncryptedBytes(
         context,
@@ -72,8 +67,6 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
     final busy = ref.watch(backupControllerProvider);
     final controller = ref.read(backupControllerProvider.notifier);
     final keyManager = ref.read(backupKeyManagerProvider);
-    final externalStorage = ref.read(externalBackupStorageProvider);
-    final discovery = ref.read(backupDiscoveryServiceProvider);
     final account = ref.watch(googleAccountProvider);
 
     final theme = Theme.of(context);
@@ -81,25 +74,131 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
     final color = scheme.primary;
 
     return PopScope(
-      canPop: !busy && !_loadingDrive && !_scanningFolder,
-      child: AppBackground(
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: const InnerAppBar(title: Text('Restore Data')),
-          body: ListView(
-            padding: EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              AppSpace.xs,
-              AppSpace.lg,
-              AppSpace.xl + MediaQuery.paddingOf(context).bottom,
+      canPop: !busy && !_loadingDrive,
+      child: Scaffold(
+        appBar: const InnerAppBar(title: Text('Restore Data')),
+        body: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.xs,
+            AppSpace.lg,
+            AppSpace.xl + MediaQuery.paddingOf(context).bottom,
+          ),
+          children: [
+            if (busy || _loadingDrive) ...[
+              const LinearProgressIndicator(),
+              const SizedBox(height: AppSpace.sm),
+            ],
+            if (widget.detectedBackups.isNotEmpty) ...[
+              AppCard(
+                radius: AppTheme.radius,
+                showShadow: false,
+                padding: const EdgeInsets.all(AppSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final item in widget.detectedBackups)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          item.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${formatBackupDate(item.modifiedAt)} • ${formatBackupSize(item.sizeBytes)}',
+                        ),
+                        trailing: Icon(
+                          AppIcons.downloadRounded,
+                          size: 20,
+                          color: color,
+                        ),
+                        onTap: busy
+                            ? null
+                            : () => _restoreCandidate(
+                                context,
+                                controller,
+                                keyManager,
+                                item,
+                              ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpace.md),
+            ],
+            OptionRow(
+              icon: AppIcons.downloadRounded,
+              color: color,
+              title: 'Choose a .tyfbackup file',
+              subtitle: 'Restore from any TYF backup file without signing in',
+              onTap: busy
+                  ? null
+                  : () async {
+                      var restored = false;
+                      await runGuardedBackupAction(
+                        context,
+                        controller,
+                        () async {
+                          final bytes = await controller.repository.files
+                              .pick();
+                          if (bytes == null || !context.mounted) return;
+                          restored = await restoreFromEncryptedBytes(
+                            context,
+                            controller: controller,
+                            keyManager: keyManager,
+                            bytes: bytes,
+                          );
+                        },
+                      );
+                      if (restored && context.mounted) {
+                        Navigator.of(context).pop(true);
+                      }
+                    },
             ),
-            children: [
-              if (busy || _loadingDrive || _scanningFolder) ...[
-                const LinearProgressIndicator(),
-                const SizedBox(height: AppSpace.sm),
-              ],
-              if (widget.detectedBackups.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.xs),
+            OptionRow(
+              icon: AppIcons.cloudSyncOutlined,
+              color: color,
+              title: account.isConnected
+                  ? 'Load Google Drive backups'
+                  : 'Restore from Google Drive',
+              subtitle: account.isConnected
+                  ? 'Signed in as ${account.email ?? "Google user"}'
+                  : 'Sign in with Google to view your cloud backups',
+              onTap: busy || _loadingDrive
+                  ? null
+                  : () => _loadDriveBackups(context),
+            ),
+            if (_driveError != null) ...[
+              const SizedBox(height: AppSpace.xs),
+              AppCard(
+                radius: AppTheme.radius,
+                showShadow: false,
+                padding: const EdgeInsets.all(AppSpace.md),
+                child: Text(
+                  _driveError!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                ),
+              ),
+            ],
+            if (_driveBackups != null) ...[
+              const SizedBox(height: AppSpace.xs),
+              if (_driveBackups!.isEmpty)
+                AppCard(
+                  radius: AppTheme.radius,
+                  showShadow: false,
+                  padding: const EdgeInsets.all(AppSpace.md),
+                  child: Text(
+                    'No backups found in your Google Drive.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else
                 AppCard(
                   radius: AppTheme.radius,
                   showShadow: false,
@@ -107,17 +206,25 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      for (final item in widget.detectedBackups)
+                      Text(
+                        'Google Drive Backups (${_driveBackups!.length})',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.xs),
+                      for (final entry in _driveBackups!)
                         ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           title: Text(
-                            item.name,
+                            entry.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(
-                            '${formatBackupDate(item.modifiedAt)} • ${formatBackupSize(item.sizeBytes)} • ${item.locationLabel}',
+                            '${entry.createdTime != null ? formatBackupDate(entry.createdTime!) : "Unknown date"}'
+                            ' • ${formatBackupSize(entry.sizeBytes)}',
                           ),
                           trailing: Icon(
                             AppIcons.downloadRounded,
@@ -126,275 +233,31 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
                           ),
                           onTap: busy
                               ? null
-                              : () => _restoreCandidate(
+                              : () => _restoreDriveEntry(
                                   context,
                                   controller,
                                   keyManager,
-                                  externalStorage,
-                                  item,
+                                  entry,
                                 ),
                         ),
                     ],
                   ),
                 ),
-              ],
-              const SizedBox(height: AppSpace.sm),
-              if (externalStorage.isSupported)
-                OptionRow(
-                  icon: AppIcons.databaseOutlined,
-                  color: color,
-                  title: _scannedFolderName == null
-                      ? 'Select backup folder'
-                      : 'Folder: $_scannedFolderName',
-                  subtitle:
-                      'Choose your previous TYF backup folder (e.g. Documents/TYF/Backups/)',
-                  onTap: busy || _scanningFolder
-                      ? null
-                      : () async {
-                          setState(() => _scanningFolder = true);
-                          try {
-                            final folder = await externalStorage
-                                .pickAndSaveFolder();
-                            if (folder == null) return;
-                            final found = await discovery.scanExternalFolder(
-                              folder,
-                            );
-                            if (mounted) {
-                              setState(() {
-                                _scannedFolderName = folder.displayName;
-                                _folderBackups = found;
-                              });
-                            }
-                          } finally {
-                            if (mounted) {
-                              setState(() => _scanningFolder = false);
-                            }
-                          }
-                        },
-                )
-              else
-                AppCard(
-                  radius: AppTheme.radius,
-                  showShadow: false,
-                  padding: const EdgeInsets.all(AppSpace.md),
-                  child: Text(
-                    'Folder-level background access is not supported on iOS. '
-                    'Use "Restore from file" below to select a .tyfbackup file '
-                    'from Files or iCloud Drive, or restore from Google Drive.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              if (_folderBackups != null) ...[
-                const SizedBox(height: AppSpace.xs),
-                if (_folderBackups!.isEmpty)
-                  AppCard(
-                    radius: AppTheme.radius,
-                    showShadow: false,
-                    padding: const EdgeInsets.all(AppSpace.md),
-                    child: Text(
-                      'No .tyfbackup files found in "$_scannedFolderName".',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  AppCard(
-                    radius: AppTheme.radius,
-                    showShadow: false,
-                    padding: const EdgeInsets.all(AppSpace.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Found in $_scannedFolderName (${_folderBackups!.length})',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpace.xs),
-                        for (final item in _folderBackups!)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              item.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              '${formatBackupDate(item.modifiedAt)} • ${formatBackupSize(item.sizeBytes)}',
-                            ),
-                            trailing: Icon(
-                              AppIcons.downloadRounded,
-                              size: 20,
-                              color: color,
-                            ),
-                            onTap: busy
-                                ? null
-                                : () async {
-                                    var restored = false;
-                                    await runGuardedBackupAction(
-                                      context,
-                                      controller,
-                                      () async {
-                                        final bytes = await externalStorage
-                                            .readBackupUri(item.pathOrUri);
-                                        if (!context.mounted) return;
-                                        restored =
-                                            await restoreFromEncryptedBytes(
-                                              context,
-                                              controller: controller,
-                                              keyManager: keyManager,
-                                              bytes: bytes,
-                                            );
-                                      },
-                                    );
-                                    if (restored && context.mounted) {
-                                      Navigator.of(context).pop(true);
-                                    }
-                                  },
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-              const SizedBox(height: AppSpace.md),
-              OptionRow(
-                icon: AppIcons.downloadRounded,
-                color: color,
-                title: 'Choose a .tyfbackup file',
-                subtitle: 'Open any encrypted TYF backup file on your device',
-                onTap: busy
+            ],
+            if (widget.fromOnboarding) ...[
+              const SizedBox(height: AppSpace.xl),
+              AppButton(
+                label: 'Set up as new',
+                variant: AppButtonVariant.text,
+                onPressed: busy
                     ? null
-                    : () async {
-                        var restored = false;
-                        await runGuardedBackupAction(
-                          context,
-                          controller,
-                          () async {
-                            final bytes = await controller.repository.files
-                                .pick();
-                            if (bytes == null || !context.mounted) return;
-                            restored = await restoreFromEncryptedBytes(
-                              context,
-                              controller: controller,
-                              keyManager: keyManager,
-                              bytes: bytes,
-                            );
-                          },
-                        );
-                        if (restored && context.mounted) {
-                          Navigator.of(context).pop(true);
-                        }
+                    : () {
+                        Navigator.of(context).pop(false);
+                        widget.onSetUpAsNew?.call();
                       },
               ),
-              const SizedBox(height: AppSpace.md),
-              OptionRow(
-                icon: AppIcons.cloudSyncOutlined,
-                color: color,
-                title: account.isConnected
-                    ? 'Load Google Drive backups'
-                    : 'Sign in & load Google Drive backups',
-                subtitle: account.isConnected
-                    ? 'Signed in as ${account.email ?? "Google user"}'
-                    : 'Optional — connects only when you choose Drive recovery',
-                onTap: busy || _loadingDrive
-                    ? null
-                    : () => _loadDriveBackups(context),
-              ),
-              if (_driveError != null) ...[
-                const SizedBox(height: AppSpace.xs),
-                AppCard(
-                  radius: AppTheme.radius,
-                  showShadow: false,
-                  padding: const EdgeInsets.all(AppSpace.md),
-                  child: Text(
-                    _driveError!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.error,
-                    ),
-                  ),
-                ),
-              ],
-              if (_driveBackups != null) ...[
-                const SizedBox(height: AppSpace.xs),
-                if (_driveBackups!.isEmpty)
-                  AppCard(
-                    radius: AppTheme.radius,
-                    showShadow: false,
-                    padding: const EdgeInsets.all(AppSpace.md),
-                    child: Text(
-                      'No encrypted backups found in your Google Drive app folder.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  AppCard(
-                    radius: AppTheme.radius,
-                    showShadow: false,
-                    padding: const EdgeInsets.all(AppSpace.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Google Drive Backups (${_driveBackups!.length})',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpace.xs),
-                        for (final entry in _driveBackups!)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              entry.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              '${entry.createdTime != null ? formatBackupDate(entry.createdTime!) : "Unknown date"}'
-                              ' • ${formatBackupSize(entry.sizeBytes)}',
-                            ),
-                            trailing: Icon(
-                              AppIcons.downloadRounded,
-                              size: 20,
-                              color: color,
-                            ),
-                            onTap: busy
-                                ? null
-                                : () => _restoreDriveEntry(
-                                    context,
-                                    controller,
-                                    keyManager,
-                                    entry,
-                                  ),
-                          ),
-                      ],
-                    ),
-                  ),
-              ],
-              if (widget.fromOnboarding) ...[
-                const SizedBox(height: AppSpace.xl),
-                AppButton(
-                  label: 'Set up as new',
-                  variant: AppButtonVariant.text,
-                  onPressed: busy
-                      ? null
-                      : () {
-                          Navigator.of(context).pop(false);
-                          widget.onSetUpAsNew?.call();
-                        },
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

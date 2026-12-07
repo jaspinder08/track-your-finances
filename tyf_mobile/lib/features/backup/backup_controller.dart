@@ -22,7 +22,6 @@ import 'backup_preferences.dart';
 import 'backup_repository.dart';
 import 'backup_snapshot.dart';
 import 'drive_backup_service.dart';
-import 'external_backup_storage.dart';
 import 'restore_coordinator.dart';
 
 final backupKeyManagerProvider = Provider<BackupKeyManager>(
@@ -36,16 +35,11 @@ final backupRepositoryProvider = Provider<BackupRepository>((ref) {
   );
 });
 
-final externalBackupStorageProvider = Provider<ExternalBackupStorage>((ref) {
-  return ExternalBackupStorage(ref.watch(sharedPreferencesProvider)!);
-});
-
 final autoBackupServiceProvider = Provider<AutoBackupService>((ref) {
   return AutoBackupService(
     ref.watch(backupRepositoryProvider),
     ref.watch(backupKeyManagerProvider),
     ref.watch(sharedPreferencesProvider)!,
-    externalStorage: ref.watch(externalBackupStorageProvider),
   );
 });
 
@@ -53,7 +47,6 @@ final backupDiscoveryServiceProvider = Provider<BackupDiscoveryService>((ref) {
   return BackupDiscoveryService(
     preferences: ref.watch(sharedPreferencesProvider)!,
     autoBackup: ref.watch(autoBackupServiceProvider),
-    externalStorage: ref.watch(externalBackupStorageProvider),
   );
 });
 

@@ -35,12 +35,6 @@ class SettingsScreen extends ConsumerWidget {
     final hideBalance = ref.watch(hideBalanceProvider);
     final pkgAsync = ref.watch(appPackageInfoProvider);
 
-    void toast(String text) => ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(behavior: SnackBarBehavior.floating, content: Text(text)),
-    );
-    const denied =
-        'Notifications are off for TYF. Allow them in the phone\'s settings.';
-
     void push(Widget page) =>
         Navigator.of(context).push(appPageRoute<void>(page));
 
@@ -63,13 +57,11 @@ class SettingsScreen extends ConsumerWidget {
             icon: AppIcons.paletteOutlined,
             color: scheme.primary,
             title: 'Theme & accent colour',
-            subtitle:
-                '${_modeLabel(settings.mode)} · ${settings.accent.label}',
+            subtitle: '${_modeLabel(settings.mode)} · ${settings.accent.label}',
             onTap: () => push(const AppearanceScreen()),
           ),
 
           // ── 2. Financial Preferences ──────────────────────────────
-          const SizedBox(height: AppSpace.sm),
           const OptionRow(
             icon: AppIcons.currencyRupeeRounded,
             color: Color(0xFF2EC4C4),
@@ -79,7 +71,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 3. Notifications ──────────────────────────────────────
-          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.bellRinging,
             color: const Color(0xFF8B7CF6),
@@ -90,7 +81,7 @@ class SettingsScreen extends ConsumerWidget {
             trailing: Switch(
               value: notif.dailyReminder,
               onChanged: (v) async {
-                if (!await notifCtl.setDailyReminder(v)) toast(denied);
+                await notifCtl.setDailyReminder(v);
               },
             ),
             onTap: () async {
@@ -100,9 +91,8 @@ class SettingsScreen extends ConsumerWidget {
               );
               if (t == null) return;
               await notifCtl.setReminderTime(t);
-              if (!notif.dailyReminder &&
-                  !await notifCtl.setDailyReminder(true)) {
-                toast(denied);
+              if (!notif.dailyReminder) {
+                await notifCtl.setDailyReminder(true);
               }
             },
           ),
@@ -114,19 +104,16 @@ class SettingsScreen extends ConsumerWidget {
             trailing: Switch(
               value: notif.budgetAlerts,
               onChanged: (v) async {
-                if (!await notifCtl.setBudgetAlerts(v)) toast(denied);
+                await notifCtl.setBudgetAlerts(v);
               },
             ),
             onTap: () async {
-              if (!await notifCtl.setBudgetAlerts(!notif.budgetAlerts)) {
-                toast(denied);
-              }
+              await notifCtl.setBudgetAlerts(!notif.budgetAlerts);
             },
           ),
 
           // ── 4. SMS Tracking (Android only) ────────────────────────
           if (smsSupported) ...[
-            const SizedBox(height: AppSpace.sm),
             Consumer(
               builder: (context, ref, _) {
                 final sms = ref.watch(smsTrackingProvider);
@@ -163,7 +150,6 @@ class SettingsScreen extends ConsumerWidget {
           ],
 
           // ── 5. Privacy & Security ─────────────────────────────────
-          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.visibilityOffOutlined,
             color: const Color(0xFF2EC4C4),
@@ -177,7 +163,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 6. Help & Support ─────────────────────────────────────
-          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.schoolOutlined,
             color: const Color(0xFF34C77B),
@@ -187,7 +172,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // ── 7. About TYF ──────────────────────────────────────────
-          const SizedBox(height: AppSpace.sm),
           OptionRow(
             icon: AppIcons.infoOutlineRounded,
             color: scheme.primary,

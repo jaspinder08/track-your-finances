@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 /// Accent colours the user can pick in Settings.
@@ -175,17 +174,7 @@ class AppTheme {
           ),
         ),
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        elevation: 6,
-        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: TextStyle(
-          color: scheme.onInverseSurface,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         showCheckmark: false,
@@ -335,17 +324,7 @@ class AppTheme {
           ),
         ),
       ),
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        elevation: 6,
-        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: TextStyle(
-          color: scheme.onInverseSurface,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
+
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         showCheckmark: false,

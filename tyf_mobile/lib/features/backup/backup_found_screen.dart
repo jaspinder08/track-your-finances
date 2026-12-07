@@ -29,7 +29,6 @@ class BackupFoundScreen extends ConsumerWidget {
     final busy = ref.watch(backupControllerProvider);
     final controller = ref.read(backupControllerProvider.notifier);
     final keyManager = ref.read(backupKeyManagerProvider);
-    final externalStorage = ref.read(externalBackupStorageProvider);
 
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -136,8 +135,8 @@ class BackupFoundScreen extends ConsumerWidget {
                       () async {
                         final bytes = candidate.file != null
                             ? await candidate.file!.readAsBytes()
-                            : await externalStorage.readBackupUri(
-                                candidate.pathOrUri,
+                            : throw StateError(
+                                'Backup file is no longer accessible on this device.',
                               );
                         if (!context.mounted) return;
                         restored = await restoreFromEncryptedBytes(

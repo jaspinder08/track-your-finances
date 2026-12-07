@@ -13,10 +13,8 @@ import '../account/data/google_account_service.dart';
 import 'backup_controller.dart';
 import 'backup_restore_flow.dart';
 import 'drive_backup_service.dart';
-import 'external_backup_storage.dart';
 
-/// Detailed history for internal automatic backups, external folder backups,
-/// and Google Drive backups. Keeps the main Backup & Restore page compact.
+/// Backup history for device automatic backups and Google Drive backups.
 class BackupHistoryScreen extends ConsumerStatefulWidget {
   const BackupHistoryScreen({super.key});
 
@@ -42,7 +40,6 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
     final busy = ref.watch(backupControllerProvider);
     final controller = ref.read(backupControllerProvider.notifier);
     final autoBackup = ref.watch(autoBackupServiceProvider);
-    final externalStorage = ref.watch(externalBackupStorageProvider);
     final driveBackup = ref.watch(driveBackupServiceProvider);
     final keyManager = ref.read(backupKeyManagerProvider);
     final account = ref.watch(googleAccountProvider);
@@ -50,153 +47,163 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: const InnerAppBar(title: Text('Backup History')),
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpace.lg,
-            AppSpace.xs,
-            AppSpace.lg,
-            AppSpace.xl + MediaQuery.paddingOf(context).bottom,
-          ),
-          children: [
-            if (busy || _driveLoading) ...[
-              const LinearProgressIndicator(),
-              const SizedBox(height: AppSpace.sm),
-            ],
+    return Scaffold(
+      appBar: const InnerAppBar(title: Text('Backup History')),
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          AppSpace.xs,
+          AppSpace.lg,
+          AppSpace.xl + MediaQuery.paddingOf(context).bottom,
+        ),
+        children: [
+          if (busy || _driveLoading) ...[
+            const LinearProgressIndicator(),
             const SizedBox(height: AppSpace.sm),
-            FutureBuilder<List<File>>(
-              future: autoBackup.listBackups(),
-              builder: (context, snap) {
-                final files = snap.data ?? const <File>[];
-                if (files.isEmpty) {
-                  return AppCard(
-                    radius: AppTheme.radius,
-                    showShadow: false,
-                    padding: const EdgeInsets.all(AppSpace.md),
-                    child: Text(
-                      'No internal automatic backups stored yet.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  );
-                }
+          ],
+          FutureBuilder<List<File>>(
+            future: autoBackup.listBackups(),
+            builder: (context, snap) {
+              final files = snap.data ?? const <File>[];
+              if (files.isEmpty) {
                 return AppCard(
                   radius: AppTheme.radius,
                   showShadow: false,
                   padding: const EdgeInsets.all(AppSpace.md),
-                  child: Column(
-                    children: [
-                      for (final file in files) ...[
-                        _InternalTile(
-                          file: file,
-                          onRestore: busy
-                              ? null
-                              : () async {
-                                  var restored = false;
-                                  await runGuardedBackupAction(
-                                    context,
-                                    controller,
-                                    () async {
-                                      final bytes = await file.readAsBytes();
-                                      if (!context.mounted) return;
-                                      restored =
-                                          await restoreFromEncryptedBytes(
-                                            context,
-                                            controller: controller,
-                                            keyManager: keyManager,
-                                            bytes: bytes,
-                                          );
-                                    },
-                                  );
-                                  if (restored && context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Backup restored.'),
-                                      ),
-                                    );
-                                  }
-                                },
-                          onShare: busy
-                              ? null
-                              : () => runGuardedBackupAction(
+                  child: Text(
+                    'No automatic backups stored on this device yet.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+              return AppCard(
+                radius: AppTheme.radius,
+                showShadow: false,
+                padding: const EdgeInsets.all(AppSpace.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Device Backups (${files.length})',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    for (final file in files)
+                      _DeviceBackupTile(
+                        file: file,
+                        onRestore: busy
+                            ? null
+                            : () async {
+                                await runGuardedBackupAction(
                                   context,
                                   controller,
                                   () async {
-                                    await controller.repository.files.share(
-                                      p.basename(file.path),
-                                      await file.readAsBytes(),
-                                      _shareOrigin(context),
+                                    final bytes = await file.readAsBytes();
+                                    if (!context.mounted) return;
+                                    await restoreFromEncryptedBytes(
+                                      context,
+                                      controller: controller,
+                                      keyManager: keyManager,
+                                      bytes: bytes,
                                     );
                                   },
-                                ),
-                          onDelete: busy
-                              ? null
-                              : () async {
-                                  await autoBackup.deleteBackup(file);
-                                  if (mounted) setState(() {});
+                                );
+                              },
+                        onShare: busy
+                            ? null
+                            : () => runGuardedBackupAction(
+                                context,
+                                controller,
+                                () async {
+                                  final bytes = await file.readAsBytes();
+                                  if (!context.mounted) return;
+                                  await controller.repository.files.share(
+                                    p.basename(file.path),
+                                    bytes,
+                                    _shareOrigin(context),
+                                  );
                                 },
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              },
-            ),
-            if (externalStorage.isSupported) ...[
-              const SizedBox(height: AppSpace.md),
-              FutureBuilder<(ExternalBackupFolder?, List<ExternalBackupEntry>)>(
-                future: () async {
-                  final folder = await externalStorage.currentFolder();
-                  if (folder == null || !folder.hasAccess) {
-                    return (folder, const <ExternalBackupEntry>[]);
-                  }
-                  final entries = await externalStorage.listBackupsInFolder(
-                    folder.uri,
-                  );
-                  return (folder, entries);
-                }(),
-                builder: (context, snap) {
-                  final data = snap.data;
-                  final folder = data?.$1;
-                  final entries = data?.$2 ?? const <ExternalBackupEntry>[];
-                  if (folder == null) {
-                    return AppCard(
-                      radius: AppTheme.radius,
-                      showShadow: false,
-                      padding: const EdgeInsets.all(AppSpace.md),
-                      child: Text(
-                        'No external backup folder configured.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
+                              ),
+                        onDelete: busy
+                            ? null
+                            : () async {
+                                await autoBackup.deleteBackup(file);
+                                if (mounted) setState(() {});
+                              },
                       ),
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: AppSpace.md),
+          if (!account.isConnected)
+            AppCard(
+              radius: AppTheme.radius,
+              showShadow: false,
+              padding: const EdgeInsets.all(AppSpace.md),
+              child: Text(
+                'Connect a Google account in Backup & Restore to view Google Drive backups.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else ...[
+            OptionRow(
+              icon: AppIcons.cloudSyncOutlined,
+              color: scheme.primary,
+              title: 'Load Google Drive backups',
+              subtitle: 'View and manage backups stored in Google Drive',
+              onTap: _driveLoading ? null : () => _loadDriveBackups(),
+            ),
+            if (_driveError != null)
+              AppCard(
+                radius: AppTheme.radius,
+                showShadow: false,
+                padding: const EdgeInsets.all(AppSpace.md),
+                child: Text(
+                  _driveError!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                ),
+              ),
+            if (_driveFuture != null)
+              FutureBuilder<List<DriveBackupEntry>>(
+                future: _driveFuture,
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(AppSpace.md),
+                      child: Center(child: CircularProgressIndicator()),
                     );
                   }
-                  if (!folder.hasAccess) {
+                  if (snap.hasError) {
                     return AppCard(
                       radius: AppTheme.radius,
                       showShadow: false,
                       padding: const EdgeInsets.all(AppSpace.md),
                       child: Text(
-                        'Permission for "${folder.displayName}" is unavailable. '
-                        'Re-select the folder in Backup & Restore.',
+                        'Could not load Drive backups: ${snap.error}',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.error,
                         ),
                       ),
                     );
                   }
+                  final entries = snap.data ?? const <DriveBackupEntry>[];
                   if (entries.isEmpty) {
                     return AppCard(
                       radius: AppTheme.radius,
                       showShadow: false,
                       padding: const EdgeInsets.all(AppSpace.md),
                       child: Text(
-                        'No .tyfbackup files found in "${folder.displayName}".',
+                        'No backups found in Google Drive.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -208,7 +215,15 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                     showShadow: false,
                     padding: const EdgeInsets.all(AppSpace.md),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Text(
+                          'Google Drive Backups (${entries.length})',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpace.xs),
                         for (final entry in entries)
                           ListTile(
                             dense: true,
@@ -219,7 +234,9 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                               overflow: TextOverflow.ellipsis,
                             ),
                             subtitle: Text(
-                              '${formatBackupDate(entry.modifiedAt)} • ${formatBackupSize(entry.sizeBytes)}',
+                              '${entry.createdTime != null ? formatBackupDate(entry.createdTime!) : "Unknown date"}'
+                              ' • ${formatBackupSize(entry.sizeBytes)}'
+                              ' • ${entry.isAutomatic ? "Auto" : "Manual"}',
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -230,54 +247,50 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                                     AppIcons.downloadRounded,
                                     size: 20,
                                   ),
-                                  onPressed: busy
+                                  onPressed: busy || _driveLoading
                                       ? null
-                                      : () async {
-                                          var restored = false;
-                                          await runGuardedBackupAction(
-                                            context,
-                                            controller,
-                                            () async {
-                                              final bytes =
-                                                  await externalStorage
-                                                      .readBackupUri(entry.uri);
-                                              if (!context.mounted) return;
-                                              restored =
-                                                  await restoreFromEncryptedBytes(
-                                                    context,
-                                                    controller: controller,
-                                                    keyManager: keyManager,
-                                                    bytes: bytes,
-                                                  );
-                                            },
-                                          );
-                                          if (restored && context.mounted) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Backup restored.',
-                                                ),
-                                              ),
-                                            );
-                                          }
-                                        },
+                                      : () => _restoreDriveEntry(
+                                          context,
+                                          controller,
+                                          driveBackup,
+                                          keyManager,
+                                          entry,
+                                        ),
                                 ),
                                 IconButton(
-                                  tooltip: 'Delete',
+                                  tooltip: 'Delete from Drive',
                                   icon: Icon(
                                     AppIcons.deleteOutlineRounded,
                                     size: 20,
                                     color: scheme.error,
                                   ),
-                                  onPressed: busy
+                                  onPressed: busy || _driveLoading
                                       ? null
                                       : () async {
-                                          await externalStorage.deleteBackupUri(
-                                            entry.uri,
-                                          );
-                                          if (mounted) setState(() {});
+                                          setState(() => _driveLoading = true);
+                                          try {
+                                            final token = await ref
+                                                .read(
+                                                  googleAccountProvider
+                                                      .notifier,
+                                                )
+                                                .authorizeDrive(
+                                                  promptIfNeeded: true,
+                                                );
+                                            if (token != null) {
+                                              await driveBackup.deleteBackup(
+                                                token,
+                                                entry.id,
+                                              );
+                                              await _loadDriveBackups();
+                                            }
+                                          } finally {
+                                            if (mounted) {
+                                              setState(
+                                                () => _driveLoading = false,
+                                              );
+                                            }
+                                          }
                                         },
                                 ),
                               ],
@@ -288,165 +301,8 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
                   );
                 },
               ),
-            ],
-            const SizedBox(height: AppSpace.md),
-            if (!account.isConnected)
-              AppCard(
-                radius: AppTheme.radius,
-                showShadow: false,
-                padding: const EdgeInsets.all(AppSpace.md),
-                child: Text(
-                  'Connect a Google account in Backup & Restore to view Google Drive backups.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-            else ...[
-              OptionRow(
-                icon: AppIcons.cloudSyncOutlined,
-                color: scheme.primary,
-                title: 'Load Google Drive backups',
-                subtitle: 'View and manage encrypted backups in Drive',
-                onTap: _driveLoading ? null : () => _loadDriveBackups(),
-              ),
-              if (_driveError != null)
-                AppCard(
-                  radius: AppTheme.radius,
-                  showShadow: false,
-                  padding: const EdgeInsets.all(AppSpace.md),
-                  child: Text(
-                    _driveError!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.error,
-                    ),
-                  ),
-                ),
-              if (_driveFuture != null)
-                FutureBuilder<List<DriveBackupEntry>>(
-                  future: _driveFuture,
-                  builder: (context, snap) {
-                    if (snap.connectionState == ConnectionState.waiting) {
-                      return const Padding(
-                        padding: EdgeInsets.all(AppSpace.md),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    if (snap.hasError) {
-                      return AppCard(
-                        radius: AppTheme.radius,
-                        showShadow: false,
-                        padding: const EdgeInsets.all(AppSpace.md),
-                        child: Text(
-                          'Could not load Drive backups: ${snap.error}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.error,
-                          ),
-                        ),
-                      );
-                    }
-                    final entries = snap.data ?? const <DriveBackupEntry>[];
-                    if (entries.isEmpty) {
-                      return AppCard(
-                        radius: AppTheme.radius,
-                        showShadow: false,
-                        padding: const EdgeInsets.all(AppSpace.md),
-                        child: Text(
-                          'No backups found in Google Drive appDataFolder.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      );
-                    }
-                    return AppCard(
-                      radius: AppTheme.radius,
-                      showShadow: false,
-                      padding: const EdgeInsets.all(AppSpace.md),
-                      child: Column(
-                        children: [
-                          for (final entry in entries)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(
-                                entry.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text(
-                                '${entry.createdTime != null ? formatBackupDate(entry.createdTime!) : "Unknown date"}'
-                                ' • ${formatBackupSize(entry.sizeBytes)}'
-                                ' • ${entry.isAutomatic ? "Auto" : "Manual"}',
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: 'Restore',
-                                    icon: const Icon(
-                                      AppIcons.downloadRounded,
-                                      size: 20,
-                                    ),
-                                    onPressed: busy || _driveLoading
-                                        ? null
-                                        : () => _restoreDriveEntry(
-                                            context,
-                                            controller,
-                                            driveBackup,
-                                            keyManager,
-                                            entry,
-                                          ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Delete from Drive',
-                                    icon: Icon(
-                                      AppIcons.deleteOutlineRounded,
-                                      size: 20,
-                                      color: scheme.error,
-                                    ),
-                                    onPressed: busy || _driveLoading
-                                        ? null
-                                        : () async {
-                                            setState(
-                                              () => _driveLoading = true,
-                                            );
-                                            try {
-                                              final token = await ref
-                                                  .read(
-                                                    googleAccountProvider
-                                                        .notifier,
-                                                  )
-                                                  .authorizeDrive(
-                                                    promptIfNeeded: true,
-                                                  );
-                                              if (token != null) {
-                                                await driveBackup.deleteBackup(
-                                                  token,
-                                                  entry.id,
-                                                );
-                                                await _loadDriveBackups();
-                                              }
-                                            } finally {
-                                              if (mounted) {
-                                                setState(
-                                                  () => _driveLoading = false,
-                                                );
-                                              }
-                                            }
-                                          },
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -484,7 +340,6 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
     keyManager,
     DriveBackupEntry entry,
   ) async {
-    var restored = false;
     await runGuardedBackupAction(context, controller, () async {
       final token = await ref
           .read(googleAccountProvider.notifier)
@@ -492,23 +347,18 @@ class _BackupHistoryScreenState extends ConsumerState<BackupHistoryScreen> {
       if (token == null || !context.mounted) return;
       final bytes = await driveBackup.downloadBackup(token, entry.id);
       if (!context.mounted) return;
-      restored = await restoreFromEncryptedBytes(
+      await restoreFromEncryptedBytes(
         context,
         controller: controller,
         keyManager: keyManager,
         bytes: bytes,
       );
     });
-    if (restored && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Backup restored.')));
-    }
   }
 }
 
-class _InternalTile extends StatelessWidget {
-  const _InternalTile({
+class _DeviceBackupTile extends StatelessWidget {
+  const _DeviceBackupTile({
     required this.file,
     required this.onRestore,
     required this.onShare,

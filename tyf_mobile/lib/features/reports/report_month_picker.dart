@@ -38,13 +38,6 @@ Future<void> pickAndShareReport(BuildContext context, WidgetRef ref) async {
     ),
   );
   if (month == null || !context.mounted) return;
-  final messenger = ScaffoldMessenger.of(context);
-  messenger.showSnackBar(
-    const SnackBar(
-      behavior: SnackBarBehavior.floating,
-      content: Text('Preparing your report…'),
-    ),
-  );
+
   await shareMonthPdf(ref.read(entriesProvider).value ?? const [], month);
-  messenger.hideCurrentSnackBar();
 }

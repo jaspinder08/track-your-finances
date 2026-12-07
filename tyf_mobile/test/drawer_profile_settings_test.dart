@@ -7,11 +7,15 @@ import 'package:tyf_mobile/app/shell/app_drawer.dart';
 import 'package:tyf_mobile/app/shell/top_bar.dart' show hideBalanceProvider;
 import 'package:tyf_mobile/app/theme/app_theme.dart';
 import 'package:tyf_mobile/app/theme/theme_controller.dart';
-import 'package:tyf_mobile/features/account/data/account.dart';
 import 'package:tyf_mobile/features/account/screens/profile_screen.dart';
 import 'package:tyf_mobile/features/settings/screens/settings_screen.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
+
+class _EmptyEntriesNotifier extends EntriesNotifier {
+  @override
+  Future<List<Entry>> build() async => const [];
+}
 
 void main() {
   Future<SharedPreferences> prefsWith(Map<String, Object> values) async {
@@ -23,12 +27,9 @@ void main() {
     return ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
-        entriesProvider.overrideWith((_) => Stream.value(const <Entry>[])),
+        entriesProvider.overrideWith(_EmptyEntriesNotifier.new),
       ],
-      child: MaterialApp(
-        theme: AppTheme.light(AccentColor.blue),
-        home: child,
-      ),
+      child: MaterialApp(theme: AppTheme.light(AccentColor.blue), home: child),
     );
   }
 
@@ -42,13 +43,18 @@ void main() {
 
       expect(find.text('Hello, Jassi'), findsOneWidget);
       expect(find.text('View your profile'), findsOneWidget);
-      expect(find.text('Your Finances'), findsOneWidget);
+      expect(find.text('YOUR FINANCES'), findsOneWidget);
       expect(find.text('Accounts'), findsOneWidget);
       expect(find.text('Categories'), findsOneWidget);
       expect(find.text('Savings goals'), findsOneWidget);
       expect(find.text('Settings'), findsOneWidget);
       expect(find.text('How to use TYF'), findsOneWidget);
       expect(find.text('Rate TYF'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Recommend TYF'),
+        150,
+        scrollable: find.byType(Scrollable),
+      );
       expect(find.text('Recommend TYF'), findsOneWidget);
       // Removed Tools items, Help & Support subpage link, duplicate Profile list item, placeholder bug report, and future items stay hidden.
       expect(find.text('Help & Support'), findsNothing);
@@ -62,47 +68,49 @@ void main() {
       expect(find.text('Import Transactions'), findsNothing);
     });
 
-    testWidgets('Profile hides removed summary cards and edits name via sheet', (
-      tester,
-    ) async {
-      final prefs = await prefsWith({'user_name': 'Jassi'});
-      await tester.pumpWidget(wrap(const ProfileScreen(), prefs));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Profile hides removed summary cards and edits name via sheet',
+      (tester) async {
+        final prefs = await prefsWith({'user_name': 'Jassi'});
+        await tester.pumpWidget(wrap(const ProfileScreen(), prefs));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Jassi'), findsOneWidget);
-      expect(find.text('Personal profile'), findsOneWidget);
-      expect(find.text('Backup & Restore'), findsOneWidget);
-      expect(find.text('Export to CSV'), findsOneWidget);
-      expect(find.text('Download financial report'), findsOneWidget);
-      expect(find.text('Accounts'), findsNothing);
-      expect(find.text('Hide balance'), findsNothing);
-      expect(find.text('Transactions'), findsNothing);
-      expect(find.text('Budgets'), findsNothing);
+        expect(find.text('Jassi'), findsOneWidget);
+        expect(find.text('Personal profile'), findsOneWidget);
+        expect(find.text('Backup & Restore'), findsOneWidget);
+        expect(find.text('Export to CSV'), findsOneWidget);
+        expect(find.text('Download financial report'), findsOneWidget);
+        expect(find.text('Accounts'), findsNothing);
+        expect(find.text('Hide balance'), findsNothing);
+        expect(find.text('Transactions'), findsNothing);
+        expect(find.text('Budgets'), findsNothing);
 
-      await tester.tap(find.byTooltip('Edit name'));
-      await tester.pumpAndSettle();
-      expect(find.text('Edit name'), findsOneWidget);
+        await tester.tap(find.byTooltip('Edit name'));
+        await tester.pumpAndSettle();
+        expect(find.text('Edit name'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextFormField), 'Alex');
-      await tester.pump();
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField), 'Alex');
+        await tester.pump();
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
 
-      expect(prefs.getString('user_name'), 'Alex');
-      expect(find.text('Alex'), findsOneWidget);
-    });
+        expect(prefs.getString('user_name'), 'Alex');
+        expect(find.text('Alex'), findsOneWidget);
+      },
+    );
 
-    testWidgets('Settings reorganizes sections and toggles Hide balance', (
+    testWidgets('Settings shows current options and toggles Hide balance', (
       tester,
     ) async {
       final prefs = await prefsWith({});
       await tester.pumpWidget(wrap(const SettingsScreen(), prefs));
       await tester.pumpAndSettle();
 
-      expect(find.text('Appearance'), findsOneWidget);
-      expect(find.text('Financial Preferences'), findsOneWidget);
-      expect(find.text('Notifications'), findsOneWidget);
-      expect(find.text('Privacy & Security'), findsOneWidget);
+      expect(find.text('Theme & accent colour'), findsOneWidget);
+      expect(find.text('Currency'), findsOneWidget);
+      expect(find.text('Daily reminder'), findsOneWidget);
+      expect(find.text('Budget alerts'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('About TYF'), 150);
       expect(find.text('Help & Support'), findsWidgets);
       expect(find.text('About TYF'), findsWidgets);
       // Moved or hidden items.
@@ -113,6 +121,7 @@ void main() {
         tester.element(find.byType(SettingsScreen)),
       );
       expect(container.read(hideBalanceProvider), isFalse);
+      await tester.ensureVisible(find.text('Hide balance'));
       await tester.tap(find.text('Hide balance'));
       await tester.pumpAndSettle();
       expect(container.read(hideBalanceProvider), isTrue);

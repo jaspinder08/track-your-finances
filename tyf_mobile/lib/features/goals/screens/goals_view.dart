@@ -69,7 +69,10 @@ class _Overview extends StatelessWidget {
     return AppCard(
       radius: AppTheme.radius,
       showShadow: false,
-      padding: const EdgeInsets.all(AppSpace.lg),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
       child: Row(
         children: [
           Expanded(
@@ -150,7 +153,11 @@ class _GoalCard extends StatelessWidget {
 
     return AppCard(
       onTap: () => showGoalSheet(context, goal.id),
-      padding: const EdgeInsets.all(14),
+      radius: AppRadius.listCard,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: AppSpace.md,
+      ),
       child: Row(
         children: [
           GoalRing(

@@ -9,7 +9,6 @@ import 'package:sqflite/sqflite.dart';
 import 'auto_backup_service.dart';
 import 'backup_preferences.dart';
 import 'backup_validation.dart';
-import 'external_backup_storage.dart';
 
 enum BackupDiscoveryStatus {
   backupFound,
@@ -82,12 +81,10 @@ class BackupDiscoveryService {
   const BackupDiscoveryService({
     required this.preferences,
     required this.autoBackup,
-    required this.externalStorage,
   });
 
   final SharedPreferences preferences;
   final AutoBackupService autoBackup;
-  final ExternalBackupStorage externalStorage;
 
   Future<BackupDiscoveryResult> discover({
     Duration timeout = const Duration(seconds: 6),
@@ -146,7 +143,6 @@ class BackupDiscoveryService {
 
       final candidates = <DiscoveredBackupCandidate>[];
       var unsupportedCount = 0;
-      var permissionMissing = false;
 
       // 1. Check existing internal automatic backup directory.
       try {
@@ -155,7 +151,7 @@ class BackupDiscoveryService {
           final inspected = await _inspectLocalFile(
             file,
             source: BackupSourceKind.internalAuto,
-            locationLabel: 'Internal app backup',
+            locationLabel: 'This device',
           );
           if (inspected != null) {
             if (!inspected.isSupportedFormat) unsupportedCount++;
@@ -163,51 +159,7 @@ class BackupDiscoveryService {
           }
         }
       } catch (_) {
-        // Internal directory unavailable or empty; continue checking external.
-      }
-
-      // 2. Check configured authorized external folder (Android SAF), if any.
-      final folder = await externalStorage.currentFolder();
-      if (folder != null) {
-        if (!folder.hasAccess) {
-          permissionMissing = true;
-        } else {
-          try {
-            final entries = await externalStorage.listBackupsInFolder(
-              folder.uri,
-            );
-            for (final entry in entries) {
-              if (entry.sizeBytes <= 0 || entry.sizeBytes > maxBackupBytes) {
-                unsupportedCount++;
-                candidates.add(
-                  DiscoveredBackupCandidate(
-                    source: BackupSourceKind.externalFolder,
-                    locationLabel: folder.displayName,
-                    name: entry.name,
-                    pathOrUri: entry.uri,
-                    sizeBytes: entry.sizeBytes,
-                    modifiedAt: entry.modifiedAt,
-                    isSupportedFormat: false,
-                    encryptionLabel: 'Unsupported size',
-                  ),
-                );
-                continue;
-              }
-              candidates.add(
-                DiscoveredBackupCandidate(
-                  source: BackupSourceKind.externalFolder,
-                  locationLabel: folder.displayName,
-                  name: entry.name,
-                  pathOrUri: entry.uri,
-                  sizeBytes: entry.sizeBytes,
-                  modifiedAt: entry.modifiedAt,
-                ),
-              );
-            }
-          } catch (_) {
-            permissionMissing = true;
-          }
-        }
+        // Internal directory unavailable or empty.
       }
 
       final supported = candidates.where((c) => c.isSupportedFormat).toList()
@@ -220,17 +172,6 @@ class BackupDiscoveryService {
           hasPendingRecovery: pendingRecovery,
           hasExistingLiveData: hasExistingLiveData,
           existingLiveEntryCount: existingLiveEntryCount,
-          permissionMissing: permissionMissing,
-        );
-      }
-
-      if (permissionMissing) {
-        return BackupDiscoveryResult(
-          status: BackupDiscoveryStatus.permissionRequired,
-          hasPendingRecovery: pendingRecovery,
-          hasExistingLiveData: hasExistingLiveData,
-          existingLiveEntryCount: existingLiveEntryCount,
-          permissionMissing: true,
         );
       }
 
@@ -256,27 +197,6 @@ class BackupDiscoveryService {
         errorMessage: e.toString(),
       );
     }
-  }
-
-  /// Scans ONLY the user-selected and authorized external folder.
-  Future<List<DiscoveredBackupCandidate>> scanExternalFolder(
-    ExternalBackupFolder folder,
-  ) async {
-    if (!folder.hasAccess) return const [];
-    final entries = await externalStorage.listBackupsInFolder(folder.uri);
-    return entries
-        .where((e) => e.sizeBytes > 0 && e.sizeBytes <= maxBackupBytes)
-        .map(
-          (entry) => DiscoveredBackupCandidate(
-            source: BackupSourceKind.externalFolder,
-            locationLabel: folder.displayName,
-            name: entry.name,
-            pathOrUri: entry.uri,
-            sizeBytes: entry.sizeBytes,
-            modifiedAt: entry.modifiedAt,
-          ),
-        )
-        .toList();
   }
 
   Future<DiscoveredBackupCandidate?> _inspectLocalFile(

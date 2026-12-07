@@ -9,17 +9,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:tyf_mobile/database/database_helper.dart';
 import 'package:tyf_mobile/features/backup/auto_backup_service.dart';
-import 'package:tyf_mobile/features/backup/backup_codec.dart';
 import 'package:tyf_mobile/features/backup/backup_discovery_service.dart';
 import 'package:tyf_mobile/features/backup/backup_encryption.dart';
 import 'package:tyf_mobile/features/backup/backup_key_manager.dart';
 import 'package:tyf_mobile/features/backup/backup_repository.dart';
 import 'package:tyf_mobile/features/backup/drive_backup_service.dart';
-import 'package:tyf_mobile/features/backup/external_backup_storage.dart';
 import 'package:tyf_mobile/features/backup/restore_coordinator.dart';
 import 'package:tyf_mobile/features/onboarding/data/setup_prefs.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
+import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 
 class _FakeDriveClient implements DriveAppDataClient {
   final List<(DriveBackupEntry, Uint8List)> stored = [];
@@ -42,7 +41,7 @@ class _FakeDriveClient implements DriveAppDataClient {
       createdTime: DateTime.now().toUtc(),
       sizeBytes: bytes.length,
       isAutomatic: appProperties['tyfManaged'] == 'auto',
-      formatVersion: int.tryParse(appProperties['tyfFormat'] ?? '3') ?? 3,
+      formatVersion: appProperties['tyfFormat'] ?? '3',
       appVersion: appProperties['tyfAppVersion'] ?? '1.0.0',
     );
     stored.add((entry, bytes));
@@ -77,15 +76,18 @@ void main() {
   test('TYFBackup/3 creates & restores without passwords and rejects corruption', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
-    await EntryRepository(db).add(
-      Entry(
-        id: 'tx-v3-1',
-        amount: 320,
+    final tempDir = await Directory.systemTemp.createTemp('tyf_v3_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
+    final entries = SqliteEntryRepository(db);
+    await entries.add(
+      EntryDraft(
         type: EntryType.expense,
+        amountPaise: 32000,
         category: 'Food',
         date: DateTime(2026, 12, 5),
       ),
+      id: 'tx-v3-1',
     );
 
     final repo = BackupRepository(db, prefs);
@@ -119,19 +121,20 @@ void main() {
     expect(() => inspectBackupFormat(unsupported), throwsA(isA<FormatException>()));
 
     // Password-free restore via RestoreCoordinator:
-    await EntryRepository(db).add(
-      Entry(
-        id: 'tx-v3-2',
-        amount: 999,
+    await entries.add(
+      EntryDraft(
         type: EntryType.expense,
+        amountPaise: 99900,
         category: 'Bills',
         date: DateTime(2026, 12, 5),
       ),
+      id: 'tx-v3-2',
     );
     await RestoreCoordinator(repo).restore(decoded);
-    final entriesAfterRestore = await EntryRepository(db).getAll();
-    expect(entriesAfterRestore.length, 1);
-    expect(entriesAfterRestore.single.id, 'tx-v3-1');
+    final rawDb = await db.database;
+    final rows = await rawDb.query('entries', where: 'deleted = 0');
+    expect(rows.length, 1);
+    expect(rows.single['id'], 'tx-v3-1');
 
     await db.close();
   });
@@ -139,15 +142,17 @@ void main() {
   test('Legacy TYFBackup/1 encrypted backup still requires password & restores', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
-    await EntryRepository(db).add(
-      Entry(
-        id: 'tx-v1-legacy',
-        amount: 150,
+    final tempDir = await Directory.systemTemp.createTemp('tyf_v1_');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
+    await SqliteEntryRepository(db).add(
+      EntryDraft(
         type: EntryType.income,
+        amountPaise: 15000,
         category: 'Salary',
         date: DateTime(2026, 12, 1),
       ),
+      id: 'tx-v1-legacy',
     );
 
     final repo = BackupRepository(db, prefs);
@@ -169,9 +174,9 @@ void main() {
   test('AutoBackupService & DriveBackupService run without BackupKeyManager setup', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.forTesting();
     final tempDir = await Directory.systemTemp.createTemp('tyf_mvp_auto_');
     addTearDown(() => tempDir.delete(recursive: true));
+    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
 
     // Unconfigured BackupKeyManager (no passphrase ever set):
     final keyManager = BackupKeyManager(InMemorySecureKeyStore());
@@ -194,7 +199,6 @@ void main() {
     final discovery = BackupDiscoveryService(
       preferences: prefs,
       autoBackup: auto,
-      externalStorage: ExternalBackupStorage(prefs),
     );
     final discResult = await discovery.discover();
     expect(discResult.status, BackupDiscoveryStatus.backupFound);
@@ -213,7 +217,7 @@ void main() {
     );
     final uploaded = await drive.uploadBackup('fake-token');
     expect(uploaded, isNotNull);
-    expect(uploaded!.formatVersion, 3);
+    expect(uploaded!.formatVersion, '3');
 
     await db.close();
   });

@@ -24,3 +24,15 @@ import 'package:tyf_mobile/core/design/design.dart';
 - Default accent: `AccentColor.blue` (`#2E6BE6`).
 - **Dark mode surfaces must stay neutral charcoal** (`#0D0F14` canvas, `#13161E`–`#282E3D` surfaces) with **no accent wash**.
 - Semantic money colours: `FinanceColors.incomeOf(context)` and `FinanceColors.expenseOf(context)` for readable contrast in both light and dark modes.
+
+## Settings Rows
+
+Leading icons use `IconBadge.icon` at 40px to match Categories and Accounts, with the row's color as a 14% background tint and a 12px gap before the label.
+
+`OptionRow` uses a 40px minimum content height (64px including vertical padding) and a 10px bottom gap. Switches use compact tap-target padding to avoid increasing the base row height. Settings lists should not add extra gaps between these rows. Text stays vertically centered and can wrap or expand for accessibility; do not impose a fixed height or truncate descriptions.
+
+Drawer destination cards use 20px corners (`AppRadius.listCard`) and 10px gaps (`AppSpace.cardGap`), matching Accounts and Categories. Profile actions and drawer navigation use 40px tinted icon badges. Help and goal cards keep content-driven heights with 16px horizontal and 12px vertical padding.
+
+## Notifications
+
+Do not show snackbars. Keep form validation and existing inline status/progress indicators; transaction deletion no longer offers a snackbar Undo action.

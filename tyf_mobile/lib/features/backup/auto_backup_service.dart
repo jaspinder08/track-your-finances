@@ -14,7 +14,6 @@ import 'backup_key_manager.dart';
 import 'backup_preferences.dart';
 import 'backup_repository.dart';
 import 'backup_snapshot.dart';
-import 'external_backup_storage.dart';
 
 enum AutoBackupFrequency {
   daily('Daily', Duration(days: 1)),
@@ -86,15 +85,12 @@ class AutoBackupService {
     this.repository,
     this.keyManager,
     this.preferences, {
-    ExternalBackupStorage? externalStorage,
     Future<Directory> Function()? autoDirOverride,
-  }) : externalStorage = externalStorage ?? ExternalBackupStorage(preferences),
-       _autoDirOverride = autoDirOverride;
+  }) : _autoDirOverride = autoDirOverride;
 
   final BackupRepository repository;
   final BackupKeyManager keyManager;
   final SharedPreferences preferences;
-  final ExternalBackupStorage externalStorage;
   final Future<Directory> Function()? _autoDirOverride;
 
   static bool _running = false;
@@ -244,15 +240,6 @@ class AutoBackupService {
       await preferences.setString(kLastAutoBackupHash, hash);
       await preferences.remove(kLastAutoBackupError);
       await _prune(protectedName: name);
-
-      final externalName = name.startsWith('TYF-')
-          ? 'TYF-Auto-${name.substring(4)}'
-          : 'TYF-Auto-$name';
-      await externalStorage.saveManagedAutoBackup(
-        name: externalName,
-        bytes: bytes,
-        retention: retention,
-      );
       return true;
     } catch (error) {
       await preferences.setString(kLastAutoBackupError, error.toString());

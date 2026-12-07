@@ -15,16 +15,10 @@ Future<void> showMonthlyBudgetSheet(
   BuildContext context, {
   required BudgetOverview overview,
 }) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final msg = await showAppSheet<String>(
+  await showAppSheet<String>(
     context: context,
     builder: (_) => _MonthlyBudgetSheet(overview: overview),
   );
-  if (msg != null) {
-    messenger.showSnackBar(
-      SnackBar(behavior: SnackBarBehavior.floating, content: Text(msg)),
-    );
-  }
 }
 
 class _MonthlyBudgetSheet extends ConsumerStatefulWidget {
@@ -43,8 +37,9 @@ class _MonthlyBudgetSheetState extends ConsumerState<_MonthlyBudgetSheet> {
         ? '${widget.overview.limitPaise ~/ 100}'
         : '',
   );
-  late bool _repeatMonthly =
-      widget.overview.hasBudget ? widget.overview.isRecurring : true;
+  late bool _repeatMonthly = widget.overview.hasBudget
+      ? widget.overview.isRecurring
+      : true;
   bool _applyToFuture = false;
   bool _saving = false;
 
@@ -81,17 +76,11 @@ class _MonthlyBudgetSheetState extends ConsumerState<_MonthlyBudgetSheet> {
           );
       if (mounted) {
         final label = DateFormat('MMMM y').format(widget.overview.month);
-        Navigator.pop(
-          context,
-          '$label budget set to ${Money.format(limit)}',
-        );
+        Navigator.pop(context, '$label budget set to ${Money.format(limit)}');
       }
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn\'t save. Please try again.')),
-        );
       }
     }
   }
@@ -111,7 +100,8 @@ class _MonthlyBudgetSheetState extends ConsumerState<_MonthlyBudgetSheet> {
         AppSpace.lg,
         0,
         AppSpace.lg,
-        AppSpace.xl + MediaQuery.paddingOf(context).bottom +
+        AppSpace.xl +
+            MediaQuery.paddingOf(context).bottom +
             MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Form(

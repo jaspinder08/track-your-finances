@@ -170,11 +170,6 @@ class _AccountGateState extends ConsumerState<AccountGate> {
       setState(() => _setupComplete = true);
       _notifyDashboardReady();
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not finish setup. Try again.')),
-        );
-      }
     } finally {
       _finishing = false;
     }

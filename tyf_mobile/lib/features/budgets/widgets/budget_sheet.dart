@@ -8,19 +8,14 @@ import '../../categories/data/category_repository.dart';
 import '../data/budget_repository.dart';
 import 'budget_progress_bar.dart';
 import '../../../core/design/app_icons.dart';
+
 /// Opens the "Set budget" sheet. Pass [category] to edit that budget
 /// (or start a new one with that category already picked).
 Future<void> showBudgetSheet(BuildContext context, {String? category}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final message = await showAppSheet<String>(
+  await showAppSheet<String>(
     context: context,
     builder: (_) => BudgetSheet(initialCategory: category),
   );
-  if (message != null) {
-    messenger.showSnackBar(
-      SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
-    );
-  }
 }
 
 class BudgetSheet extends ConsumerStatefulWidget {
@@ -115,9 +110,6 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Couldn\'t save. Please try again.')),
-        );
       }
     }
   }

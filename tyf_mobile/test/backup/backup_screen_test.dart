@@ -42,19 +42,19 @@ void main() {
     );
   }
 
-  testWidgets('ProfileScreen displays Google connect button, Backup settings, Export CSV, and report', (
+  testWidgets('ProfileScreen displays Backup & Restore, Export CSV, and report without Google card', (
     tester,
   ) async {
     await tester.pumpWidget(await buildProfileScreen());
     await tester.pumpAndSettle();
 
-    expect(find.text('Connect Google Account'), findsOneWidget);
-    expect(find.text('Backup settings'), findsOneWidget);
+    expect(find.text('Backup & Restore'), findsOneWidget);
     expect(find.text('Export to CSV'), findsOneWidget);
     expect(find.text('Download financial report'), findsOneWidget);
+    expect(find.text('Connect Google Account'), findsNothing);
   });
 
-  testWidgets('BackupSettingsScreen displays status, schedules, export, restore, and history', (
+  testWidgets('BackupSettingsScreen hides Drive controls when disconnected & shows local card', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -78,13 +78,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Google Account'), findsOneWidget);
-    expect(find.text('Automatic local backups'), findsOneWidget);
-    expect(find.text('Backup location'), findsOneWidget);
-    expect(find.text('Backup retention'), findsOneWidget);
-    expect(find.text('Export backup file'), findsOneWidget);
-    expect(find.text('Restore backup'), findsOneWidget);
-    expect(find.text('Manage backup history'), findsOneWidget);
+    expect(find.text('Connect Google Account'), findsOneWidget);
+    expect(find.text('Export Backup'), findsOneWidget);
+    expect(find.text('Restore Backup'), findsOneWidget);
+    expect(find.text('Last Google Drive backup'), findsNothing);
+    expect(find.text('Automatic backup'), findsNothing);
+    expect(find.text('Back up now'), findsNothing);
   });
 
   test('BackupSnapshot computes accurate preview counts', () {

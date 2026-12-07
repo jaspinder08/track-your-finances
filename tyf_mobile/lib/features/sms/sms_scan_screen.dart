@@ -133,16 +133,6 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
     await markDone(list.map(smsKey));
     if (!mounted) return;
     setState(() => _added.addAll(list.map(smsKey)));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text(
-          list.length == 1
-              ? 'Added ${list.single.party ?? 'transaction'}'
-              : 'Added ${list.length} transactions',
-        ),
-      ),
-    );
   }
 
   @override

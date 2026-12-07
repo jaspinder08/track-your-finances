@@ -242,27 +242,20 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     HapticFeedback.mediumImpact();
     setState(() => _saving = true);
     final draft = _draft();
-    final messenger = ScaffoldMessenger.of(context);
-    final amount = Money.format(draft.amountPaise);
-    String message;
+
     var ok = true;
     try {
       final n = ref.read(entriesProvider.notifier);
       if (_isEditing) {
         await n.edit(widget.editing!.id, draft);
-        message = '${draft.type.label} of $amount updated';
       } else {
         await n.add(draft);
-        message = '${draft.type.label} of $amount added';
       }
     } catch (_) {
       ok = false;
-      message = 'Couldn\'t save. Please try again.';
     }
     if (!mounted) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+
     if (!ok) {
       setState(() => _saving = false);
       return;

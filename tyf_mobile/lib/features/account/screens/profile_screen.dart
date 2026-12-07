@@ -8,13 +8,9 @@ import '../../../core/navigation/page_route.dart';
 import '../../../core/widgets/inner_app_bar.dart';
 import '../../backup/backup_settings_screen.dart';
 import '../../reports/report_month_picker.dart';
-import '../../sync/screens/cloud_sync_screen.dart';
-import '../../sync/sync_controller.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../data/account.dart';
 import '../data/csv_export.dart';
-import '../data/google_account_service.dart';
-import 'connected_account_screen.dart';
 
 /// Local profile, data ownership, backup, and exports.
 class ProfileScreen extends ConsumerWidget {
@@ -28,8 +24,6 @@ class ProfileScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final localName = ref.watch(localProfileNameProvider);
-    final googleAccount = ref.watch(googleAccountProvider);
-    final syncState = ref.watch(syncControllerProvider);
     final displayName = localName ?? 'You';
     final initials = (localName == null || localName.trim().isEmpty)
         ? ''
@@ -109,61 +103,9 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpace.md),
-        if (!googleAccount.isConnected)
-          FadeSlideIn(
-            index: 1,
-            child: AppButton(
-              label: googleAccount.busy
-                  ? 'Connecting…'
-                  : 'Connect Google Account',
-              icon: AppIcons.userPlus,
-              loading: googleAccount.busy,
-              onPressed: () {
-                if (!googleAccount.busy) {
-                  ref.read(googleAccountProvider.notifier).connect();
-                }
-              },
-            ),
-          )
-        else
-          FadeSlideIn(
-            index: 1,
-            child: AppCard(
-              radius: AppTheme.radius,
-              showShadow: false,
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  _DataActionRow(
-                    icon: AppIcons.personOutlineRounded,
-                    color: FinanceColors.incomeOf(context),
-                    title: googleAccount.displayName?.trim().isNotEmpty == true
-                        ? googleAccount.displayName!
-                        : 'Google Account',
-                    subtitle: googleAccount.email ?? 'Manage connected account',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(appPageRoute<void>(const ConnectedAccountScreen())),
-                  ),
-                  _DataActionRow(
-                    icon: AppIcons.cloudSyncOutlined,
-                    color: syncState.enabled && !syncState.paused
-                        ? FinanceColors.incomeOf(context)
-                        : scheme.primary,
-                    title: 'Cloud Synchronization',
-                    subtitle: _syncSummary(syncState),
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(appPageRoute<void>(const CloudSyncScreen())),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        const SizedBox(height: AppSpace.md),
+        const SizedBox(height: AppSpace.cardGap),
         FadeSlideIn(
-          index: 2,
+          index: 1,
           child: AppCard(
             radius: AppTheme.radius,
             showShadow: false,
@@ -173,16 +115,15 @@ class ProfileScreen extends ConsumerWidget {
                 _DataActionRow(
                   icon: AppIcons.databaseOutlined,
                   color: scheme.primary,
-                  title: 'Backup settings',
-                  subtitle:
-                      'Automatic backups, Google Drive, history & restore.',
+                  title: 'Backup & Restore',
+                  subtitle: 'Google Drive, backup files & restore.',
                   onTap: () => Navigator.of(
                     context,
                   ).push(appPageRoute<void>(const BackupSettingsScreen())),
                 ),
                 Divider(
                   height: 1,
-                  indent: 56,
+                  indent: 68,
                   color: scheme.outlineVariant.withValues(alpha: 0.3),
                 ),
                 _DataActionRow(
@@ -193,12 +134,6 @@ class ProfileScreen extends ConsumerWidget {
                   onTap: () async {
                     final all = ref.read(entriesProvider).value ?? const [];
                     if (all.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          content: Text('No transactions to export yet'),
-                        ),
-                      );
                       return;
                     }
                     await shareEntriesCsv(all);
@@ -208,7 +143,7 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: AppSpace.md),
+        const SizedBox(height: AppSpace.cardGap),
         FadeSlideIn(
           index: 3,
           child: AppButton(
@@ -240,93 +175,98 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  String _syncSummary(SyncControllerState sync) => switch (sync.status) {
-    SyncStatus.notConnected => 'Connect Google to enable sync',
-    SyncStatus.disabled => 'Off — local-only mode',
-    SyncStatus.waitingForFirstSync => 'Ready to configure first sync',
-    SyncStatus.synchronizing => 'Synchronizing…',
-    SyncStatus.upToDate => 'Up to date',
-    SyncStatus.pendingChanges => '${sync.pendingCount} pending changes',
-    SyncStatus.offline => 'Offline — queued locally',
-    SyncStatus.paused =>
-      sync.pausedAfterRestore
-          ? 'Paused after restore — tap to review'
-          : 'Paused',
-    SyncStatus.authRequired => 'Sign-in required',
-    SyncStatus.conflictDetected => 'Needs review',
-    SyncStatus.failed => 'Last sync failed',
-  };
-
   Future<void> _editName(
     BuildContext context,
     WidgetRef ref,
     String? current,
   ) async {
-    final c = TextEditingController(text: current);
     final name = await showAppSheet<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final theme = Theme.of(ctx);
-          final canSave = c.text.trim().isNotEmpty;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpace.lg,
-              0,
-              AppSpace.lg,
-              MediaQuery.viewInsetsOf(ctx).bottom +
-                  MediaQuery.paddingOf(ctx).bottom +
-                  AppSpace.lg,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Edit name',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Close',
-                      onPressed: () => Navigator.pop(ctx),
-                      icon: const Icon(AppIcons.close),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.md),
-                AppTextField(
-                  controller: c,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.done,
-                  maxLength: 30,
-                  hint: 'Your name',
-                  onChanged: (_) => setSheetState(() {}),
-                  onFieldSubmitted: (v) {
-                    if (v.trim().isNotEmpty) Navigator.pop(ctx, v);
-                  },
-                ),
-                const SizedBox(height: AppSpace.lg),
-                AppButton(
-                  label: 'Save',
-                  onPressed: canSave ? () => Navigator.pop(ctx, c.text) : null,
-                ),
-              ],
-            ),
-          );
-        },
-      ),
+      builder: (ctx) => _EditNameSheet(initialName: current),
     );
-    c.dispose();
     if (name != null && name.trim().isNotEmpty) {
       await ref.read(localProfileNameProvider.notifier).rename(name);
     }
+  }
+}
+
+class _EditNameSheet extends StatefulWidget {
+  const _EditNameSheet({this.initialName});
+
+  final String? initialName;
+
+  @override
+  State<_EditNameSheet> createState() => _EditNameSheetState();
+}
+
+class _EditNameSheetState extends State<_EditNameSheet> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final canSave = _controller.text.trim().isNotEmpty;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        0,
+        AppSpace.lg,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            AppSpace.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Edit name',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(AppIcons.close),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.cardGap),
+          AppTextField(
+            controller: _controller,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            maxLength: 30,
+            hint: 'Your name',
+            onChanged: (_) => setState(() {}),
+            onFieldSubmitted: (v) {
+              if (v.trim().isNotEmpty) Navigator.pop(context, v);
+            },
+          ),
+          const SizedBox(height: AppSpace.lg),
+          AppButton(
+            label: 'Save',
+            onPressed: canSave
+                ? () => Navigator.pop(context, _controller.text)
+                : null,
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -354,19 +294,11 @@ class _DataActionRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.lg,
-          vertical: 13,
+          vertical: AppSpace.md,
         ),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Icon(icon, color: color, size: 19),
-            ),
+            IconBadge.icon(icon, color: color, size: 40),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(

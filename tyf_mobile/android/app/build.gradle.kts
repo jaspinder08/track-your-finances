@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "com.jassi.tyf_mobile"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = "27.0.12077973" // sqflite and shared_preferences need NDK 27
 
     compileOptions {

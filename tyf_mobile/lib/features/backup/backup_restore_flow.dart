@@ -142,17 +142,8 @@ Future<void> runGuardedBackupAction(
   try {
     await controller.run(operation);
   } catch (error) {
+    debugPrint('Backup operation failed: $error');
     if (!context.mounted) return;
-    final message = switch (error) {
-      final FormatException e => e.message,
-      final PlatformException e => e.message ?? 'The file operation failed.',
-      final StateError e => e.message,
-      _ =>
-        'Backup operation failed. Check available storage and file access.',
-    };
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(behavior: SnackBarBehavior.floating, content: Text(message)),
-    );
   }
 }
 
