@@ -3,6 +3,8 @@
 **Active Focus:** `tyf_mobile` UI polish, design-system consolidation, and onboarding/auth flow.
 
 ## Completed Recently
+- [x] **Unified profile settings:** Moved name editing and data actions onto Profile & Settings; removed the separate Profile screen.
+- [x] **Profile menu navigation:** Replaced the drawer with a top-left Profile icon and a dedicated Profile & Settings page retaining all menu actions.
 - [x] **Light & Neutral Dark Themes:** Added `AppTheme.light`, neutral charcoal `AppTheme.dark` (`#0D0F14`), and `AnimatedContainer` in `AppBackground`.
 - [x] **Calendar Tab & TopBar Redesign:** Centered `Month Year ⌄` dropdown in `TopBar`, month-aware flat `Balance` line, `"Spent in <Month>"` summary, `+earned`, streak pill, segmented category spend bar, and opening `DayEntriesSheet` on any date tap.
 - [x] **Day Entries Sheet:** Redesigned with calendar/wallet badges, category/payment icons, and no row dividers.

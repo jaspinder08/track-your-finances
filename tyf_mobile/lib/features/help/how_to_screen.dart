@@ -74,8 +74,8 @@ class HowToScreen extends StatelessWidget {
     (
       '💾',
       'Keep your data safe',
-      'Tap your name at the top of the menu to open Profile. From there you '
-          'can create an encrypted Backup & Restore file, export CSV, or share PDF reports.',
+      'Tap your initial in the header to open Profile & Settings. There you '
+          'can open Backup & Restore, export CSV, or share PDF reports.',
     ),
     (
       '🎨',

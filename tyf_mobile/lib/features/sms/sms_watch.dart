@@ -13,6 +13,9 @@ import '../notifications/notifications.dart';
 import '../transactions/data/transaction_options.dart';
 import 'sms_parser.dart';
 
+final _smsChanges = StreamController<void>.broadcast();
+Stream<void> get smsChanges => _smsChanges.stream;
+
 /// Identifies a detected transaction across scans and notifications.
 String smsKey(SmsTxn t) =>
     '${t.type.name}|${t.amountPaise}|${t.date.millisecondsSinceEpoch}';
@@ -52,6 +55,7 @@ Future<void> markDone(Iterable<String> keys) async {
   final updated = {...keys.map(hashSmsKey), ...await loadDone()}.take(800);
   if (await prefs.setStringList(smsDoneHashesKey, updated.toList())) {
     await prefs.remove(_kDone);
+    _smsChanges.add(null);
   }
 }
 
@@ -74,6 +78,7 @@ Future<void> handleIncomingSms(String? body, int? dateMs) async {
       : DateTime.fromMillisecondsSinceEpoch(dateMs);
   final t = parseBankSms(body, date);
   if (t == null) return;
+  _smsChanges.add(null);
   if ((await loadDone()).contains(hashSmsKey(smsKey(t)))) return;
   final isIncome = t.type == EntryType.income;
   final amount = '${isIncome ? '+' : '−'}${Money.format(t.amountPaise)}';

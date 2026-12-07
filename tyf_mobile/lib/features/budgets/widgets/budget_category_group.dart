@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
@@ -8,10 +9,9 @@ import '../../../core/utils/money.dart';
 import '../../categories/screens/categories_screen.dart';
 import '../../history/history_screen.dart';
 import '../data/budget_repository.dart';
-import 'budget_progress_bar.dart';
 import 'budget_sheet.dart';
 
-class BudgetCategoryGroup extends StatelessWidget {
+class BudgetCategoryGroup extends ConsumerWidget {
   const BudgetCategoryGroup({
     super.key,
     required this.progress,
@@ -22,16 +22,10 @@ class BudgetCategoryGroup extends StatelessWidget {
   final int totalLimitPaise;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final allocated = progress.fold(0, (s, p) => s + p.budget.limitPaise);
-    final unallocated = totalLimitPaise - allocated;
-    final allocationText = progress.isEmpty
-        ? '${Money.format(totalLimitPaise)} unallocated'
-        : unallocated > 0
-        ? '${Money.format(allocated)} allocated of ${Money.format(totalLimitPaise)} · ${Money.format(unallocated)} unallocated'
-        : '${Money.format(allocated)} allocated of ${Money.format(totalLimitPaise)}';
+    final txCounts = ref.watch(monthCategoryTxCountProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -40,50 +34,29 @@ class BudgetCategoryGroup extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        AppIcons.gridViewRounded,
-                        size: 18,
-                        color: scheme.primary,
-                      ),
-                      const SizedBox(width: AppSpace.sm),
-                      Expanded(
-                        child: Text(
-                          'Category Budgets',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    allocationText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Budgeted Categories',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             if (progress.isNotEmpty)
-              AppButton(
-                label: 'Manage',
-                icon: AppIcons.settingsOutlined,
-                variant: AppButtonVariant.text,
-                fullWidth: false,
-                height: 36,
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  visualDensity: VisualDensity.compact,
+                ),
                 onPressed: () => Navigator.of(
                   context,
                 ).push(appPageRoute<void>(const CategoriesScreen())),
+                icon: const Icon(AppIcons.settingsOutlined, size: 16),
+                label: const Text('Manage'),
               ),
           ],
         ),
@@ -115,7 +88,10 @@ class BudgetCategoryGroup extends StatelessWidget {
         else
           for (final (i, p) in progress.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpace.sm),
-            _CategoryBudgetRow(p: p),
+            _CategoryBudgetRow(
+              p: p,
+              txCount: txCounts[p.budget.category] ?? 0,
+            ),
           ],
         const SizedBox(height: AppSpace.sm),
         AppCard(
@@ -147,8 +123,9 @@ class BudgetCategoryGroup extends StatelessWidget {
 }
 
 class _CategoryBudgetRow extends StatelessWidget {
-  const _CategoryBudgetRow({required this.p});
+  const _CategoryBudgetRow({required this.p, required this.txCount});
   final BudgetProgress p;
+  final int txCount;
 
   Future<void> _openActions(BuildContext context) async {
     final name = p.budget.category;
@@ -264,10 +241,8 @@ class _CategoryBudgetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final color = budgetColor(context, p.ratio);
     final name = p.budget.category;
-    final pct = (p.ratio * 100).round();
-    final remaining = p.leftPaise;
+    final txLabel = txCount == 1 ? '1 Transaction' : '$txCount Transactions';
 
     return AppCard(
       radius: AppTheme.radius,
@@ -280,67 +255,53 @@ class _CategoryBudgetRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          CategoryTile(name: name, glyph: p.option?.emoji ?? '💸', size: 34),
+          CategoryTile(name: name, glyph: p.option?.emoji ?? '💸', size: 40),
           const SizedBox(width: AppSpace.md),
           Expanded(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      remaining >= 0
-                          ? '${Money.format(remaining)} left'
-                          : '${Money.format(remaining.abs())} over budget',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: remaining >= 0
-                            ? scheme.onSurface
-                            : FinanceColors.expenseOf(context),
-                      ),
-                    ),
-                  ],
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${Money.format(p.spentPaise)} of ${Money.format(p.budget.limitPaise)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ),
-                    Text(
-                      '$pct%',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: p.isOver
-                            ? FinanceColors.expenseOf(context)
-                            : scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                Text(
+                  txLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                const SizedBox(height: 6),
-                BudgetProgressBar(ratio: p.ratio, color: color, height: 6),
               ],
             ),
+          ),
+          const SizedBox(width: AppSpace.sm),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                Money.format(p.spentPaise),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: p.isOver
+                      ? FinanceColors.expenseOf(context)
+                      : scheme.onSurface,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'out of ${Money.format(p.budget.limitPaise)}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ),
         ],
       ),

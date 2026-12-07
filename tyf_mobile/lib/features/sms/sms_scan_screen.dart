@@ -13,6 +13,7 @@ import '../transactions/data/entry.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
 import 'sms_parser.dart';
+import 'data/pending_sms.dart';
 import 'sms_watch.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/round_icon_button.dart';
@@ -50,14 +51,7 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
 
   /// Already in TYF: same type, amount and day.
   bool _inTyf(SmsTxn t, List<Entry> entries) =>
-      _added.contains(smsKey(t)) ||
-      entries.any(
-        (e) =>
-            !e.isDeleted &&
-            e.type == t.type &&
-            e.amountPaise == t.amountPaise &&
-            DateUtils.isSameDay(e.date, t.date),
-      );
+      _added.contains(smsKey(t)) || smsAlreadyAdded(t, entries, const {});
 
   Future<void> _scan() async {
     setState(() {
@@ -76,6 +70,7 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
     }
     // From now on, new bank SMS are detected and notified automatically.
     await startSmsWatch();
+    ref.invalidate(pendingSmsCountProvider);
     try {
       final since = DateTime.now().subtract(const Duration(days: _days));
       final results = await Future.wait<dynamic>([

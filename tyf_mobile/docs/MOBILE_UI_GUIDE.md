@@ -36,3 +36,15 @@ Drawer destination cards use 20px corners (`AppRadius.listCard`) and 10px gaps (
 ## Notifications
 
 Do not show snackbars. Keep form validation and existing inline status/progress indicators; transaction deletion no longer offers a snackbar Undo action.
+
+## Profile Menu Navigation
+
+The main header uses a top-left Profile icon (`TopBar.onProfile`) to push `ProfileMenuScreen`, titled Profile & Settings. There is no navigation drawer or edge-swipe drawer gesture. The page retains profile access, Accounts, Categories, Savings goals, Settings, How to use TYF, Rate TYF, and Recommend TYF. Child pages return to this menu; Back returns to the original tab.
+
+The header Profile button displays the first character of the trimmed local name (uppercase), or Y for You when unset, in a 42px circle with the Profile avatar’s 14% accent tint and bold accent text. It updates with profile name changes.
+
+The header Scan SMS button shows an 8px red dot when pending bank/UPI transactions remain in the scan window (30 days, latest 600 inbox messages). Both income and expenses count; handled messages and matching local transactions do not. Viewing the scan page alone does not clear the dot.
+
+Profile & Settings owns the editable `ProfileCard` and direct Backup & Restore, CSV export, and PDF report cards. There is no separate Profile screen. All menu actions use `OptionRow` cards in a single scrolling list. Name editing opens a sheet from the profile card.
+
+Profile & Settings groups related actions into one AppCard per section (Your Data, Your Finances, Application). Use `OptionRow(grouped: true)` inside these cards to retain icon, text and tap behavior without nested card borders or gaps; separate rows with inset dividers.

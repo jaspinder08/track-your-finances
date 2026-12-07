@@ -1,20 +1,26 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
 import '../data/budget_repository.dart';
-import 'budget_progress_bar.dart';
+
+typedef BudgetDonutSegment = ({Color color, int paise});
 
 class BudgetSummaryCard extends StatelessWidget {
   const BudgetSummaryCard({
     super.key,
     required this.overview,
+    this.segments = const [],
     this.onEditBudget,
   });
 
   final BudgetOverview overview;
+  final List<BudgetDonutSegment> segments;
   final VoidCallback? onEditBudget;
 
   @override
@@ -26,195 +32,198 @@ class BudgetSummaryCard extends StatelessWidget {
     final limit = overview.limitPaise;
     final spent = overview.spentPaise;
     final left = overview.leftPaise;
-    final ratio = overview.ratio;
-    final pctText = limit == 0
-        ? '0%'
-        : '${(ratio * 100).toStringAsFixed(ratio * 100 >= 10 ? 1 : 0)}%';
-
-    final showStatus =
-        spent > 0 || overview.isCompletedMonth || overview.isFutureMonth;
-
-    final (statusLabel, statusColor) = switch ((
-      overview.isPlanned,
-      overview.isCompletedMonth,
-      overview.isFutureMonth,
-      overview.pace,
-    )) {
-      (_, _, _, BudgetPace.overBudget) => (
-        'Over budget',
-        FinanceColors.expenseOf(context),
-      ),
-      (true, _, _, _) => ('Planned', scheme.primary),
-      (_, true, _, _) => ('Completed', scheme.primary),
-      (_, _, true, _) => ('Upcoming', scheme.onSurfaceVariant),
-      (_, _, _, BudgetPace.spendingFast) => ('Spending fast', budgetWarning),
-      (_, _, _, BudgetPace.onTrack) => (
-        'On track',
-        FinanceColors.incomeOf(context),
-      ),
-    };
-
-    final barColor = budgetColor(context, ratio);
+    final monthLabel = '${DateFormat('MMMM').format(overview.month)} Budget';
+    final pillColor = left >= 0
+        ? FinanceColors.incomeOf(context)
+        : FinanceColors.expenseOf(context);
 
     return AppCard(
       radius: AppTheme.radius,
       showShadow: false,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpace.lg,
-        vertical: 14,
-      ),
+      padding: const EdgeInsets.all(AppSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                left >= 0 ? 'Remaining budget' : 'Over budget by',
-                style: theme.textTheme.labelMedium?.copyWith(color: dim),
-              ),
-              const Spacer(),
-              if (showStatus)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: isDark ? 0.18 : 0.12),
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
-                  child: Text(
-                    statusLabel,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w700,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      monthLabel,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: dim,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: AnimatedMoney(
+                        limit,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              if (onEditBudget != null) ...[
-                if (showStatus) const SizedBox(width: 6),
+              ),
+              if (onEditBudget != null)
                 IconButton(
                   onPressed: onEditBudget,
                   tooltip: 'Edit budget',
                   visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints.tightFor(
-                    width: 28,
-                    height: 28,
+                    width: 32,
+                    height: 32,
                   ),
                   padding: EdgeInsets.zero,
-                  icon: Icon(AppIcons.editOutlined, size: 17, color: dim),
+                  icon: Icon(AppIcons.editOutlined, size: 19, color: dim),
                 ),
-              ],
             ],
           ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: AnimatedMoney(
-              left.abs(),
-              style: theme.textTheme.headlineMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: left >= 0
-                    ? scheme.onSurface
-                    : FinanceColors.expenseOf(context),
+          const SizedBox(height: AppSpace.md),
+          Center(
+            child: SizedBox.square(
+              dimension: 176,
+              child: CustomPaint(
+                painter: _BudgetDonutPainter(
+                  segments: segments,
+                  limitPaise: limit,
+                  spentPaise: spent,
+                  trackColor: scheme.outlineVariant.withValues(
+                    alpha: isDark ? 0.25 : 0.35,
+                  ),
+                ),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Total Expenses',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: dim,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedMoney(
+                            spent,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpace.md),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
+              Text(
+                left >= 0 ? 'Left to Spend:' : 'Over Budget:',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: dim,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: AppSpace.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: pillColor.withValues(alpha: isDark ? 0.18 : 0.12),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  border: Border.all(
+                    color: pillColor.withValues(alpha: 0.45),
+                    width: 0.8,
+                  ),
+                ),
                 child: Text(
-                  '${Money.format(spent)} of ${Money.format(limit)} spent',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: dim,
+                  Money.format(left.abs()),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: pillColor,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                pctText,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: ratio > 1
-                      ? FinanceColors.expenseOf(context)
-                      : scheme.onSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 8),
-          BudgetProgressBar(ratio: ratio, color: barColor, height: 6),
-          if (!overview.isCompletedMonth) ...[
-            const SizedBox(height: 10),
-            Divider(
-              height: 1,
-              color: scheme.outlineVariant.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 10),
-            IntrinsicHeight(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Daily allowance',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: dim,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          overview.daysLeft > 0 && overview.isCurrentMonth
-                              ? Money.format(overview.perDayPaise)
-                              : '—',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  VerticalDivider(
-                    width: 24,
-                    thickness: 1,
-                    color: scheme.outlineVariant.withValues(alpha: 0.3),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Days remaining',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: dim,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${overview.daysLeft} ${overview.daysLeft == 1 ? 'day' : 'days'}',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
+}
+
+class _BudgetDonutPainter extends CustomPainter {
+  const _BudgetDonutPainter({
+    required this.segments,
+    required this.limitPaise,
+    required this.spentPaise,
+    required this.trackColor,
+  });
+
+  final List<BudgetDonutSegment> segments;
+  final int limitPaise;
+  final int spentPaise;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 24.0;
+    final rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+
+    canvas.drawArc(rect, 0, math.pi * 2, false, trackPaint);
+
+    final totalBasis = math.max(limitPaise, spentPaise);
+    if (totalBasis <= 0 || spentPaise <= 0) return;
+
+    var startAngle = -math.pi / 2;
+    for (final seg in segments) {
+      if (seg.paise <= 0) continue;
+      final sweep = (seg.paise / totalBasis) * math.pi * 2;
+      final segPaint = Paint()
+        ..color = seg.color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.butt;
+      canvas.drawArc(rect, startAngle, sweep, false, segPaint);
+      startAngle += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BudgetDonutPainter oldDelegate) =>
+      oldDelegate.limitPaise != limitPaise ||
+      oldDelegate.spentPaise != spentPaise ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.segments.length != segments.length;
 }

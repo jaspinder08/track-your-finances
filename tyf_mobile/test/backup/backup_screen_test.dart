@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:tyf_mobile/app/theme/app_theme.dart';
 import 'package:tyf_mobile/app/theme/theme_controller.dart';
-import 'package:tyf_mobile/features/account/screens/profile_screen.dart';
+import 'package:tyf_mobile/app/shell/profile_menu_screen.dart';
 import 'package:tyf_mobile/features/backup/backup_controller.dart';
 import 'package:tyf_mobile/features/backup/backup_files.dart';
 import 'package:tyf_mobile/features/backup/backup_repository.dart';
@@ -22,7 +22,7 @@ class _FakeBackupFiles extends BackupFiles {
 }
 
 void main() {
-  Future<Widget> buildProfileScreen() async {
+  Future<Widget> buildProfileMenuScreen() async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final repo = BackupRepository(
@@ -37,54 +37,59 @@ void main() {
       ],
       child: MaterialApp(
         theme: AppTheme.light(AccentColor.blue),
-        home: const ProfileScreen(),
+        home: const ProfileMenuScreen(),
       ),
     );
   }
 
-  testWidgets('ProfileScreen displays Backup & Restore, Export CSV, and report without Google card', (
-    tester,
-  ) async {
-    await tester.pumpWidget(await buildProfileScreen());
-    await tester.pumpAndSettle();
+  testWidgets(
+    'ProfileMenuScreen displays Backup & Restore, Export CSV, and report without Google card',
+    (tester) async {
+      await tester.pumpWidget(await buildProfileMenuScreen());
+      await tester.pumpAndSettle();
 
-    expect(find.text('Backup & Restore'), findsOneWidget);
-    expect(find.text('Export to CSV'), findsOneWidget);
-    expect(find.text('Download financial report'), findsOneWidget);
-    expect(find.text('Connect Google Account'), findsNothing);
-  });
+      expect(find.text('Backup & Restore'), findsOneWidget);
+      expect(find.text('Export to CSV'), findsOneWidget);
+      expect(find.text('Download financial report'), findsOneWidget);
+      expect(find.text('Connect Google Account'), findsNothing);
+      await tester.tap(find.text('Backup & Restore'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BackupSettingsScreen), findsOneWidget);
+    },
+  );
 
-  testWidgets('BackupSettingsScreen hides Drive controls when disconnected & shows local card', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
-    final repo = BackupRepository(
-      DatabaseHelper.instance,
-      prefs,
-      files: _FakeBackupFiles(),
-    );
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          backupRepositoryProvider.overrideWithValue(repo),
-        ],
-        child: MaterialApp(
-          theme: AppTheme.light(AccentColor.blue),
-          home: const BackupSettingsScreen(),
+  testWidgets(
+    'BackupSettingsScreen hides Drive controls when disconnected & shows local card',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = BackupRepository(
+        DatabaseHelper.instance,
+        prefs,
+        files: _FakeBackupFiles(),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            backupRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light(AccentColor.blue),
+            home: const BackupSettingsScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Connect Google Account'), findsOneWidget);
-    expect(find.text('Export Backup'), findsOneWidget);
-    expect(find.text('Restore Backup'), findsOneWidget);
-    expect(find.text('Last Google Drive backup'), findsNothing);
-    expect(find.text('Automatic backup'), findsNothing);
-    expect(find.text('Back up now'), findsNothing);
-  });
+      expect(find.text('Connect Google Account'), findsOneWidget);
+      expect(find.text('Export Backup'), findsOneWidget);
+      expect(find.text('Restore Backup'), findsOneWidget);
+      expect(find.text('Last Google Drive backup'), findsNothing);
+      expect(find.text('Automatic backup'), findsNothing);
+      expect(find.text('Back up now'), findsNothing);
+    },
+  );
 
   test('BackupSnapshot computes accurate preview counts', () {
     final snapshot = BackupSnapshot(
@@ -114,9 +119,24 @@ void main() {
           {'id': '6', 'type': 'goal', 'is_deleted': 0},
         ],
         'category_budgets': [
-          {'id': 'b1', 'month_key': '2026-12', 'category': '__overall__', 'is_deleted': 0},
-          {'id': 'b2', 'month_key': '2026-12', 'category': 'Food', 'is_deleted': 0},
-          {'id': 'b3', 'month_key': 'recurring', 'category': '__overall__', 'is_deleted': 0},
+          {
+            'id': 'b1',
+            'month_key': '2026-12',
+            'category': '__overall__',
+            'is_deleted': 0,
+          },
+          {
+            'id': 'b2',
+            'month_key': '2026-12',
+            'category': 'Food',
+            'is_deleted': 0,
+          },
+          {
+            'id': 'b3',
+            'month_key': 'recurring',
+            'category': '__overall__',
+            'is_deleted': 0,
+          },
         ],
         'user_categories': [
           {'id': 'c1', 'is_deleted': 0},

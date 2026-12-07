@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/utils/money.dart';
+import '../../features/account/data/account.dart';
+import '../../features/sms/data/pending_sms.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../../core/widgets/round_icon_button.dart';
 import '../../core/design/app_icons.dart';
 
-/// Top bar shared by the main tabs: menu, centered month dropdown (on
+/// Top bar shared by the main tabs: profile, centered month dropdown (on
 /// Calendar) or balance pill (on other tabs), and right action(s).
 final hideBalanceProvider = NotifierProvider<HideBalance, bool>(
   HideBalance.new,
@@ -30,7 +32,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
   const TopBar({
     super.key,
     required int this.balancePaise,
-    required VoidCallback this.onMenu,
+    required VoidCallback this.onProfile,
     required VoidCallback this.onReports,
     this.onBalance,
     this.compact = false,
@@ -46,7 +48,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
   /// and centered title alignment as the main shell's top bar.
   const TopBar.page({super.key, this.title, this.actions, this.leading})
     : balancePaise = null,
-      onMenu = null,
+      onProfile = null,
       onReports = null,
       onBalance = null,
       compact = false,
@@ -56,7 +58,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
       _isPage = true;
 
   final int? balancePaise;
-  final VoidCallback? onMenu;
+  final VoidCallback? onProfile;
   final VoidCallback? onReports;
 
   /// Tapping the balance pill (opens Accounts).
@@ -134,6 +136,10 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
       );
     }
 
+    final name = ref.watch(localProfileNameProvider)?.trim();
+    final initial = name == null || name.isEmpty
+        ? 'Y'
+        : name.characters.first.toUpperCase();
     final hidden = ref.watch(hideBalanceProvider);
     final isCalendar = selectedMonth != null;
     final balance = balancePaise ?? 0;
@@ -147,10 +153,33 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
         children: [
           Row(
             children: [
-              RoundIconButton(
-                icon: AppIcons.menuRounded,
-                onPressed: onMenu!,
-                tooltip: 'Menu',
+              Tooltip(
+                message: 'Profile',
+                child: Semantics(
+                  button: true,
+                  label: 'Open profile',
+                  child: Material(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.14),
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onProfile,
+                      child: SizedBox.square(
+                        dimension: 42,
+                        child: Center(
+                          child: Text(
+                            initial,
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
               const Spacer(),
               if (onScanSms != null) ...[
@@ -158,6 +187,8 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
                   icon: AppIcons.chatText,
                   onPressed: onScanSms!,
                   tooltip: 'Scan SMS',
+                  showDot:
+                      (ref.watch(pendingSmsCountProvider).value ?? 0) > 0,
                 ),
                 const SizedBox(width: 4),
               ],

@@ -420,6 +420,19 @@ final monthSpendProvider = Provider<Map<String, int>>((ref) {
   return _spendIn(ref.watch(entriesProvider).value, m.year, m.month);
 });
 
+/// Expense transaction count per category for the selected budget month.
+final monthCategoryTxCountProvider = Provider<Map<String, int>>((ref) {
+  final m = ref.watch(budgetSelectedMonthProvider);
+  final out = <String, int>{};
+  for (final e in ref.watch(entriesProvider).value ?? const <Entry>[]) {
+    if (e.isDeleted || e.type != EntryType.expense) continue;
+    if (e.date.year != m.year || e.date.month != m.month) continue;
+    final c = e.data.category ?? 'Other';
+    out[c] = (out[c] ?? 0) + 1;
+  }
+  return out;
+});
+
 /// Previous month's expense total per category (for budget suggestions).
 final lastMonthSpendProvider = Provider<Map<String, int>>((ref) {
   final selected = ref.watch(budgetSelectedMonthProvider);

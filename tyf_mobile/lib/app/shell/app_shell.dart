@@ -18,7 +18,8 @@ import '../../features/onboarding/home_hints.dart';
 import '../../features/analytics/analytics_screen.dart';
 import '../../features/backup/backup_controller.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
-import 'app_drawer.dart';
+import 'profile_menu_screen.dart';
+import '../../features/sms/data/pending_sms.dart';
 import 'floating_nav_bar.dart';
 import 'top_bar.dart';
 import '../../core/design/app_icons.dart';
@@ -34,7 +35,6 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _index = 0;
   final _visits = [1, 0, 0, 0];
 
@@ -70,6 +70,7 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      ref.invalidate(pendingSmsCountProvider);
       _runBackgroundMaintenance();
     }
   }
@@ -121,9 +122,15 @@ class _AppShellState extends ConsumerState<AppShell>
           .values
           .fold(0, (s, v) => s + v),
       compact: (_index != 1 && _index != 2) && _scrolled[_index],
-      onScanSms: () =>
-          Navigator.of(context).push(appPageRoute<void>(const SmsScanScreen())),
-      onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+      onScanSms: () async {
+        await Navigator.of(
+          context,
+        ).push(appPageRoute<void>(const SmsScanScreen()));
+        if (mounted) ref.invalidate(pendingSmsCountProvider);
+      },
+      onProfile: () => Navigator.of(
+        context,
+      ).push(appPageRoute<void>(const ProfileMenuScreen())),
       onBalance: () => Navigator.of(
         context,
       ).push(appPageRoute<void>(const AccountsScreen())),
@@ -136,8 +143,6 @@ class _AppShellState extends ConsumerState<AppShell>
       const HistoryScreen(asTab: true),
     ];
     final scaffold = Scaffold(
-      key: _scaffoldKey,
-      drawer: const AppDrawer(),
       extendBody: true, // content scrolls behind the floating nav bar
       body: SafeArea(
         bottom: false,

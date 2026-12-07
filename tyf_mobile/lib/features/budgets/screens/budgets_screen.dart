@@ -92,8 +92,13 @@ class BudgetsView extends ConsumerWidget {
     final overview = ref.watch(budgetOverviewProvider);
     final unbudgeted = ref.watch(unbudgetedSpendProvider);
 
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final segments = <BudgetDonutSegment>[
+      for (final p in progress)
+        if (p.spentPaise > 0)
+          (color: categoryColor(p.budget.category), paise: p.spentPaise),
+      for (final u in unbudgeted)
+        if (u.value > 0) (color: categoryColor(u.key), paise: u.value),
+    ];
 
     return CustomScrollView(
       slivers: [
@@ -154,22 +159,15 @@ class BudgetsView extends ConsumerWidget {
                 FadeSlideIn(
                   child: BudgetSummaryCard(
                     overview: overview,
+                    segments: segments,
                     onEditBudget: () =>
                         showMonthlyBudgetSheet(context, overview: overview),
                   ),
                 ),
-                const SizedBox(height: 14),
-                FadeSlideIn(
-                  index: 2,
-                  child: BudgetCategoryGroup(
-                    progress: progress,
-                    totalLimitPaise: overview.limitPaise,
-                  ),
-                ),
                 if (unbudgeted.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   FadeSlideIn(
-                    index: 3,
+                    index: 2,
                     child: UnbudgetedSpendingCard(
                       unbudgeted: unbudgeted,
                       totalPaise: overview.unbudgetedPaise,
@@ -177,6 +175,14 @@ class BudgetsView extends ConsumerWidget {
                     ),
                   ),
                 ],
+                const SizedBox(height: 16),
+                FadeSlideIn(
+                  index: 3,
+                  child: BudgetCategoryGroup(
+                    progress: progress,
+                    totalLimitPaise: overview.limitPaise,
+                  ),
+                ),
               ],
             ],
           ),

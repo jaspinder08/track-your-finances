@@ -2,6 +2,22 @@
 
 All notable changes to **TYF (Track Your Finances)** are documented in this file.
 
+## [2026-12-07]
+### Mobile (`tyf_mobile`)
+- Restored the original shared Budgets header, reverting the title-only heading change at the user’s request.
+- Grouped related Profile & Settings actions into three shared cards (Your Data, Your Finances, Application), with inset dividers between rows and the editable profile card above.
+- Consolidated the editable profile card, Backup & Restore, CSV export, and PDF report actions into Profile & Settings. Removed the separate Profile screen and made menu actions consistent cards in a single scrolling page.
+- Added a red dot to the header SMS button while detected transactions from the scan page’s 30-day/600-message window remain unadded. Rechecks on incoming SMS, imports, entry changes, scan return, and app resume; viewing messages does not clear it.
+- Replaced the header profile icon with the first letter of the local name, matching the Profile avatar’s accent tint and bold lettering; uses Y (You) when no name is set.
+- Replaced the navigation drawer with a top-left Profile icon opening a full Profile & Settings page. Preserved all former drawer destinations and actions, with back navigation returning through the menu to the current tab.
+
+## [2026-12-07]
+### Mobile (`tyf_mobile`)
+- **Budgets Page UI Redesign:**
+  - Updated [`budget_summary_card.dart`](../tyf_mobile/lib/features/budgets/widgets/budget_summary_card.dart) to render `"{Month} Budget"` + total limit + edit pencil at the top, a category-colored donut ring with `"Total Expenses"` + spent total in the center, and a themed `"Left to Spend:"` pill badge at the bottom inside `AppCard(radius: AppTheme.radius, showShadow: false)`.
+  - Updated [`unbudgeted_spending_card.dart`](../tyf_mobile/lib/features/budgets/widgets/unbudgeted_spending_card.dart) (`Non Budgeted Categories`) and [`budget_category_group.dart`](../tyf_mobile/lib/features/budgets/widgets/budget_category_group.dart) (`Budgeted Categories`) to use individual flat `AppCard` rows showing `CategoryTile`, category name, monthly transaction count (`monthCategoryTxCountProvider` in [`budget_repository.dart`](../tyf_mobile/lib/features/budgets/data/budget_repository.dart)), spent amount, and **`Set now >`** / `out of <limit>`.
+  - Reordered [`budgets_screen.dart`](../tyf_mobile/lib/features/budgets/screens/budgets_screen.dart) so `Non Budgeted Categories` appears above `Budgeted Categories` and wired category donut segments.
+
 ## [2026-12-05]
 ### Mobile (`tyf_mobile`)
 - **Removed app-wide snackbars:** Removed snackbar notifications and theme settings across transactions, backups, sync, budgets, categories, SMS, reports, setup, and support. Removed the snackbar-only transaction Undo action and updated the help copy; retained operation calls, form validation, and progress state.

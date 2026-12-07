@@ -11,12 +11,14 @@ class RoundIconButton extends StatelessWidget {
     required this.onPressed,
     this.tooltip,
     this.badge,
+    this.showDot = false,
   });
 
   final IconData icon;
   final VoidCallback onPressed;
   final String? tooltip;
   final int? badge;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +42,9 @@ class RoundIconButton extends StatelessWidget {
     );
     if (tooltip != null) {
       button = Tooltip(message: tooltip!, child: button);
+    }
+    if (showDot) {
+      return Badge(backgroundColor: Colors.red, smallSize: 8, child: button);
     }
     if (badge == null || badge == 0) return button;
     return Badge.count(
