@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:path/path.dart' as p;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -94,6 +96,14 @@ class _FakeDriveClient implements DriveAppDataClient {
   }
 }
 
+class _FakeFinancialPrefsSync implements FinancialPrefsSync {
+  @override
+  Future<void> sync(String uid, SharedPreferences prefs) async {}
+
+  @override
+  Future<void> deleteRemoteCollections(String uid) async {}
+}
+
 class _FakeRemoteStore implements RemoteStore {
   final Map<String, Map<String, Map<String, Object?>>> collections = {};
 
@@ -137,10 +147,21 @@ void main() {
     );
   });
 
+  int dbSeq = 0;
+  Future<DatabaseHelper> isolatedDb() async {
+    final dir = await Directory.systemTemp.createTemp('tyf_p2_6_');
+    addTearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+    final db = DatabaseHelper.withName(p.join(dir.path, 'test_${++dbSeq}.db'));
+    addTearDown(db.close);
+    return db;
+  }
+
   test('Phase 2: BackupKeyManager + TYFBackup/2 round-trip & cross-device unwrap', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.withName(inMemoryDatabasePath);
+    final db = await isolatedDb();
     final entryRepo = SqliteEntryRepository(db);
     await entryRepo.add(
       EntryDraft(
@@ -210,7 +231,7 @@ void main() {
   test('Phase 2: AutoBackupService deduplicates unchanged snapshots & enforces retention', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.withName(inMemoryDatabasePath);
+    final db = await isolatedDb();
     final tempDir = await Directory.systemTemp.createTemp('tyf_auto_test_');
     addTearDown(() => tempDir.delete(recursive: true));
 
@@ -281,6 +302,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         remoteStoreProvider.overrideWithValue(remote),
+        financialPrefsSyncProvider.overrideWithValue(_FakeFinancialPrefsSync()),
         googleAuthClientProvider.overrideWithValue(fakeAuth),
       ],
     );
@@ -300,7 +322,7 @@ void main() {
   test('Phase 4: DriveBackupService uploads, lists, downloads, and prunes only auto backups', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.withName(inMemoryDatabasePath);
+    final db = await isolatedDb();
     final keyManager = BackupKeyManager(InMemorySecureKeyStore());
     await keyManager.setupRecoveryPassphrase('drive-test-passphrase');
 
@@ -343,7 +365,7 @@ void main() {
   test('Phase 5: SyncController pauses after restore and reconciles datasets', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
-    final db = DatabaseHelper.withName(inMemoryDatabasePath);
+    final db = await isolatedDb();
     final remote = _FakeRemoteStore();
     final fakeAuth = _FakeGoogleAuthClient();
 
@@ -351,6 +373,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         remoteStoreProvider.overrideWithValue(remote),
+        financialPrefsSyncProvider.overrideWithValue(_FakeFinancialPrefsSync()),
         googleAuthClientProvider.overrideWithValue(fakeAuth),
       ],
     );

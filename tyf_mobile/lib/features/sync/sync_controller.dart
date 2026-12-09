@@ -131,6 +131,64 @@ class SharedPrefsSyncPrefs implements SyncPrefs {
   Future<void> remove(String key) => _prefs.remove(key);
 }
 
+abstract class FinancialPrefsSync {
+  Future<void> sync(String uid, SharedPreferences prefs);
+  Future<void> deleteRemoteCollections(String uid);
+}
+
+class FirestoreFinancialPrefsSync implements FinancialPrefsSync {
+  @override
+  Future<void> sync(String uid, SharedPreferences prefs) async {
+    final doc = FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('meta')
+        .doc('preferences');
+    final snap = await doc.get(const GetOptions(source: Source.server));
+    final localUpdated = prefs.getString('financial_prefs_updated_at') ?? '';
+    final remoteData = snap.data();
+    final remoteUpdated = (remoteData?['updated_at'] as String?) ?? '';
+
+    if (remoteData != null && remoteUpdated.compareTo(localUpdated) > 0) {
+      final accs = remoteData['setup_accounts'];
+      if (accs is List) {
+        await prefs.setStringList(
+          SetupKeys.accounts,
+          accs.whereType<String>().toList(),
+        );
+      }
+      final budget = remoteData['setup_budget_total'];
+      if (budget is int) await prefs.setInt(SetupKeys.budgetTotal, budget);
+      final monthStart = remoteData['month_start_day'];
+      if (monthStart is int) await prefs.setInt('month_start_day', monthStart);
+      await prefs.setString('financial_prefs_updated_at', remoteUpdated);
+    } else {
+      final now = DateTime.now().toUtc().toIso8601String();
+      await doc.set({
+        'setup_accounts': prefs.getStringList(SetupKeys.accounts) ?? const [],
+        'setup_budget_total': prefs.getInt(SetupKeys.budgetTotal),
+        'month_start_day': prefs.getInt('month_start_day'),
+        'updated_at': localUpdated.isEmpty ? now : localUpdated,
+      });
+    }
+  }
+
+  @override
+  Future<void> deleteRemoteCollections(String uid) async {
+    final db = FirebaseFirestore.instance;
+    for (final col in const ['entries', 'budgets', 'categories']) {
+      final snap = await db.collection('users').doc(uid).collection(col).get();
+      for (final d in snap.docs) {
+        await d.reference.delete();
+      }
+    }
+  }
+}
+
+final financialPrefsSyncProvider = Provider<FinancialPrefsSync>(
+  (ref) => FirestoreFinancialPrefsSync(),
+);
+
 final remoteStoreProvider = Provider<RemoteStore>((ref) => FirestoreRemoteStore());
 
 final syncControllerProvider =
@@ -277,7 +335,7 @@ class SyncController extends Notifier<SyncControllerState> {
     final db = await DatabaseHelper.instance.database;
 
     if (resolution == FirstSyncResolution.keepLocalReplaceCloud) {
-      await _deleteRemoteCollections(uid);
+      await ref.read(financialPrefsSyncProvider).deleteRemoteCollections(uid);
       for (final s in syncSpecs) {
         await prefs.remove('sync_cursor_${uid}_${s.collection}');
         await db.update(s.table, {'sync_status': 'pending_update'});
@@ -347,7 +405,7 @@ class SyncController extends Notifier<SyncControllerState> {
         SharedPrefsSyncPrefs(prefs),
       );
       final result = await engine.sync();
-      await _syncFinancialPreferences(uid);
+      await ref.read(financialPrefsSyncProvider).sync(uid, prefs);
       final now = DateTime.now().toUtc();
       await prefs.setString(kLastSyncAt, now.toIso8601String());
       await prefs.remove(kLastSyncError);
@@ -454,6 +512,17 @@ class SyncController extends Notifier<SyncControllerState> {
           batch.delete(doc.reference);
         }
         await batch.commit();
+      }
+    }
+  }
+
+  @override
+  Future<void> deleteRemoteCollections(String uid) async {
+    final db = FirebaseFirestore.instance;
+    for (final col in const ['entries', 'budgets', 'categories']) {
+      final snap = await db.collection('users').doc(uid).collection(col).get();
+      for (final d in snap.docs) {
+        await d.reference.delete();
       }
     }
   }

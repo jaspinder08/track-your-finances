@@ -18,9 +18,10 @@
 
 ## Active / Next Tasks
 - [x] **Feature `data/` Consistency:** Moved `accounts/account_balances.dart` and `analytics/analytics_data.dart` into their respective `data/` folders and updated all imports.
-- [x] **Static Analysis:** `flutter analyze` passes with **0 issues** across both `lib/` and `test/`.
+- [x] **Backup & Sync Test Isolation:** Isolated SQLite DBs in `phase2_to_6_test.dart` and injected `FinancialPrefsSync` into `SyncController` (**5/5 passed**).
+- [x] **Onboarding Discovery Hang Resolved:** Injected `_FakeBackupDiscoveryService` in `discovery_and_external_backup_test.dart`; full `flutter test` suite now terminates cleanly (**125 passed, 13 failed, 0 skipped** in 2m0s).
 - [x] **Manual Testing Checklist:** Created `docs/MANUAL_TESTING_CHECKLIST.md` covering all MVP modules.
-- [ ] **Remaining Phase 0 Blockers:** Isolate `BackupKeyManager` test DB & `SyncController._syncFinancialPreferences` Firestore mock in `phase2_to_6_test.dart`, resolve `discovery_and_external_backup_test.dart` widget hang, and complete manual device verification (`docs/MANUAL_TESTING_CHECKLIST.md`).
+- [ ] **Remaining Phase 0 Blockers:** Clean up 2 unused methods in `sync_controller.dart` (`_syncFinancialPreferences`, `_deleteRemoteCollections`), triage the 13 remaining test failures (e.g., `path_provider` mock in `local_backup_test.dart`, `"Restore a backup"` finder in `account_test.dart`), and complete manual device verification (`docs/MANUAL_TESTING_CHECKLIST.md`).
 - [ ] **MVP 1 Mandatory Release Requirement — Family Sharing:** Implement Personal/Family onboarding, game-style invitation codes, dual-scope offline-first sync (`My Finances` / `Our Finances`), member-wise filtering, and combined analytics (starts after Phase 0 manual verification).
 
 ## Known Blockers / Environment Notes

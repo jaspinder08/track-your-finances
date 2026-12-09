@@ -84,6 +84,20 @@ class _FakeExternalDriver implements ExternalBackupDriver {
   }
 }
 
+class _FakeBackupDiscoveryService implements BackupDiscoveryService {
+  _FakeBackupDiscoveryService(this.result);
+  final BackupDiscoveryResult result;
+
+  @override
+  Future<BackupDiscoveryResult> discover({
+    bool forceRefresh = false,
+    Duration timeout = const Duration(seconds: 12),
+  }) async => result;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
@@ -251,19 +265,8 @@ void main() {
   testWidgets('BackupDiscoveryScreen transitions to onboarding when no backup is found', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final tempDir = await Directory.systemTemp.createTemp('tyf_disc_widget_');
-    addTearDown(() => tempDir.delete(recursive: true));
-    final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
-
-    final auto = AutoBackupService(
-      BackupRepository(db, prefs),
-      BackupKeyManager(InMemorySecureKeyStore()),
-      prefs,
-      autoDirOverride: () async => tempDir,
-    );
-    final discovery = BackupDiscoveryService(
-      preferences: prefs,
-      autoBackup: auto,
+    final discovery = _FakeBackupDiscoveryService(
+      const BackupDiscoveryResult(status: BackupDiscoveryStatus.noBackupFound),
     );
 
     var continuedAsNew = false;
@@ -289,8 +292,6 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pump();
     expect(continuedAsNew, isTrue);
-
-    await db.close();
   });
 
   testWidgets('BackupFoundScreen renders unverified metadata & actions', (tester) async {
