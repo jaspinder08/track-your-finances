@@ -20,7 +20,6 @@ import 'features/sms/sms_watch.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   Intl.defaultLocale = 'en_IN';
   await initializeDateFormatting('en_IN');
   final prefs = await SharedPreferences.getInstance();

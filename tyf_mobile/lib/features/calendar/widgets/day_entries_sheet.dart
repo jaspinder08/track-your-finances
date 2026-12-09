@@ -63,7 +63,7 @@ class DayEntriesSheet extends ConsumerWidget {
                     color: scheme.primary.withValues(
                       alpha: isDark ? 0.18 : 0.10,
                     ),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.hero),
                   ),
                   child: Icon(
                     AppIcons.calendarMonthOutlined,
@@ -99,7 +99,6 @@ class DayEntriesSheet extends ConsumerWidget {
                     shape: const StadiumBorder(),
                     minimumSize: const Size(0, 40),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    visualDensity: VisualDensity.compact,
                   ),
                   onPressed: () => Navigator.pop(context, true),
                   icon: const Icon(AppIcons.add, size: 17),
@@ -168,7 +167,7 @@ class DayEntriesSheet extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
                 decoration: BoxDecoration(
                   color: scheme.cardFill(0.7),
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(AppRadius.cardLarge),
                   border: Border.all(color: scheme.cardBorder),
                   boxShadow: scheme.cardShadow,
                 ),
@@ -181,7 +180,7 @@ class DayEntriesSheet extends ConsumerWidget {
                         color: scheme.primary.withValues(
                           alpha: isDark ? 0.18 : 0.10,
                         ),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AppRadius.hero),
                       ),
                       child: Icon(
                         AppIcons.accountBalanceWalletOutlined,
@@ -291,7 +290,7 @@ class EntryTile extends ConsumerWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(AppRadius.hero),
                 color: color.withValues(alpha: isDark ? 0.18 : 0.12),
               ),
               child: Icon(entry.type.icon, size: 20, color: color),

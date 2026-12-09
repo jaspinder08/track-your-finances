@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/design/surface.dart';
+import '../../core/design/palette.dart';
+import '../../core/design/tokens.dart';
 
 /// One tab in the floating nav bar.
 class NavItem {
@@ -48,7 +50,7 @@ class FloatingNavBar extends StatelessWidget {
               radius: 32,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                height: 46,
+                height: 48,
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -80,12 +82,12 @@ class FloatingNavBar extends StatelessWidget {
           // gradient or coloured glow.
           decoration: BoxDecoration(
             color: light ? Colors.white : scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(32),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(color: scheme.cardBorder),
             boxShadow: light
                 ? const [
                     BoxShadow(
-                      color: Color(0x1A1B2333),
+                      color: AppPalette.shadow,
                       blurRadius: 20,
                       offset: Offset(0, 6),
                       spreadRadius: -4,

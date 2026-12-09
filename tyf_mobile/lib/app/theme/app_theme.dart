@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import '../../core/design/tokens.dart';
 
 /// Accent colours the user can pick in Settings.
 enum AccentColor {
@@ -44,8 +47,56 @@ class FinanceColors {
       _light(context) ? expenseOnLight : expense;
 }
 
-/// Text colour for content on an accent fill: white across all accent themes.
-Color onAccent(Color accent) => Colors.white;
+/// WCAG contrast ratio between two colours (1 to 21).
+double contrastRatio(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+/// [color] made darker ([darken]) or lighter until it reaches [minRatio]
+/// against every one of [backgrounds]. Hue and saturation are kept, so the
+/// accent still looks like the one the user picked.
+Color readableOn(
+  Color color,
+  List<Color> backgrounds, {
+  required bool darken,
+  double minRatio = 4.5,
+}) {
+  var hsl = HSLColor.fromColor(color);
+  for (var i = 0; i < 50; i++) {
+    final c = hsl.toColor();
+    if (backgrounds.every((b) => contrastRatio(c, b) >= minRatio)) return c;
+    hsl = hsl.withLightness(
+      (hsl.lightness + (darken ? -0.02 : 0.02)).clamp(0.0, 1.0),
+    );
+  }
+  return hsl.toColor();
+}
+
+/// Text colour for content on an accent fill: white or near-black, whichever
+/// reads better.
+Color onAccent(Color fill) =>
+    contrastRatio(fill, Colors.white) >=
+        contrastRatio(fill, const Color(0xFF0D0F14))
+    ? Colors.white
+    : const Color(0xFF0D0F14);
+
+/// The accent as used in light mode: deep enough for text and icons on the
+/// white cards and the light canvas (>= 4.5:1), so white button text passes
+/// too.
+Color lightAccent(Color accent) => readableOn(accent, const [
+  Color(0xFFFFFFFF),
+  Color(0xFFF5F6FA),
+], darken: true);
+
+/// The accent as used in dark mode: light enough for text and icons on the
+/// charcoal surfaces (>= 4.5:1).
+Color darkAccent(Color accent) => readableOn(accent, const [
+  Color(0xFF0D0F14),
+  Color(0xFF13161E),
+  Color(0xFF1B1F2A),
+], darken: false);
 
 /// TYF appearance themes: light and dark, with dynamic accent colours
 /// that tint surfaces and backgrounds (see AppBackground).
@@ -59,8 +110,8 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: accent.color,
       brightness: brightness,
-      primary: accent.color,
-      onPrimary: onAccent(accent.color),
+      primary: lightAccent(accent.color),
+      onPrimary: onAccent(lightAccent(accent.color)),
       // Crisp white and neutral grey surfaces so cards read as clean paper
       // and the accent is used strictly for interactive highlights.
       surface: const Color(0xFFFFFFFF),
@@ -76,6 +127,13 @@ class AppTheme {
     );
 
     return ThemeData(
+      // Android: predictive Back (the page follows the back gesture).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: 'Inter',
@@ -96,7 +154,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.listCard)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -121,7 +179,7 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
@@ -129,19 +187,19 @@ class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.outlineVariant, width: 0.75),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.outlineVariant, width: 0.75),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.primary, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.error, width: 0.75),
         ),
       ),
@@ -150,7 +208,7 @@ class AppTheme {
           side: const WidgetStatePropertyAll(BorderSide.none),
           shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(8)),
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
             ),
           ),
           minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
@@ -176,7 +234,7 @@ class AppTheme {
       ),
 
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         showCheckmark: false,
         selectedColor: scheme.primary.withValues(alpha: 0.14),
         side: BorderSide(color: scheme.outlineVariant),
@@ -196,7 +254,7 @@ class AppTheme {
         focusElevation: 0,
         hoverElevation: 0,
         highlightElevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         extendedTextStyle: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w600,
@@ -210,10 +268,10 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: accent.color,
       brightness: brightness,
-      primary: accent.color,
+      primary: darkAccent(accent.color),
       // Readable text on the accent in both themes (M3's dark onPrimary
       // is a dark tint that reads poorly on a saturated accent).
-      onPrimary: onAccent(accent.color),
+      onPrimary: onAccent(darkAccent(accent.color)),
       // Neutral charcoal surfaces without accent wash.
       surface: const Color(0xFF13161E),
       surfaceContainerLow: const Color(0xFF161A23),
@@ -223,6 +281,13 @@ class AppTheme {
     );
 
     return ThemeData(
+      // Android: predictive Back (the page follows the back gesture).
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: 'Inter',
@@ -244,7 +309,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.listCard)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -269,7 +334,7 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
@@ -277,19 +342,19 @@ class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.outlineVariant, width: 0.75),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.outlineVariant, width: 0.75),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.primary, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.hero),
           borderSide: BorderSide(color: scheme.error, width: 0.75),
         ),
       ),
@@ -300,7 +365,7 @@ class AppTheme {
           side: const WidgetStatePropertyAll(BorderSide.none),
           shape: const WidgetStatePropertyAll(
             RoundedRectangleBorder(
-              borderRadius: BorderRadius.all(Radius.circular(8)),
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
             ),
           ),
           minimumSize: const WidgetStatePropertyAll(Size(0, 46)),
@@ -326,7 +391,7 @@ class AppTheme {
       ),
 
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         showCheckmark: false,
         selectedColor: scheme.primary.withValues(alpha: 0.14),
         side: BorderSide(color: scheme.outlineVariant),
@@ -346,7 +411,7 @@ class AppTheme {
         focusElevation: 0,
         hoverElevation: 0,
         highlightElevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
         extendedTextStyle: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w600,

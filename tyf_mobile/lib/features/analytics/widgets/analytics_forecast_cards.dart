@@ -10,6 +10,7 @@ import '../../../core/utils/money.dart';
 import '../data/analytics_data.dart';
 import '../services/forecast_engine.dart';
 import 'analytics_panel.dart';
+import '../../../core/design/palette.dart';
 
 /// End-of-month expense projection with visual trajectory chart (solid actuals,
 /// dotted projection, budget reference line, and today marker) plus an
@@ -35,8 +36,8 @@ class _EndOfMonthForecastCardState extends State<EndOfMonthForecastCard> {
     final isPreliminary =
         forecast.sufficiency == ForecastSufficiency.preliminary;
     final warningColor = theme.brightness == Brightness.light
-        ? const Color(0xFFB45309)
-        : const Color(0xFFF59E0B);
+        ? AppPalette.warningOnLight
+        : AppPalette.warning;
 
     return AnalyticsPanel(
       icon: AppIcons.showChartRounded,

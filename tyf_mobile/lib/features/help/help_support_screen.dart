@@ -9,6 +9,7 @@ import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/option_row.dart';
 import '../support/support.dart';
 import 'how_to_screen.dart';
+import '../../core/design/palette.dart';
 
 /// Consolidated Help & Support page.
 class HelpSupportScreen extends StatelessWidget {
@@ -59,7 +60,7 @@ class HelpSupportScreen extends StatelessWidget {
           ],
           OptionRow(
             icon: AppIcons.starOutline,
-            color: const Color(0xFFE8A93A),
+            color: AppPalette.amber,
             title: 'Rate TYF',
             subtitle: 'Enjoying TYF? Leave a review',
             onTap: () async {

@@ -13,6 +13,7 @@ import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../data/calendar_month_provider.dart';
 import '../widgets/day_entries_sheet.dart';
+import '../../../core/design/palette.dart';
 
 enum _CalendarFilter { all, income, expense }
 
@@ -249,7 +250,7 @@ class _CalendarToolbar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         border: Border.all(
                           color: heatmapOn
-                              ? const Color(0xFFF5A97F).withValues(alpha: 0.6)
+                              ? AppPalette.heat.withValues(alpha: 0.6)
                               : scheme.cardBorder,
                           width: 0.75,
                         ),
@@ -263,7 +264,7 @@ class _CalendarToolbar extends StatelessWidget {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: heatmapOn
-                                  ? const Color(0xFFE07A48)
+                                  ? AppPalette.heatStrong
                                   : scheme.onSurfaceVariant.withValues(
                                       alpha: 0.6,
                                     ),
@@ -355,7 +356,7 @@ class _DayCell extends StatelessWidget {
 
   Color? _heatmapColor(bool light) {
     if (!heatmapOn || !inMonth || expense <= 0) return null;
-    const peach = Color(0xFFF5A97F);
+    const peach = AppPalette.heat;
     if (heat <= 0.33) {
       return peach.withValues(alpha: light ? 0.12 : 0.10);
     }

@@ -16,7 +16,17 @@ class TabVisit extends InheritedWidget {
   bool updateShouldNotify(TabVisit old) => old.visits != visits;
 }
 
-/// A rupee amount that counts up from zero, and glides to new values.
+/// The phone's "Remove animations" setting (Android) or Reduce Motion (iOS).
+bool reduceMotion(BuildContext context) =>
+    MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+
+/// [d], or no duration at all when the user has asked for less motion.
+Duration motionDuration(BuildContext context, Duration d) =>
+    reduceMotion(context) ? Duration.zero : d;
+
+/// A rupee amount. Shows its value straight away (the number is the content,
+/// so the user never waits to read it) and glides to new values when it
+/// changes, unless the user has asked for less motion.
 class AnimatedMoney extends StatelessWidget {
   const AnimatedMoney(this.paise, {super.key, this.style});
   final int paise;
@@ -24,9 +34,10 @@ class AnimatedMoney extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    key: ValueKey(TabVisit.of(context)),
-    tween: Tween(begin: 0, end: paise.toDouble()),
-    duration: const Duration(milliseconds: 900),
+    // begin == end: no count-up on first show; later changes animate from
+    // the current value.
+    tween: Tween(begin: paise.toDouble(), end: paise.toDouble()),
+    duration: motionDuration(context, const Duration(milliseconds: 600)),
     curve: Curves.easeOutCubic,
     builder: (_, v, _) => Text(Money.format(v.round()), style: style),
   );
@@ -43,9 +54,10 @@ class FadeSlideIn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (reduceMotion(context)) return child;
     final delay = (index * _step).clamp(0.0, 0.6);
+    // Plays once when the block first appears, not on every tab visit.
     return TweenAnimationBuilder<double>(
-      key: ValueKey(TabVisit.of(context)),
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: 450 + (delay * 1000).round()),
       curve: Interval(delay / (0.45 + delay), 1, curve: Curves.easeOutCubic),

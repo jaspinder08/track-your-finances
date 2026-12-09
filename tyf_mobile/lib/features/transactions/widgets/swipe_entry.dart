@@ -57,7 +57,8 @@ class SwipeEntry extends ConsumerWidget {
           await duplicateEntry(context, ref, entry);
           return false;
         }
-        return true;
+        // No Undo bar in TYF, so deleting asks first.
+        return confirmDeleteEntry(context, entry);
       },
       onDismissed: (_) => deleteEntry(context, ref, entry),
       child: child,
@@ -65,29 +66,40 @@ class SwipeEntry extends ConsumerWidget {
   }
 }
 
-/// Deletes [entry].
+/// Asks before deleting [entry]. Returns true if the user confirmed.
+Future<bool> confirmDeleteEntry(BuildContext context, Entry entry) async {
+  final name = entry.data.name ?? entry.data.category ?? 'this entry';
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Delete transaction?'),
+      content: Text('"$name" will be removed from TYF.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: TextButton.styleFrom(
+            foregroundColor: FinanceColors.expenseOf(ctx),
+          ),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+/// Deletes [entry] (callers confirm first, see [confirmDeleteEntry]).
 Future<void> deleteEntry(
   BuildContext context,
   WidgetRef ref,
   Entry entry,
 ) async {
   HapticFeedback.mediumImpact();
-
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  final notifier = ref.read(entriesProvider.notifier);
-  await notifier.delete(entry.id);
-  messenger?.hideCurrentSnackBar();
-  messenger?.showSnackBar(
-    SnackBar(
-      content: Text(
-        'Deleted ${entry.data.name ?? entry.data.category ?? 'entry'}',
-      ),
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () => notifier.restore(entry.id),
-      ),
-    ),
-  );
+  await ref.read(entriesProvider.notifier).delete(entry.id);
 }
 
 /// Adds a copy of [entry] dated today.

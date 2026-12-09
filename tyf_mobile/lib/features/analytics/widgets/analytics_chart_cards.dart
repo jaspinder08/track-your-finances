@@ -103,13 +103,18 @@ class _AnalyticsIncomeVsExpenseState extends State<AnalyticsIncomeVsExpense> {
               ),
             ),
           LayoutBuilder(
-            builder: (context, box) => GestureDetector(
+            builder: (context, box) => Stack(
+              children: [
+                GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: (d) => _pickAt(d.localPosition, box.maxWidth),
               child: TweenAnimationBuilder<double>(
                 key: ValueKey('${TabVisit.of(context)}${widget.buckets.length}'),
                 tween: Tween(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 800),
+                duration: motionDuration(
+        context,
+        const Duration(milliseconds: 800),
+      ),
                 curve: Curves.easeOutCubic,
                 builder: (context, t, _) => SizedBox(
                   height: 145,
@@ -127,11 +132,40 @@ class _AnalyticsIncomeVsExpenseState extends State<AnalyticsIncomeVsExpense> {
                 ),
               ),
             ),
+                // Screen readers: one node per bar, over the same columns as
+                // the painted bars (after the 36px axis), each announcing its
+                // amounts and selectable like a tap on the bar.
+                Positioned.fill(
+                  left: 36,
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < widget.buckets.length; i++)
+                        Expanded(
+                          child: Semantics(
+                            button: true,
+                            selected: _selected == i,
+                            label: _bucketLabel(widget.buckets[i]),
+                            onTap: () => setState(
+                              () => _selected = _selected == i ? null : i,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
+
+  String _bucketLabel(ChartBucket b) => !b.hasData
+      ? '${b.tooltipLabel}: nothing recorded'
+      : '${b.tooltipLabel}: income ${Money.format(b.income)}, '
+            'spending ${Money.format(b.expense)}';
 }
 
 class _BarsPainter extends CustomPainter {
@@ -189,8 +223,8 @@ class _BarsPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndCorners(
             rect,
-            topLeft: const Radius.circular(3),
-            topRight: const Radius.circular(3),
+            topLeft: const Radius.circular(AppRadius.xs),
+            topRight: const Radius.circular(AppRadius.xs),
           ),
           Paint()..color = dimmed ? c.withValues(alpha: 0.3) : c,
         );
@@ -269,7 +303,6 @@ class _AnalyticsTrendCardState extends State<AnalyticsTrendCard> {
                       ChoiceChip(
                         label: Text(m.label),
                         selected: _metric == m,
-                        visualDensity: VisualDensity.compact,
                         onSelected: (_) => setState(() => _metric = m),
                       ),
                   ],
@@ -280,7 +313,10 @@ class _AnalyticsTrendCardState extends State<AnalyticsTrendCard> {
                     '${TabVisit.of(context)}${widget.buckets.length}$_metric',
                   ),
                   tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 650),
+                  duration: motionDuration(
+        context,
+        const Duration(milliseconds: 650),
+      ),
                   curve: Curves.easeOutCubic,
                   builder: (context, t, _) => SizedBox(
                     height: 140,
@@ -432,7 +468,7 @@ class _LinePainter extends CustomPainter {
           text: label,
           style: TextStyle(
             color: onLine,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w700,
             fontFamily: 'Inter',
           ),

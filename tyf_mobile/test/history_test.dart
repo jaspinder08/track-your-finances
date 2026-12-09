@@ -107,7 +107,7 @@ void main() {
     },
   );
 
-  testWidgets('swipe left deletes, Undo brings it back', (tester) async {
+  testWidgets('swipe left asks, then deletes; Cancel keeps it', (tester) async {
     final repo = InMemoryEntryRepository();
     await repo.add(
       EntryDraft(
@@ -132,13 +132,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Swiggy'), findsOneWidget);
 
+    // Cancel: the entry stays.
     await tester.drag(find.text('Swiggy'), const Offset(-600, 0));
     await tester.pumpAndSettle();
-    expect(find.text('Swiggy'), findsNothing);
-    expect(find.text('Undo'), findsOneWidget);
-
-    await tester.tap(find.text('Undo'));
+    expect(find.text('Delete transaction?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Swiggy'), findsOneWidget);
+
+    // Confirm: it's deleted, with no snackbar.
+    await tester.drag(find.text('Swiggy'), const Offset(-600, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Swiggy'), findsNothing);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }

@@ -13,6 +13,7 @@ import '../transactions/data/transaction_options.dart';
 import '../transactions/widgets/swipe_entry.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
+import '../../core/design/palette.dart';
 
 /// What the History list is narrowed to.
 @immutable
@@ -501,7 +502,7 @@ class _TxCard extends ConsumerWidget {
     final (sign, typeColor, _) = switch (entry.type) {
       EntryType.income => ('+', FinanceColors.incomeOf(context), 'Income'),
       EntryType.expense => ('−', FinanceColors.expenseOf(context), 'Expense'),
-      EntryType.goal => ('', const Color(0xFF8B5CF6), 'Goal'),
+      EntryType.goal => ('', AppPalette.deepViolet, 'Goal'),
       _ => ('', scheme.primary, 'Transfer'),
     };
 
@@ -528,7 +529,7 @@ class _TxCard extends ConsumerWidget {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(13),
+                            borderRadius: BorderRadius.circular(AppRadius.hero),
                             color: typeColor.withValues(alpha: 0.15),
                           ),
                           child: Icon(entry.type.icon, color: typeColor),
@@ -608,7 +609,12 @@ class _TxCard extends ConsumerWidget {
                 onSelected: (v) => switch (v) {
                   'edit' => showAddTransactionScreen(context, editing: entry),
                   'copy' => duplicateEntry(context, ref, entry),
-                  _ => deleteEntry(context, ref, entry),
+                  _ => () async {
+                    if (await confirmDeleteEntry(context, entry) &&
+                        context.mounted) {
+                      await deleteEntry(context, ref, entry);
+                    }
+                  }(),
                 },
                 itemBuilder: (_) => const [
                   PopupMenuItem(value: 'edit', child: Text('Edit')),

@@ -48,9 +48,7 @@ class BudgetCategoryGroup extends ConsumerWidget {
                     horizontal: 6,
                     vertical: 2,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
+                  minimumSize: const Size(48, 48),
                 ),
                 onPressed: () => Navigator.of(
                   context,

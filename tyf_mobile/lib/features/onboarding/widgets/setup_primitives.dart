@@ -123,7 +123,7 @@ class SetupStepShell extends StatelessWidget {
                             color: i < step
                                 ? scheme.primary
                                 : scheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(3),
+                            borderRadius: BorderRadius.circular(AppRadius.xs),
                           ),
                         ),
                       ),

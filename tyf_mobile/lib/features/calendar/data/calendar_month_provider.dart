@@ -9,6 +9,7 @@ import '../../accounts/data/account_balances.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
+import '../../../core/design/tokens.dart';
 
 /// Holds the currently viewed month on the Calendar tab so both the TopBar
 /// month dropdown and CalendarScreen stay in sync.
@@ -256,7 +257,7 @@ class _MonthPickerSheetState extends State<_MonthPickerSheet> {
                     ? scheme.primary
                     : scheme.surfaceContainerHigh.withValues(alpha: 0.65),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
                   side: BorderSide(
                     color: isSelected
                         ? scheme.primary
@@ -266,7 +267,7 @@ class _MonthPickerSheetState extends State<_MonthPickerSheet> {
                   ),
                 ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppRadius.hero),
                   onTap: () => widget.onSelected(DateTime(_year, monthNum)),
                   child: Center(
                     child: Text(

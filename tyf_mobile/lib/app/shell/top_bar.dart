@@ -9,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
 import '../../core/widgets/round_icon_button.dart';
 import '../../core/design/app_icons.dart';
+import '../../core/design/tokens.dart';
 
 /// Top bar shared by the main tabs: profile, centered month dropdown (on
 /// Calendar) or balance pill (on other tabs), and right action(s).
@@ -206,7 +207,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
               label:
                   'Select month, ${DateFormat('MMMM y').format(selectedMonth!)}',
               child: InkWell(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.listCard),
                 onTap: onMonthTap,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(

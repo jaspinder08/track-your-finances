@@ -24,8 +24,35 @@ class TyfApp extends ConsumerWidget {
       theme: AppTheme.light(settings.accent),
       darkTheme: AppTheme.dark(settings.accent),
       themeMode: settings.mode,
+      // Tablets and landscape: keep content at a comfortable phone-like
+      // width, centred, instead of stretching rows edge to edge.
+      builder: (context, child) => _ComfortableWidth(child: child!),
       home: AppBackground(
         child: AccountGate(onDashboardReady: onDashboardReady),
+      ),
+    );
+  }
+}
+
+class _ComfortableWidth extends StatelessWidget {
+  const _ComfortableWidth({required this.child});
+  final Widget child;
+
+  static const _maxWidth = 640.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    if (mq.size.width <= _maxWidth + 80) return child;
+    return AppBackground(
+      child: Center(
+        child: SizedBox(
+          width: _maxWidth,
+          child: MediaQuery(
+            data: mq.copyWith(size: Size(_maxWidth, mq.size.height)),
+            child: child,
+          ),
+        ),
       ),
     );
   }

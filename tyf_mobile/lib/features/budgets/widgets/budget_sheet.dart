@@ -179,7 +179,7 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: scheme.primary.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(13),
+                              borderRadius: BorderRadius.circular(AppRadius.hero),
                             ),
                             child: Icon(
                               AppIcons.pieChartRounded,
@@ -420,7 +420,7 @@ class _CategoryGrid extends StatelessWidget {
                     excludeSemantics: true,
                     child: InkWell(
                       onTap: () => onPick(c),
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
                         width: w,
@@ -434,7 +434,7 @@ class _CategoryGrid extends StatelessWidget {
                               : scheme.surfaceContainerHighest.withValues(
                                   alpha: 0.45,
                                 ),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
                           border: Border.all(
                             color: isSel ? scheme.primary : Colors.transparent,
                             width: 1.5,
@@ -475,7 +475,7 @@ class _CategoryGrid extends StatelessWidget {
                                         b.limitPaise,
                                       ).replaceAll('.0', ''),
                                       style: TextStyle(
-                                        fontSize: 10,
+                                        fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                         color: scheme.primary,
                                       ),
@@ -512,7 +512,7 @@ class _Preview extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

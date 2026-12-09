@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'palette.dart';
 
 /// Card surfaces that suit each theme. Dark mode keeps its translucent
 /// tonal panels; light mode uses crisp white cards with a hairline border
@@ -14,18 +15,18 @@ extension CardSurface on ColorScheme {
 
   /// Hairline around cards.
   Color get cardBorder =>
-      isLight ? const Color(0xFFE5E8EE) : outlineVariant.withValues(alpha: 0.2);
+      isLight ? AppPalette.lightCardBorder : outlineVariant.withValues(alpha: 0.2);
 
   /// Soft lift for cards in light mode; none in dark mode.
   List<BoxShadow> get cardShadow => isLight
       ? const [
           BoxShadow(
-            color: Color(0x0D1B2333),
+            color: AppPalette.shadowSoft,
             blurRadius: 14,
             offset: Offset(0, 3),
           ),
           BoxShadow(
-            color: Color(0x0A1B2333),
+            color: AppPalette.shadowFaint,
             blurRadius: 3,
             offset: Offset(0, 1),
           ),

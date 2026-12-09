@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/design/tokens.dart';
 
 /// First-launch splash: the TYF icon springs in, the name and tagline
 /// rise after it, then [onDone]. With "Remove animations" on, everything
@@ -97,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen>
                 child: ScaleTransition(
                   scale: _iconScale,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(AppRadius.listCard),
                     child: Image.asset(
                       'assets/icon/tyf-brand-192.png',
                       width: 88,

@@ -218,7 +218,6 @@ class _MonthlyHistoryGraphCardState extends State<MonthlyHistoryGraphCard> {
           : IconButton(
               icon: const Icon(AppIcons.tuneRounded, size: 20),
               tooltip: 'Graph options',
-              visualDensity: VisualDensity.compact,
               onPressed: () => _openGraphOptions(avg, minPoint, maxPoint),
             ),
       child: Column(
@@ -498,7 +497,7 @@ class _InspectedMonthBanner extends StatelessWidget {
           ),
           TextButton(
             onPressed: onExplore,
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            style: TextButton.styleFrom(),
             child: const Text('Select'),
           ),
         ],

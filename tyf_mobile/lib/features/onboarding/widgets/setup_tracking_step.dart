@@ -177,7 +177,7 @@ class SetupToggleCard extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               color: scheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.card),
             ),
             child: Icon(icon, color: scheme.primary, size: 22),
           ),

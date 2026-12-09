@@ -316,7 +316,7 @@ class AnalyticsPeriodRangeBar extends StatelessWidget {
                           child: Text(
                             'Current',
                             style: theme.textTheme.labelSmall?.copyWith(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: scheme.primary,
                             ),

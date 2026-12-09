@@ -205,7 +205,7 @@ class _State extends ConsumerState<CategoryEditorSheet> {
                           CategoryIcons.encode,
                         ))
                           InkWell(
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppRadius.md),
                             onTap: () => setState(() => _emoji = e),
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 150),
@@ -218,7 +218,7 @@ class _State extends ConsumerState<CategoryEditorSheet> {
                                     : scheme.surfaceContainerHighest.withValues(
                                         alpha: 0.45,
                                       ),
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(AppRadius.md),
                                 border: Border.all(
                                   color: e == _emoji
                                       ? scheme.primary

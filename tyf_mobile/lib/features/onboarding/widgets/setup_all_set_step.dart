@@ -13,6 +13,7 @@ import '../../sms/sms_tracking.dart';
 import '../data/setup_prefs.dart';
 import 'setup_accounts_step.dart';
 import 'setup_primitives.dart';
+import '../../../core/design/tokens.dart';
 
 class SetupAllSetStep extends ConsumerStatefulWidget {
   const SetupAllSetStep({
@@ -78,7 +79,7 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
                         height: 64,
                         decoration: BoxDecoration(
                           color: scheme.primary,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(AppRadius.cardLarge),
                         ),
                         child: Icon(
                           PhosphorIconsBold.check,
@@ -217,7 +218,7 @@ class SetupSummaryRow extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: scheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Icon(icon, color: scheme.primary, size: 20),
             ),
@@ -278,7 +279,7 @@ class SetupSmsFoundCard extends StatelessWidget {
               height: 40,
               decoration: BoxDecoration(
                 color: scheme.primary.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Icon(
                 PhosphorIconsRegular.chatCircleText,

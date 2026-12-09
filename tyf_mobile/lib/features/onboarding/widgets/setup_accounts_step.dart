@@ -3,6 +3,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design/design.dart';
 import 'setup_primitives.dart';
+import '../../../core/design/palette.dart';
 
 /// Account choices in step 2, mapped to the app's fixed account names.
 const setupAccountChoices = [
@@ -11,28 +12,28 @@ const setupAccountChoices = [
     label: 'Cash',
     description: 'Physical cash on hand',
     icon: PhosphorIconsFill.money,
-    color: Color(0xFF1E9E74),
+    color: AppPalette.jade,
   ),
   (
     account: 'Bank account',
     label: 'Bank account',
     description: 'Savings or checking account',
     icon: PhosphorIconsFill.bank,
-    color: Color(0xFF2496C4),
+    color: AppPalette.sky,
   ),
   (
     account: 'Wallet',
     label: 'Digital wallet',
     description: 'Paytm, PhonePe, or e-wallet',
     icon: PhosphorIconsFill.wallet,
-    color: Color(0xFF7C5CE6),
+    color: AppPalette.indigo,
   ),
   (
     account: 'Credit card',
     label: 'Credit card',
     description: 'Track card dues & spends',
     icon: PhosphorIconsFill.creditCard,
-    color: Color(0xFFE0457B),
+    color: AppPalette.rose,
   ),
 ];
 
@@ -160,9 +161,8 @@ class SetupAccountCard extends StatelessWidget {
                   child: Checkbox(
                     value: selected,
                     onChanged: (_) => onTap(),
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
                     side: BorderSide(color: scheme.outline, width: 1.5),
                   ),

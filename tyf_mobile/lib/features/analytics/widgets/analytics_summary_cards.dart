@@ -77,7 +77,7 @@ class AnalyticsFinancialSummaryCard extends StatelessWidget {
                       'Income minus expenses · Not account balance',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: dim.withValues(alpha: 0.8),
-                        fontSize: 10.5,
+                        fontSize: 11,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -452,7 +452,10 @@ class _SavingsRing extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(TabVisit.of(context)),
       tween: Tween(begin: 0, end: rate),
-      duration: const Duration(milliseconds: 900),
+      duration: motionDuration(
+        context,
+        const Duration(milliseconds: 900),
+      ),
       curve: Curves.easeOutCubic,
       builder: (_, v, _) => SizedBox.square(
         dimension: 74,
@@ -472,7 +475,7 @@ class _SavingsRing extends StatelessWidget {
                 Text(
                   percent < 0 ? 'deficit' : 'saved',
                   style: theme.textTheme.labelSmall?.copyWith(
-                    fontSize: 10,
+                    fontSize: 11,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -606,7 +609,7 @@ class AnalyticsTotalTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: deltaColor,
                       ),

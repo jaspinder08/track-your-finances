@@ -256,7 +256,7 @@ class _Scanning extends StatelessWidget {
             Icon(AppIcons.chatText, size: 48, color: scheme.primary),
             const SizedBox(height: 24),
             ClipRRect(
-              borderRadius: BorderRadius.circular(100),
+              borderRadius: BorderRadius.circular(AppRadius.pill),
               child: LinearProgressIndicator(
                 minHeight: 6,
                 backgroundColor: scheme.primary.withValues(alpha: 0.15),
@@ -353,7 +353,7 @@ class _FoundTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
       decoration: BoxDecoration(
         color: scheme.cardFill(0.6),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         border: Border.all(
           color: isNew && !added
               ? scheme.primary.withValues(alpha: 0.6)
@@ -401,7 +401,7 @@ class _FoundTile extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: scheme.primary,
-                          borderRadius: BorderRadius.circular(100),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
                         ),
                         child: Text(
                           'New',

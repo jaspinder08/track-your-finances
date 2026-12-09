@@ -15,6 +15,7 @@ export 'app_text_field.dart';
 export 'category_icons.dart';
 export 'icon_badge.dart';
 export 'motion.dart';
+export 'palette.dart';
 export 'section_header.dart';
 export 'surface.dart';
 export 'tokens.dart';

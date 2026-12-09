@@ -290,7 +290,7 @@ class _Badge extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.16),
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.card),
     ),
     child: Text(
       text,
@@ -504,14 +504,14 @@ class _CategoryRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return InkWell(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
         decoration: BoxDecoration(
           color: selected ? color.withValues(alpha: 0.10) : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
         child: Row(
           children: [
@@ -549,7 +549,7 @@ class _CategoryRow extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(AppRadius.xs),
                           child: LinearProgressIndicator(
                             value: slice.share,
                             minHeight: 6,
@@ -575,7 +575,6 @@ class _CategoryRow extends ConsumerWidget {
             ),
             IconButton(
               tooltip: 'See ${slice.name} entries',
-              visualDensity: VisualDensity.compact,
               icon: const Icon(AppIcons.chevronRightRounded),
               onPressed: () => _showEntries(context, ref),
             ),
@@ -674,7 +673,7 @@ class _MethodRow extends StatelessWidget {
           ),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(AppRadius.xs),
               child: LinearProgressIndicator(
                 value: slice.share,
                 minHeight: 8,

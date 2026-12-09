@@ -74,12 +74,8 @@ class OptionRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (trailing != null)
-            SwitchTheme(
-              data: SwitchTheme.of(context).copyWith(
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: trailing!,
-            )
+            // Full 48dp tap target (fits inside the row's 64dp height).
+            trailing!
           else if (showChevron && onTap != null)
             Icon(AppIcons.chevronRightRounded, color: scheme.onSurfaceVariant),
         ],

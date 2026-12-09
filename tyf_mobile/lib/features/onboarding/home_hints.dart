@@ -6,6 +6,7 @@ import '../../core/design/design.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
 import 'data/setup_prefs.dart';
+import '../../core/design/palette.dart';
 
 // ── "Tap + to add your first expense" ──────────────────────────────────
 
@@ -48,7 +49,7 @@ class AddHintTooltip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.of(context).disableAnimations;
-    const fill = Color(0xFF15181E);
+    const fill = AppPalette.hintFill;
     final tip = Material(
       type: MaterialType.transparency,
       child: Semantics(
@@ -75,7 +76,7 @@ class AddHintTooltip extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.hero),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x33000000),
+                        color: AppPalette.scrim,
                         blurRadius: 16,
                         offset: Offset(0, 6),
                       ),

@@ -377,7 +377,6 @@ class _AnalyticsTitleHeader extends StatelessWidget {
             onPressed: onOpenForecast,
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 36),
-              visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.hero),

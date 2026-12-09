@@ -77,7 +77,6 @@ class BudgetSummaryCard extends StatelessWidget {
                 IconButton(
                   onPressed: onEditBudget,
                   tooltip: 'Edit budget',
-                  visualDensity: VisualDensity.compact,
                   constraints: const BoxConstraints.tightFor(
                     width: 32,
                     height: 32,

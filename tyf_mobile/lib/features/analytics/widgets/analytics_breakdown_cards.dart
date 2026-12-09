@@ -14,14 +14,15 @@ import '../../reports/widgets/charts.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../data/analytics_data.dart';
 import 'analytics_panel.dart';
+import '../../../core/design/palette.dart';
 
 const _methodColors = [
-  Color(0xFF5B8DEF),
-  Color(0xFF8B5CF6),
-  Color(0xFFEF8A3C),
-  Color(0xFF2EC4C4),
-  Color(0xFFF2557E),
-  Color(0xFF34C77B),
+  AppPalette.blue,
+  AppPalette.deepViolet,
+  AppPalette.orange,
+  AppPalette.teal,
+  AppPalette.pink,
+  AppPalette.green,
 ];
 
 class AnalyticsSpendingByCategory extends StatelessWidget {
@@ -160,7 +161,7 @@ class AnalyticsSpendingByCategory extends StatelessWidget {
                         'Spent',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
-                          fontSize: 10,
+                          fontSize: 11,
                         ),
                       ),
                     ],
@@ -264,7 +265,6 @@ class AnalyticsBudgetVsActual extends StatelessWidget {
           ? TextButton(
               onPressed: onConfigureBudget,
               style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
               child: const Text('Budgets'),
@@ -306,8 +306,8 @@ class AnalyticsBudgetVsActual extends StatelessWidget {
                           label:
                               '$approaching ${approaching == 1 ? 'category' : 'categories'} near limit',
                           color: theme.brightness == Brightness.light
-                              ? const Color(0xFFB45309)
-                              : const Color(0xFFF59E0B),
+                              ? AppPalette.warningOnLight
+                              : AppPalette.warning,
                         ),
                     ],
                   ),
@@ -593,7 +593,7 @@ class AnalyticsPaymentMethods extends StatelessWidget {
                         slices.length == 1 ? 'method' : 'methods',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
-                          fontSize: 10,
+                          fontSize: 11,
                         ),
                       ),
                     ],

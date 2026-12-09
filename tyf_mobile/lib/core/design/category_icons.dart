@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import 'palette.dart';
 
 /// Category icons. A category's `emoji` field holds either an emoji or
 /// `ph:<key>` for one of these icons, so nothing changes in storage or
@@ -177,16 +178,16 @@ class CategoryGlyph extends StatelessWidget {
 /// get one from the palette by name, so a category looks the same on
 /// every screen.
 const categoryPalette = [
-  Color(0xFF8B7CF6), // violet
-  Color(0xFF34C77B), // green
-  Color(0xFFF0616D), // red
-  Color(0xFFE8A93A), // amber
-  Color(0xFF2EC4C4), // teal
-  Color(0xFF5B8DEF), // blue
-  Color(0xFF3FB56E), // emerald
-  Color(0xFFF2557E), // pink
-  Color(0xFFA06BF0), // purple
-  Color(0xFFEF8A3C), // orange
+  AppPalette.violet, // violet
+  AppPalette.green, // green
+  AppPalette.red, // red
+  AppPalette.amber, // amber
+  AppPalette.teal, // teal
+  AppPalette.blue, // blue
+  AppPalette.emerald, // emerald
+  AppPalette.pink, // pink
+  AppPalette.purple, // purple
+  AppPalette.orange, // orange
 ];
 
 const _fixedColors = {

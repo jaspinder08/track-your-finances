@@ -15,6 +15,7 @@ import '../transactions/data/entry.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
 import 'services/insights_engine.dart';
+import '../../core/design/palette.dart';
 
 /// Top-bar shortcut: personalized observations and actionable insights.
 Future<void> showInsightsSheet(
@@ -285,8 +286,8 @@ class _NeutralInsightRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final warningColor = theme.brightness == Brightness.light
-        ? const Color(0xFFB45309)
-        : const Color(0xFFF59E0B);
+        ? AppPalette.warningOnLight
+        : AppPalette.warning;
 
     final Color accent = switch (insight.severity) {
       InsightSeverity.urgent => FinanceColors.expenseOf(context),

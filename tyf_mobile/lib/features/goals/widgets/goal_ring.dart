@@ -26,7 +26,10 @@ class GoalRing extends StatelessWidget {
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     key: ValueKey(TabVisit.of(context)),
     tween: Tween(begin: 0, end: ratio.clamp(0, 1).toDouble()),
-    duration: const Duration(milliseconds: 800),
+    duration: motionDuration(
+        context,
+        const Duration(milliseconds: 800),
+      ),
     curve: Curves.easeOutCubic,
     builder: (context, v, child) => SizedBox.square(
       dimension: size,

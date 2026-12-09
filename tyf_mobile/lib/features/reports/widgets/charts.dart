@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/design/motion.dart';
 import '../../../core/utils/money.dart';
 import '../data/month_report.dart';
+import '../../../core/design/tokens.dart';
 
 /// Category colours derived from the accent: same saturation and
 /// lightness, hue stepped round the wheel, so charts follow the theme.
@@ -44,7 +45,10 @@ class DonutChart extends StatelessWidget {
         '${TabVisit.of(context)}${slices.map((s) => '${s.name}${s.paise}').join()}',
       ),
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1100),
+      duration: motionDuration(
+        context,
+        const Duration(milliseconds: 1100),
+      ),
       curve: Curves.easeOutQuart,
       builder: (context, t, child) => SizedBox.square(
         dimension: size,
@@ -142,7 +146,7 @@ class TrendBars extends StatelessWidget {
           for (final m in months)
             Expanded(
               child: InkWell(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 onTap: () => onTap(m.month),
                 child: Builder(
                   builder: (context) {
@@ -153,14 +157,17 @@ class TrendBars extends StatelessWidget {
                         TweenAnimationBuilder<double>(
                           key: ValueKey('$id${TabVisit.of(context)}'),
                           tween: Tween(begin: 0, end: v / maxV * barMax),
-                          duration: const Duration(milliseconds: 900),
+                          duration: motionDuration(
+        context,
+        const Duration(milliseconds: 900),
+      ),
                           curve: Curves.easeOutCubic,
                           builder: (_, h, _) => Container(
                             width: 10,
                             height: math.max(h, v > 0 ? 3 : 0),
                             decoration: BoxDecoration(
                               color: color,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(AppRadius.xs),
                             ),
                           ),
                         );
@@ -172,7 +179,7 @@ class TrendBars extends StatelessWidget {
                               ? Money.compact(m.expense).replaceAll('.0', '')
                               : '',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            fontSize: 9,
+                            fontSize: 11,
                             color: isSel
                                 ? scheme.primary
                                 : scheme.onSurfaceVariant,
@@ -203,14 +210,17 @@ class TrendBars extends StatelessWidget {
                         ),
                         const SizedBox(height: 6),
                         AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
+                          duration: motionDuration(
+        context,
+        const Duration(milliseconds: 200),
+      ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
                             color: isSel ? scheme.primary : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             DateFormat.MMM().format(m.month),

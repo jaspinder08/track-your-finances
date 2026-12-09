@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/motion.dart';
+import '../../../core/design/palette.dart';
+import '../../../core/design/tokens.dart';
 
 /// Amber for "almost there".
-const budgetWarning = Color(0xFFF5A524);
+const budgetWarning = AppPalette.budgetWarning;
 
 /// Semantic progress colour:
 /// - `0%`: neutral grey
@@ -43,10 +45,13 @@ class BudgetProgressBar extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(TabVisit.of(context)),
       tween: Tween(begin: 0, end: ratio.clamp(0, 1).toDouble()),
-      duration: const Duration(milliseconds: 900),
+      duration: motionDuration(
+        context,
+        const Duration(milliseconds: 900),
+      ),
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => ClipRRect(
-        borderRadius: BorderRadius.circular(100),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         child: LinearProgressIndicator(
           value: v,
           minHeight: height,

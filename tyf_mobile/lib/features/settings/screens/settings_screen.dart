@@ -15,6 +15,7 @@ import '../../sms/sms_tracking.dart';
 import '../../support/support.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
+import '../../../core/design/palette.dart';
 
 /// Settings: appearance, financial preferences, notifications, SMS, privacy, help, about.
 class SettingsScreen extends ConsumerWidget {
@@ -64,7 +65,7 @@ class SettingsScreen extends ConsumerWidget {
           // ── 2. Financial Preferences ──────────────────────────────
           const OptionRow(
             icon: AppIcons.currencyRupeeRounded,
-            color: Color(0xFF2EC4C4),
+            color: AppPalette.teal,
             title: 'Currency',
             subtitle: 'Indian Rupee (₹ INR)',
             showChevron: false,
@@ -73,7 +74,7 @@ class SettingsScreen extends ConsumerWidget {
           // ── 3. Notifications ──────────────────────────────────────
           OptionRow(
             icon: AppIcons.bellRinging,
-            color: const Color(0xFF8B7CF6),
+            color: AppPalette.violet,
             title: 'Daily reminder',
             subtitle: notif.dailyReminder
                 ? 'Every day at ${notif.reminderTime.format(context)}'
@@ -98,7 +99,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           OptionRow(
             icon: AppIcons.pieChartRounded,
-            color: const Color(0xFFE8A93A),
+            color: AppPalette.amber,
             title: 'Budget alerts',
             subtitle: 'When a budget reaches 80% or goes over',
             trailing: Switch(
@@ -120,7 +121,7 @@ class SettingsScreen extends ConsumerWidget {
                 final ctl = ref.read(smsTrackingProvider.notifier);
                 return OptionRow(
                   icon: AppIcons.chatText,
-                  color: const Color(0xFF2496C4),
+                  color: AppPalette.sky,
                   title: 'Read bank SMS',
                   subtitle: switch (sms) {
                     SmsAccess.off =>
@@ -152,7 +153,7 @@ class SettingsScreen extends ConsumerWidget {
           // ── 5. Privacy & Security ─────────────────────────────────
           OptionRow(
             icon: AppIcons.visibilityOffOutlined,
-            color: const Color(0xFF2EC4C4),
+            color: AppPalette.teal,
             title: 'Hide balance',
             subtitle: 'Show ₹ • • • • • instead of amounts',
             trailing: Switch(
@@ -165,7 +166,7 @@ class SettingsScreen extends ConsumerWidget {
           // ── 6. Help & Support ─────────────────────────────────────
           OptionRow(
             icon: AppIcons.schoolOutlined,
-            color: const Color(0xFF34C77B),
+            color: AppPalette.green,
             title: 'Help & Support',
             subtitle: 'Guide, store rating, and sharing',
             onTap: () => push(const HelpSupportScreen()),

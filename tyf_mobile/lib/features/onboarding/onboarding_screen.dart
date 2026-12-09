@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/design/category_icons.dart';
+import '../../core/design/tokens.dart';
 
 /// First-run onboarding: three pages (calendar, SMS tracking, budgets),
 /// each illustrated with a small piece of the real app rather than stock art.
@@ -201,9 +202,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             message: 'Next',
                             child: Material(
                               color: scheme.primary,
-                              borderRadius: BorderRadius.circular(100),
+                              borderRadius: BorderRadius.circular(AppRadius.pill),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(100),
+                                borderRadius: BorderRadius.circular(AppRadius.pill),
                                 onTap:  _isLast?widget.onGetStarted: _next,
                                 child: SizedBox(
                                   width: 54,
@@ -259,7 +260,7 @@ class _Dots extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(
                 color: i == index ? scheme.primary : c.faint,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(AppRadius.xs),
               ),
             ),
         ],
@@ -436,7 +437,7 @@ class _CalendarArtState extends State<_CalendarArt>
                                                       alpha: heat * t,
                                                     ),
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(AppRadius.card),
                                             ),
                                             child: Column(
                                               mainAxisAlignment:
@@ -543,10 +544,10 @@ class _SmsArtState extends State<_SmsArt>
                     decoration: BoxDecoration(
                       color: c.raised,
                       borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(18),
-                        topRight: Radius.circular(18),
-                        bottomRight: Radius.circular(18),
-                        bottomLeft: Radius.circular(6),
+                        topLeft: Radius.circular(AppRadius.cardLarge),
+                        topRight: Radius.circular(AppRadius.cardLarge),
+                        bottomRight: Radius.circular(AppRadius.cardLarge),
+                        bottomLeft: Radius.circular(AppRadius.sm),
                       ),
                     ),
                     child: Column(
@@ -700,7 +701,7 @@ class _BudgetArtState extends State<_BudgetArt>
               ),
               const SizedBox(height: 10),
               ClipRRect(
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
                 child: SizedBox(
                   height: 8,
                   child: Stack(
@@ -839,7 +840,7 @@ class _Card extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: c.card,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         border: c.dark ? Border.all(color: c.line) : null,
         boxShadow: c.dark
             ? null
@@ -916,7 +917,7 @@ class _Tag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
       color: bg,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppRadius.sm),
     ),
     child: Text(
       text,
@@ -940,7 +941,7 @@ class _CatIcon extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: dark ? cat.color.withValues(alpha: 0.16) : cat.color,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.hero),
       ),
       child: Icon(
         cat.icon,

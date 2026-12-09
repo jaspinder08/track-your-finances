@@ -16,14 +16,15 @@ import 'data/account_balances.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/round_icon_button.dart';
+import '../../core/design/palette.dart';
 
 /// Each account's look: tile colour and a short description.
 const _accountStyle = <String, (Color, String)>{
-  'Cash': (Color(0xFF3B82F6), 'Physical cash'),
-  'Bank account': (Color(0xFF8B7CF6), 'UPI, debit card & net banking'),
-  'Savings account': (Color(0xFF34C77B), 'Money set aside'),
-  'Credit card': (Color(0xFFEF8A3C), 'Card spending to pay back'),
-  'Wallet': (Color(0xFFA06BF0), 'Paytm, PhonePe & other wallets'),
+  'Cash': (AppPalette.brightBlue, 'Physical cash'),
+  'Bank account': (AppPalette.violet, 'UPI, debit card & net banking'),
+  'Savings account': (AppPalette.green, 'Money set aside'),
+  'Credit card': (AppPalette.orange, 'Card spending to pay back'),
+  'Wallet': (AppPalette.purple, 'Paytm, PhonePe & other wallets'),
 };
 
 /// Where your money is: each account's balance and the total.

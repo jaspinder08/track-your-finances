@@ -461,7 +461,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           Container(
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppRadius.card),
             ),
             child: Column(
               children: [
@@ -1092,7 +1092,7 @@ class _Row extends StatelessWidget {
     final theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppRadius.card),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
@@ -1155,7 +1155,7 @@ class _TypeChips extends StatelessWidget {
                         : scheme.isLight
                         ? Colors.white
                         : scheme.surfaceContainerHighest.withValues(alpha: 0.6),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AppRadius.hero),
                     border: t != selected && scheme.isLight
                         ? Border.all(color: scheme.cardBorder)
                         : null,
@@ -1318,7 +1318,7 @@ class _CategoryField extends FormField<CategoryOption> {
                        ? Colors.white
                        : scheme.surfaceContainerHighest.withValues(alpha: 0.35),
                    boxShadow: scheme.cardShadow,
-                   borderRadius: BorderRadius.circular(12),
+                   borderRadius: BorderRadius.circular(AppRadius.hero),
                    border: Border.all(
                      color: field.hasError && selected == null
                          ? scheme.error
@@ -1329,7 +1329,7 @@ class _CategoryField extends FormField<CategoryOption> {
                    crossAxisAlignment: CrossAxisAlignment.stretch,
                    children: [
                      InkWell(
-                       borderRadius: BorderRadius.circular(12),
+                       borderRadius: BorderRadius.circular(AppRadius.hero),
                        onTap: onTap,
                        child: Padding(
                          padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
@@ -1595,7 +1595,7 @@ class _CategoryTile extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.card),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           width: width,
@@ -1604,7 +1604,7 @@ class _CategoryTile extends StatelessWidget {
             color: selected
                 ? color.withValues(alpha: 0.12)
                 : scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             border: Border.all(
               color: selected ? color : Colors.transparent,
               width: 1.5,
@@ -1801,7 +1801,7 @@ class _GoalProgress extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1821,7 +1821,7 @@ class _GoalProgress extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(AppRadius.xs),
             child: LinearProgressIndicator(
               value: share,
               minHeight: 10,
