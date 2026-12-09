@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +10,28 @@ import 'backup_controller.dart';
 import 'backup_encryption.dart';
 import 'backup_key_manager.dart';
 import 'backup_snapshot.dart';
+
+/// Makes sure this phone has a backup key, asking the user once for a
+/// recovery passphrase if it doesn't. Returns false if they cancel.
+Future<bool> ensureBackupKey(
+  BuildContext context,
+  BackupKeyManager keyManager,
+) async {
+  if (await keyManager.isConfigured()) return true;
+  if (!context.mounted) return false;
+  final passphrase = await promptBackupPassword(
+    context,
+    creating: true,
+    title: 'Set a recovery passphrase',
+    subtitle:
+        'TYF encrypts your backups with a key kept on this phone. To restore '
+        'them on a new phone you will need this passphrase. Keep it somewhere '
+        'safe: TYF cannot recover it.',
+  );
+  if (passphrase == null) return false;
+  await keyManager.setupRecoveryPassphrase(passphrase);
+  return true;
+}
 
 String formatBackupDate(DateTime dt) =>
     DateFormat.yMMMd().add_jm().format(dt.toLocal());
@@ -78,6 +102,13 @@ Future<bool> confirmBackupRestorePreview(
   return confirmed == true;
 }
 
+Map<String, Object?> _recoveryWrapOf(Uint8List bytes) {
+  final envelope = jsonDecode(utf8.decode(bytes));
+  final wrap = envelope is Map ? envelope['recoveryWrap'] : null;
+  if (wrap is! Map) throw const FormatException('Invalid backup envelope.');
+  return Map<String, Object?>.from(wrap);
+}
+
 /// Shared format-check -> (optional legacy unlock) -> migrate -> preview ->
 /// confirm -> atomic restore flow. Returns `true` if restored, `false` if cancelled.
 Future<bool> restoreFromEncryptedBytes(
@@ -110,21 +141,30 @@ Future<bool> restoreFromEncryptedBytes(
       if (!context.mounted) return false;
       final password = await promptBackupPassword(
         context,
-        title: 'Unlock legacy backup',
+        title: 'Unlock backup',
         subtitle:
-            'This backup was created with password protection. Enter its password or recovery passphrase.',
+            'This backup is encrypted. Enter its recovery passphrase or password.',
       );
       if (password == null || !context.mounted) return false;
       snapshot = await controller.repository.codec.decode(bytes, password);
-      legacyPassword = password;
+      if (info.formatVersion == 2) {
+        // A new phone: keep using this backup's key so future backups open
+        // with the same recovery passphrase. Its safety copy then uses that
+        // key instead of the passphrase.
+        await keyManager.adoptFromBackup(_recoveryWrapOf(bytes), password);
+      } else {
+        legacyPassword = password;
+      }
     }
   }
 
+  final encryptedSafety =
+      legacyPassword != null || await keyManager.isConfigured();
   if (!context.mounted) return false;
   if (!await confirmBackupRestorePreview(
     context,
     snapshot,
-    encryptedSafety: legacyPassword != null,
+    encryptedSafety: encryptedSafety,
   )) {
     return false;
   }

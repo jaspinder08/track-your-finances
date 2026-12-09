@@ -121,7 +121,8 @@ class DatabaseHelper {
       // v3: series_id (a fresh v2 create above already includes it).
       await db.execute(EntryTable.addSeriesIdColumn);
     }
-    // v4: per-category monthly budgets.
+    // v4: per-category monthly budgets. Created here with the current (v6)
+    // schema, so the v6 rebuild below is only for tables made by v4/v5.
     if (oldVersion < 4) {
       await db.execute(CategoryBudgetTable.createTableQuery);
     }
@@ -130,7 +131,7 @@ class DatabaseHelper {
       await db.execute(UserCategoryTable.createTableQuery);
     }
     // v6: month-specific & recurring budgets.
-    if (oldVersion < 6) {
+    if (oldVersion >= 4 && oldVersion < 6) {
       await CategoryBudgetTable.upgradeToV6(db);
     }
     if (oldVersion < 7) await db.execute(_createRestoreJournal);

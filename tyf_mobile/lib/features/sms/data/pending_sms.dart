@@ -36,13 +36,19 @@ final pendingSmsCountProvider = FutureProvider<int>((ref) async {
     count: 600,
   );
   final since = DateTime.now().subtract(const Duration(days: 30));
-  final pending = <String>{};
+  final pending = <SmsTxn>[];
   for (final message in messages) {
     final date = message.date;
     if (date == null || date.isBefore(since) || message.body == null) continue;
-    final sms = parseBankSms(message.body!, date);
-    if (sms != null && !smsAlreadyAdded(sms, entries, done)) {
-      pending.add(smsKey(sms));
+    final sms = parseBankSms(
+      message.body!,
+      date,
+      sender: message.address,
+    );
+    if (sms != null &&
+        !smsAlreadyAdded(sms, entries, done) &&
+        !pending.any((p) => sameSmsTxn(p, sms))) {
+      pending.add(sms);
     }
   }
   return pending.length;

@@ -38,6 +38,18 @@ class FakeRemote implements RemoteStore {
   }
 }
 
+/// A cloud whose downloads can be made to fail (e.g. the phone is offline).
+class FlakyRemote extends FakeRemote {
+  FlakyRemote(super.uid);
+  bool failPulls = false;
+
+  @override
+  Future<List<RemoteRow>> pull(String collection, DateTime? since) {
+    if (failPulls) throw StateError('offline');
+    return super.pull(collection, since);
+  }
+}
+
 class MapPrefs implements SyncPrefs {
   final _m = <String, Object>{};
   @override
@@ -258,5 +270,56 @@ void main() {
     await a.sync();
     expect((await a.entries.all()).single.data.amountPaise, 99900);
     expect(cloud.data['entries'], hasLength(1));
+  });
+
+  test('restore from cloud keeps local data when the download fails', () async {
+    final flaky = FlakyRemote('user-1');
+    final phone = await Phone.create(flaky);
+    await phone.entries.add(expense(300));
+    flaky.failPulls = true;
+
+    final engine = SyncEngine(phone.helper, flaky, phone.prefs);
+    await expectLater(engine.replaceLocalWithRemote(), throwsStateError);
+    expect((await phone.entries.all()).single.data.amountPaise, 30000);
+  });
+
+  test('restore from cloud replaces local data with the cloud copy', () async {
+    await a.entries.add(expense(120));
+    await a.sync();
+    await b.entries.add(expense(999)); // only on b, never uploaded
+
+    await SyncEngine(b.helper, cloud, b.prefs).replaceLocalWithRemote();
+    final rows = await b.entries.all();
+    expect(rows.single.data.amountPaise, 12000);
+    // Nothing left to upload, and a normal sync changes nothing.
+    expect(await SyncEngine(b.helper, cloud, b.prefs).pendingCount(), 0);
+  });
+
+  test('replace cloud marks cloud-only rows deleted on every phone', () async {
+    await a.entries.add(expense(50));
+    await a.sync();
+    await b.sync(); // b has the 50 entry too
+
+    // A third phone with different data replaces the cloud.
+    final c = await Phone.create(cloud);
+    await c.entries.add(expense(70));
+    await SyncEngine(c.helper, cloud, c.prefs).replaceRemoteWithLocal();
+    await c.sync();
+
+    // b follows: the old entry is gone, c's entry arrives, and b's next
+    // sync doesn't bring the old entry back.
+    await b.sync();
+    await b.sync();
+    final onB = await b.entries.all();
+    expect(onB.map((e) => e.data.amountPaise), [7000]);
+    final live = cloud.data['entries']!.values
+        .where((r) => r.data['is_deleted'] == 0)
+        .toList();
+    expect(live, hasLength(1));
+  });
+
+  test('the last account this phone synced with is remembered', () async {
+    await a.sync();
+    expect(SyncEngine(a.helper, cloud, a.prefs).lastSyncedUid, 'user-1');
   });
 }

@@ -12,15 +12,26 @@ Status: **built** (25 Nov 2026). Code: `lib/features/sync/`.
 | Where | `users/{uid}/entries`, `users/{uid}/budgets`, `users/{uid}/categories`, one document per row, document ID = row ID. |
 | Conflicts | The newer `updated_at` wins. |
 | Deletes | Sent as rows with `is_deleted = 1`, so other phones delete too. |
-| Sign out | Backs up first, then **removes the account's data from the phone**. Data never passes from one account to another. If the backup can't finish (offline), the user is warned and can stay signed in. |
-| Guest signs in | The guest's data on this phone is merged into that account. |
+| Disconnect Google | Turns cloud sync off. The phone keeps its data and remembers which account it last synced with. |
+| A different account | Sync never uploads this phone's data into another account on its own: it stops with "Conflict detected", and the user picks Merge, Keep this phone, or Restore cloud on the Cloud sync screen. |
 
 ## When it runs
 
-- 3 seconds after any change.
+- 3 seconds after the last local change (entries, budgets, categories), if anything is waiting to upload.
 - When the app opens and when it comes back to the foreground.
-- Right after sign-in (before deciding whether to show the setup sheet).
-- From the ☁️ button in the sidebar.
+- From Sync now on the Cloud sync screen.
+
+All of these do nothing while sync is off, paused or no Google account is connected.
+
+## First sync choices
+
+- **Merge:** both sides are combined (newer `updated_at` wins).
+- **Keep this phone (replace cloud):** cloud rows that this phone doesn't have are marked deleted (not hard-deleted), so other phones delete them too on their next sync. Then every local row is uploaded.
+- **Restore cloud (replace this phone):** everything is downloaded first; only if that succeeds are the local tables replaced, in one transaction. If the download fails, the phone is unchanged.
+
+## Settings sync
+
+Accounts, the monthly budget and the month start day live in `users/{uid}/meta/preferences`. Each sync compares them with the values last synced from this phone: if they differ, they were edited here and are uploaded as the newest version; otherwise newer cloud values replace the local ones.
 
 Offline: changes wait (`sync_status` stays pending) and go up next time.
 

@@ -8,7 +8,7 @@ The cross-platform mobile client for **Track Your Finances (TYF)**, built with *
 
 - **Cross-Platform**: Runs seamlessly on iOS and Android.
 - **Modern UI**: Clean, intuitive interface with Material 3 styling.
-- **REST Integration**: Communicates directly with the `tyf_backend` API.
+- **Offline first**: SQLite on the phone, with optional Firebase sync and encrypted backups.
 
 ---
 
@@ -85,8 +85,19 @@ flutter test
 
 ---
 
-## 🔗 Backend Connection
+## 🔗 Data and cloud
 
-By default, ensure your backend server (`tyf_backend`) is running on `http://127.0.0.1:8000`.
-- **iOS Simulator**: Access backend via `http://127.0.0.1:8000` or `http://localhost:8000`
-- **Android Emulator**: Access backend via `http://10.0.2.2:8000` (Android host loopback alias)
+TYF keeps all data on the phone in SQLite. Signing in with Google is optional and turns on cloud sync to Firebase (Firestore, see `docs/sync.md`) and encrypted Google Drive backups (see `docs/local-backups.md`). Firebase is configured for Android only (`com.jassi.tyf_mobile`).
+
+## 📦 Release builds
+
+Create an upload keystore and put its details in `android/key.properties` (ignored by git):
+
+```properties
+storeFile=/absolute/path/to/upload-keystore.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+Then `flutter build appbundle`. Without `key.properties`, release builds fall back to the debug key and can't be uploaded to Play.

@@ -171,7 +171,7 @@ void main() {
     await db.close();
   });
 
-  test('AutoBackupService & DriveBackupService run without BackupKeyManager setup', () async {
+  test('Backups refuse to run until a recovery passphrase is set, then are encrypted', () async {
     SharedPreferences.setMockInitialValues({SetupKeys.complete: true});
     final prefs = await SharedPreferences.getInstance();
     final tempDir = await Directory.systemTemp.createTemp('tyf_mvp_auto_');
@@ -190,25 +190,35 @@ void main() {
       autoDirOverride: () async => tempDir,
     );
     await auto.setSchedule(enabled: true);
-    expect(await auto.runIfDue(force: true), isTrue);
 
+    // No passphrase: nothing is written, and the reason is recorded.
+    expect(await auto.runIfDue(force: true), isFalse);
+    expect(await auto.listBackups(), isEmpty);
+    expect(
+      prefs.getString(kLastAutoBackupError),
+      contains('recovery passphrase'),
+    );
+
+    await keyManager.setupRecoveryPassphrase('a-long-recovery-passphrase');
+    expect(await auto.runIfDue(force: true), isTrue);
     final files = await auto.listBackups();
     expect(files.length, 1);
 
-    // Discovery reads JSON envelope header & identifies formatVersion == 3:
+    // The file is encrypted (TYFBackup/2), and the passphrase alone opens it
+    // (as on a new phone with no device key).
+    final bytes = await files.single.readAsBytes();
+    expect(inspectBackupFormat(bytes).formatVersion, 2);
+    final opened = await repo.codec.decode(bytes, 'a-long-recovery-passphrase');
+    expect(opened.id, isNotEmpty);
+
     final discovery = BackupDiscoveryService(
       preferences: prefs,
       autoBackup: auto,
     );
     final discResult = await discovery.discover();
-    expect(discResult.status, BackupDiscoveryStatus.backupFound);
-    expect(discResult.latestCandidate?.formatVersion, 3);
-    expect(
-      discResult.latestCandidate?.encryptionLabel,
-      'Unencrypted • SHA-256 verified',
-    );
+    expect(discResult.latestCandidate?.formatVersion, 2);
+    expect(discResult.latestCandidate?.encryptionLabel, 'Encrypted');
 
-    // Drive upload succeeds without passphrase:
     final drive = DriveBackupService(
       repo,
       keyManager,
@@ -217,8 +227,22 @@ void main() {
     );
     final uploaded = await drive.uploadBackup('fake-token');
     expect(uploaded, isNotNull);
-    expect(uploaded!.formatVersion, '3');
+    expect(uploaded!.formatVersion, '2');
 
     await db.close();
+  });
+
+  test('A new phone adopts the backup key after unlocking with the passphrase', () async {
+    final oldPhone = BackupKeyManager(InMemorySecureKeyStore());
+    await oldPhone.setupRecoveryPassphrase('shared-recovery-passphrase');
+    final wrap = (await oldPhone.loadMaterial()).recoveryWrap;
+
+    final newPhone = BackupKeyManager(InMemorySecureKeyStore());
+    await newPhone.adoptFromBackup(wrap, 'shared-recovery-passphrase');
+    expect(await newPhone.isConfigured(), isTrue);
+    expect(
+      (await newPhone.loadMaterial()).masterKey,
+      (await oldPhone.loadMaterial()).masterKey,
+    );
   });
 }

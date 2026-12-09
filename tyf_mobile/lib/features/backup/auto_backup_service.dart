@@ -219,7 +219,10 @@ class AutoBackupService {
         return false;
       }
 
-      final bytes = await repository.encodeAndVerifyUnencrypted(snapshot);
+      final bytes = await repository.encodeAndVerifyEncrypted(
+        snapshot,
+        await keyManager.requireMaterial(),
+      );
 
       final name = repository.fileName(snapshot);
       final dir = await autoBackupDirectory();

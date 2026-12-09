@@ -119,6 +119,90 @@ class SyncEngine {
     return SyncResult(changed: changed, pushed: pushed);
   }
 
+  /// The account this phone last synced with, or null if none.
+  String? get lastSyncedUid => _prefs.getString(_kUid);
+
+  /// "Restore cloud to this phone": downloads every cloud row first and only
+  /// then, in one transaction, replaces the local tables. If any download
+  /// fails, nothing on the phone has changed.
+  Future<int> replaceLocalWithRemote() async {
+    final uid = _remote.uid;
+    if (uid == null) throw StateError('Not signed in');
+    final db = await _helper.database;
+
+    final downloaded = <SyncSpec, List<RemoteRow>>{};
+    for (final s in syncSpecs) {
+      downloaded[s] = await _remote.pull(s.collection, null);
+    }
+
+    var inserted = 0;
+    final cursors = <SyncSpec, int>{};
+    await db.transaction((txn) async {
+      for (final s in syncSpecs) {
+        final columns = await _columns(txn, s.table);
+        await txn.delete(s.table);
+        var maxMs = 0;
+        for (final rr in downloaded[s]!) {
+          maxMs = math.max(maxMs, rr.serverTime.millisecondsSinceEpoch);
+          final r = {
+            for (final c in columns)
+              if (c != _status && rr.data.containsKey(c)) c: rr.data[c],
+          };
+          if (r[_id] is! String || r[_updatedAt] is! String) continue;
+          await txn.insert(s.table, {
+            ...r,
+            _status: 'synced',
+          }, conflictAlgorithm: ConflictAlgorithm.replace);
+          inserted++;
+        }
+        cursors[s] = maxMs;
+      }
+    });
+
+    for (final s in syncSpecs) {
+      final ms = cursors[s]!;
+      if (ms > 0) {
+        await _prefs.setInt(_cursorKey(uid, s), ms);
+      } else {
+        await _prefs.remove(_cursorKey(uid, s));
+      }
+    }
+    await _prefs.setString(_kUid, uid);
+    return inserted;
+  }
+
+  /// "Keep this phone, replace cloud": rows that exist only in the cloud are
+  /// marked deleted there (not hard-deleted), so other phones learn about the
+  /// deletion on their next sync instead of uploading the rows again. Every
+  /// local row is then queued for upload.
+  Future<int> replaceRemoteWithLocal() async {
+    final uid = _remote.uid;
+    if (uid == null) throw StateError('Not signed in');
+    final db = await _helper.database;
+    final now = DateTime.now().toUtc().toIso8601String();
+
+    var tombstoned = 0;
+    for (final s in syncSpecs) {
+      final localIds = {
+        for (final r in await db.query(s.table, columns: [_id])) r[_id],
+      };
+      final remote = await _remote.pull(s.collection, null);
+      final tombstones = [
+        for (final rr in remote)
+          if (!localIds.contains(rr.data[_id]) && rr.data[_isDeleted] != 1)
+            {...rr.data, _isDeleted: 1, _updatedAt: now}..remove(_status),
+      ];
+      if (tombstones.isNotEmpty) {
+        await _remote.push(s.collection, tombstones);
+        tombstoned += tombstones.length;
+      }
+      await _prefs.remove(_cursorKey(uid, s));
+      await db.update(s.table, {_status: 'pending_update'});
+    }
+    await _prefs.setString(_kUid, uid);
+    return tombstoned;
+  }
+
   /// Removes every synced row from this phone and forgets which account
   /// it belonged to. Used on sign-out, after a successful backup, so the
   /// next person to sign in here never gets this account's data.

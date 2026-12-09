@@ -18,6 +18,10 @@ import '../../features/onboarding/home_hints.dart';
 import '../../features/analytics/analytics_screen.dart';
 import '../../features/analytics/forecast_screen.dart';
 import '../../features/backup/backup_controller.dart';
+import '../../features/budgets/data/budget_repository.dart';
+import '../../features/categories/data/category_repository.dart';
+import '../../features/sync/sync_controller.dart';
+import '../../features/transactions/data/entry_repository.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
 import 'profile_menu_screen.dart';
 import '../../features/sms/data/pending_sms.dart';
@@ -77,6 +81,9 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Future<void> _runBackgroundMaintenance() async {
+    // Cloud sync on open and on return to the app (does nothing if sync is
+    // off or no Google account is connected).
+    ref.read(syncControllerProvider.notifier).scheduleSync(delay: Duration.zero);
     try {
       final autoBackup = ref.read(autoBackupServiceProvider);
       await autoBackup.runIfDue();
@@ -115,6 +122,13 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   Widget build(BuildContext context) {
     ref.watch(budgetAlertsProvider); // notifies on budget thresholds
+    // Upload local changes ~3 seconds after the last edit.
+    void changed(Object? _, Object? _) => ref
+        .read(syncControllerProvider.notifier)
+        .scheduleSync(onlyIfPending: true);
+    ref.listen(entriesProvider, changed);
+    ref.listen(budgetsProvider, changed);
+    ref.listen(categoriesProvider, changed);
     final showAddHint = ref.watch(addHintProvider);
     final topBar = TopBar(
       // Same total as the Accounts page (includes balances set there).

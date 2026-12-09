@@ -52,4 +52,47 @@ void main() {
       expect(parseBankSms(s, when), isNull, reason: s);
     }
   });
+
+  test('balance shown before the amount is skipped', () {
+    final t = parseBankSms(
+      'Avl Bal Rs 12,000.00. Rs 250 debited from A/c XX1234 to VPA tea@ybl',
+      when,
+    )!;
+    expect(t.amountPaise, 25000);
+  });
+
+  test('card bill payments and self transfers are ignored', () {
+    for (final s in [
+      'Payment of Rs 15,000 received towards your Credit Card XX9876. Thank you.',
+      'Rs 15,000 debited from A/c XX1234 towards HDFC Credit Card bill payment.',
+      'Rs 5,000 debited from A/c XX1234 for self transfer to A/c XX5678.',
+    ]) {
+      expect(parseBankSms(s, when), isNull, reason: s);
+    }
+  });
+
+  test('only bank-style senders are read', () {
+    const body = 'Rs.450.00 debited from A/c XX1234 to VPA swiggy@icici';
+    expect(parseBankSms(body, when, sender: 'AX-HDFCBK'), isNotNull);
+    expect(parseBankSms(body, when, sender: 'HDFCBK'), isNotNull);
+    expect(parseBankSms(body, when, sender: '+91 98765 43210'), isNull);
+    expect(parseBankSms(body, when, sender: ''), isNull);
+  });
+
+  test('bank and UPI-app SMS for one payment count once', () {
+    final a = parseBankSms(
+      'Rs.450.00 debited from A/c XX1234 to VPA swiggy@icici',
+      when,
+    )!;
+    final b = parseBankSms(
+      'You paid Rs 450 to swiggy@icici via UPI',
+      when.add(const Duration(minutes: 2)),
+    )!;
+    expect(sameSmsTxn(a, b), isTrue);
+    final later = parseBankSms(
+      'Rs.450.00 debited from A/c XX1234 to VPA swiggy@icici',
+      when.add(const Duration(hours: 3)),
+    )!;
+    expect(sameSmsTxn(a, later), isFalse);
+  });
 }

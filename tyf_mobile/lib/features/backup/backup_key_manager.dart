@@ -6,6 +6,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'backup_encryption.dart';
 
+/// The device key and its passphrase-wrapped copy used to encrypt backups.
+typedef BackupKeys = ({Uint8List masterKey, Map<String, Object?> recoveryWrap});
+
+/// Shown when a backup is attempted before a recovery passphrase exists.
+const backupPassphraseNeededMessage =
+    'Set a recovery passphrase in Backup & Restore to turn on encrypted '
+    'backups.';
+
 /// Platform-agnostic secure key storage (Keychain/Keystore in production,
 /// in-memory in unit tests).
 abstract class SecureKeyStore {
@@ -103,9 +111,46 @@ class BackupKeyManager {
   }
 
   Future<Uint8List?> readMasterKeyOrNull() async {
-    final raw = await _store.read(_kMasterKey);
-    if (raw == null || raw.isEmpty) return null;
-    return base64Decode(raw);
+    try {
+      final raw = await _store.read(_kMasterKey);
+      if (raw == null || raw.isEmpty) return null;
+      return base64Decode(raw);
+    } catch (_) {
+      // Secure storage can become unreadable (e.g. after an OS restore).
+      return null;
+    }
+  }
+
+  /// The keys for encrypting a new backup, or null if no recovery passphrase
+  /// has been set on this phone yet.
+  Future<BackupKeys?> loadMaterialOrNull() async {
+    try {
+      if (!await isConfigured()) return null;
+      return await loadMaterial();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Like [loadMaterialOrNull], but throws a readable error for unattended
+  /// backups that can't ask the user.
+  Future<BackupKeys> requireMaterial() async {
+    final keys = await loadMaterialOrNull();
+    if (keys == null) throw StateError(backupPassphraseNeededMessage);
+    return keys;
+  }
+
+  /// After restoring an encrypted backup on a phone with no key yet (a new
+  /// phone), adopts that backup's key so later backups stay readable with
+  /// the same recovery passphrase. Does nothing if a key already exists.
+  Future<void> adoptFromBackup(
+    Map<String, Object?> recoveryWrap,
+    String passphrase,
+  ) async {
+    if (await isConfigured()) return;
+    final masterKey = await unwrapKeyWithPassphrase(recoveryWrap, passphrase);
+    await _store.write(_kMasterKey, base64Encode(masterKey));
+    await _store.write(_kRecoveryWrap, jsonEncode(recoveryWrap));
   }
 
   Future<void> clear() async {

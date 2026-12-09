@@ -250,8 +250,9 @@ class GoogleAccountNotifier extends Notifier<GoogleAccountState> {
     }
   }
 
-  /// Safely disconnects Google, clearing cloud auth state while preserving all
-  /// local financial records, local backups, and local profile/auto-backup prefs.
+  /// Safely disconnects Google, clearing cloud auth state and turning cloud
+  /// sync off while preserving all local financial records, local backups,
+  /// and local profile/auto-backup prefs.
   Future<void> disconnect() async {
     state = state.copyWith(busy: true, clearError: true);
     try {
@@ -262,6 +263,11 @@ class GoogleAccountNotifier extends Notifier<GoogleAccountState> {
       await prefs?.remove(kConnectedGoogleName);
       await prefs?.remove(kConnectedGooglePhoto);
       await prefs?.remove(kDriveAuthorized);
+      // Turn cloud sync off (same key as kSyncEnabled in sync_controller.dart).
+      // The phone keeps its data and remembers which account it synced with,
+      // so connecting a different account can't silently upload this data
+      // into it: the Cloud sync screen asks how to combine them first.
+      await prefs?.setBool('cloud_sync_enabled', false);
       state = const GoogleAccountState();
     }
   }

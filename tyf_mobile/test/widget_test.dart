@@ -374,5 +374,6 @@ void main() {
   test('Money formats paise as INR with Indian grouping', () {
     expect(Money.format(520000), '₹5,200');
     expect(Money.format(1000000000), '₹1,00,00,000');
+    expect(Money.format(1250), '₹12.50');
   });
 }

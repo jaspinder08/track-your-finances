@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../database/database_helper.dart';
 import '../onboarding/data/setup_prefs.dart';
 import 'backup_codec.dart';
+import 'backup_key_manager.dart';
 import 'backup_preferences.dart';
 import 'backup_repository.dart';
 import 'backup_snapshot.dart';
@@ -15,7 +16,14 @@ class RestoreCoordinator {
 
   final BackupRepository repository;
 
-  Future<void> restore(BackupSnapshot snapshot, [String? password]) async {
+  /// [keys] (this phone's backup key) encrypts the safety copy of the data
+  /// being replaced; without keys or a password it is kept unencrypted in
+  /// app-private storage.
+  Future<void> restore(
+    BackupSnapshot snapshot, [
+    String? password,
+    BackupKeys? keys,
+  ]) async {
     final verified = validateBackup(backupPayload(snapshot));
     final preferences = repository.preferences;
     await recoverPending(repository.database, preferences);
@@ -34,6 +42,8 @@ class RestoreCoordinator {
         safetyName = repository.fileName(previous);
         final safety = (password != null && password.isNotEmpty)
             ? await repository.encodeAndVerify(previous, password)
+            : keys != null
+            ? await repository.encodeAndVerifyEncrypted(previous, keys)
             : await repository.encodeAndVerifyUnencrypted(previous);
         await repository.files.writeSafety(safetyName!, safety);
 

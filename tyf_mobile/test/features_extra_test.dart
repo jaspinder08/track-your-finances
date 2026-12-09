@@ -78,11 +78,17 @@ void main() {
     const sms =
         'Rs.450.00 debited from A/c XX1234 on 20-11-26 to VPA '
         'swiggy@icici UPI Ref 123456789.';
-    await handleIncomingSms(sms, null);
+    // A text from a phone number is never treated as a bank transaction.
+    await handleIncomingSms(sms, null, sender: '+919876543210');
+    expect(calls.where((call) => call.method == 'show'), isEmpty);
+    await handleIncomingSms(sms, null, sender: 'AX-HDFCBK');
     final alert = calls.singleWhere((call) => call.method == 'show');
     expect(alert.arguments['payload'], smsNotificationPayload);
+    // The same payment reported again (e.g. by the UPI app) isn't notified twice.
+    await handleIncomingSms(sms, null, sender: 'VM-PAYTMB');
+    expect(calls.where((call) => call.method == 'show'), hasLength(1));
     await prefs.setBool('sms_tracking', false);
-    await handleIncomingSms(sms, null);
+    await handleIncomingSms(sms, null, sender: 'AX-HDFCBK');
     expect(calls.where((call) => call.method == 'show'), hasLength(1));
 
     expect(await settings.setDailyReminder(false), isTrue);

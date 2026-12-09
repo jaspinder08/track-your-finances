@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../database/database_helper.dart';
 import 'backup_codec.dart';
 import 'backup_files.dart';
+import 'backup_key_manager.dart';
 import 'backup_preferences.dart';
 import 'backup_snapshot.dart';
 import 'backup_validation.dart';
@@ -60,6 +61,30 @@ class BackupRepository {
   Future<Uint8List> encodeAndVerifyUnencrypted(BackupSnapshot snapshot) async {
     final bytes = await codec.encodeV3(snapshot);
     final verified = await codec.decodeUnencrypted(bytes);
+    if (verified.id != snapshot.id) {
+      throw StateError('The generated backup did not pass verification.');
+    }
+    return bytes;
+  }
+
+  /// Creates an encrypted `TYFBackup/2` file with this phone's backup key.
+  Future<(String, Uint8List)> createEncrypted(BackupKeys keys) async {
+    final db = await database.database;
+    final version = await appVersion();
+    final snapshot = await db.transaction((txn) => capture(txn, version));
+    return (fileName(snapshot), await encodeAndVerifyEncrypted(snapshot, keys));
+  }
+
+  Future<Uint8List> encodeAndVerifyEncrypted(
+    BackupSnapshot snapshot,
+    BackupKeys keys,
+  ) async {
+    final bytes = await codec.encodeV2(
+      snapshot,
+      masterKey: keys.masterKey,
+      recoveryWrap: keys.recoveryWrap,
+    );
+    final verified = await codec.decode(bytes, '', masterKey: keys.masterKey);
     if (verified.id != snapshot.id) {
       throw StateError('The generated backup did not pass verification.');
     }

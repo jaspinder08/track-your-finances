@@ -160,6 +160,7 @@ void main() {
     final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
 
     final keyManager = BackupKeyManager(InMemorySecureKeyStore());
+    await keyManager.setupRecoveryPassphrase('external-test-passphrase');
     final entryRepo = SqliteEntryRepository(db);
     await entryRepo.add(
       EntryDraft(

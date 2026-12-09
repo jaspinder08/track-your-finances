@@ -50,6 +50,46 @@ final _ignore = RegExp(
   r'pre-approved|loan of|apply now|win)\b',
   caseSensitive: false,
 );
+/// Paying a credit card bill or moving money between your own accounts:
+/// the spending was (or will be) counted elsewhere, so these would double
+/// count.
+final _ownMoney = RegExp(
+  r'(credit card|card) (bill|payment|dues)|towards (your )?(hdfc |sbi |icici |axis )?'
+  r'(credit )?card|cc (bill|payment)|payment (of [^.]{0,30})?(has been )?'
+  r'received (on|towards|for) (your )?(credit )?card|'
+  r'\bself[ -]?transfer|transfer(red)? to (your )?(own|self)|\bto self\b',
+  caseSensitive: false,
+);
+
+/// Words just before an amount that mean it's a balance or limit, not the
+/// money that moved ("Avl Bal Rs 12,000").
+final _balanceBefore = RegExp(
+  r'(bal(ance)?|avl|available|limit|lmt)[\s.:-]*$',
+  caseSensitive: false,
+);
+
+/// Bank and payment-app SMS come from alphanumeric sender IDs such as
+/// "AX-HDFCBK" or "VM-SBIUPI-S". Messages from a phone number come from a
+/// person (or a scammer) and are never read as transactions.
+bool isLikelyBankSender(String? sender) {
+  if (sender == null) return false;
+  final s = sender.trim();
+  if (s.isEmpty) return false;
+  final digits = s.replaceAll(RegExp(r'\D'), '').length;
+  if (digits >= 7) return false; // a phone number
+  return RegExp(r'[A-Za-z]').hasMatch(s);
+}
+
+/// Two SMS about the same money (e.g. one from the bank, one from the UPI
+/// app, a few minutes apart).
+bool sameSmsTxn(SmsTxn a, SmsTxn b) =>
+    a.type == b.type &&
+    a.amountPaise == b.amountPaise &&
+    a.date.difference(b.date).abs() <= const Duration(minutes: 10) &&
+    (a.accountTail == null ||
+        b.accountTail == null ||
+        a.accountTail == b.accountTail);
+
 final _tail = RegExp(
   r'(?:a/?c|acct|account|card)[^\d]{0,12}(?:x+|\*+)?(\d{3,4})\b',
   caseSensitive: false,
@@ -74,13 +114,24 @@ final _party = <RegExp>[
 ];
 
 /// Reads one SMS. Returns null if it isn't a completed debit or credit.
-SmsTxn? parseBankSms(String body, DateTime date) {
+///
+/// Pass the message's [sender] (its address) whenever it's known: messages
+/// that don't come from a bank-style sender ID are ignored.
+SmsTxn? parseBankSms(String body, DateTime date, {String? sender}) {
+  if (sender != null && !isLikelyBankSender(sender)) return null;
   final text = body.replaceAll(RegExp(r'\s+'), ' ').trim();
   if (_ignore.hasMatch(text)) return null;
-  final m = _amount.firstMatch(text);
+  if (_ownMoney.hasMatch(text)) return null;
+  RegExpMatch? m;
+  for (final candidate in _amount.allMatches(text)) {
+    final before = text.substring(0, candidate.start);
+    if (_balanceBefore.hasMatch(before)) continue;
+    m = candidate;
+    break;
+  }
   if (m == null) return null;
   final rupees = double.tryParse(m.group(1)!.replaceAll(',', ''));
-  if (rupees == null || rupees <= 0) return null;
+  if (rupees == null || rupees <= 0 || rupees > 1e9) return null;
 
   final d = _debit.firstMatch(text)?.start;
   final c = _credit.firstMatch(text)?.start;

@@ -103,7 +103,9 @@ class BackupController extends Notifier<bool> {
   }) async {
     final (name, bytes) = (password != null && password.isNotEmpty)
         ? await repository.create(password)
-        : await repository.createUnencrypted();
+        : await repository.createEncrypted(
+            await ref.read(backupKeyManagerProvider).requireMaterial(),
+          );
     await repository.preferences.setString(
       lastCreatedBackupKey,
       DateTime.now().toUtc().toIso8601String(),
@@ -148,7 +150,11 @@ class BackupController extends Notifier<bool> {
     if (repository.preferences.getBool(kSyncEnabled) == true) {
       await ref.read(syncControllerProvider.notifier).pauseForRestore();
     }
-    await RestoreCoordinator(repository).restore(snapshot, password);
+    await RestoreCoordinator(repository).restore(
+      snapshot,
+      password,
+      await ref.read(backupKeyManagerProvider).loadMaterialOrNull(),
+    );
     await repository.preferences.setString(
       lastRestoredAtKey,
       DateTime.now().toUtc().toIso8601String(),

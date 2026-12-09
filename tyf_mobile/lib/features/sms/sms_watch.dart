@@ -33,9 +33,14 @@ Future<Set<String>> loadSeen() async => {
 
 Future<void> markSeen(Iterable<String> keys) async {
   final p = await SharedPreferences.getInstance();
-  final all = {...?p.getStringList(_kSeen), ...keys};
-  // Keep the list small: only recent keys matter.
-  await p.setStringList(_kSeen, all.toList().reversed.take(800).toList());
+  final fresh = keys.toSet();
+  // Oldest first, newest last, in a stable order; keep only the newest 800.
+  final all = [
+    ...?p.getStringList(_kSeen)?.where((k) => !fresh.contains(k)),
+    ...fresh,
+  ];
+  final keep = all.length > 800 ? all.sublist(all.length - 800) : all;
+  await p.setStringList(_kSeen, keep);
 }
 
 const smsDoneHashesKey = 'sms_done_hashes';
@@ -65,8 +70,52 @@ int _notifId(SmsTxn t) => smsKey(t).hashCode & 0x3fffffff | 0x40000000;
 /// Payload on SMS notifications; tapping one opens Scan SMS.
 const smsNotificationPayload = 'sms';
 
+/// Recently notified transactions ("type|paise|ms|tail"), so a bank SMS and a
+/// UPI-app SMS for the same payment give one notification.
+const _kRecentNotified = 'sms_recent_notified';
+
+Future<bool> _alreadyNotified(SmsTxn t) async {
+  final prefs = await SharedPreferences.getInstance();
+  final cutoff = DateTime.now().subtract(const Duration(days: 1));
+  final recent = <String>[];
+  var duplicate = false;
+  for (final raw in prefs.getStringList(_kRecentNotified) ?? const <String>[]) {
+    final parts = raw.split('|');
+    if (parts.length != 4) continue;
+    final ms = int.tryParse(parts[2]);
+    if (ms == null) continue;
+    final when = DateTime.fromMillisecondsSinceEpoch(ms);
+    if (when.isBefore(cutoff)) continue;
+    recent.add(raw);
+    final other = SmsTxn(
+      type: EntryType.values.firstWhere(
+        (e) => e.name == parts[0],
+        orElse: () => t.type,
+      ),
+      amountPaise: int.tryParse(parts[1]) ?? -1,
+      date: when,
+      paymentMethod: '',
+      body: '',
+      accountTail: parts[3].isEmpty ? null : parts[3],
+    );
+    if (sameSmsTxn(other, t)) duplicate = true;
+  }
+  if (!duplicate) {
+    recent.add(
+      '${t.type.name}|${t.amountPaise}|${t.date.millisecondsSinceEpoch}|'
+      '${t.accountTail ?? ''}',
+    );
+  }
+  await prefs.setStringList(_kRecentNotified, recent);
+  return duplicate;
+}
+
 /// Handles one incoming message: if it's a bank debit/credit, notify.
-Future<void> handleIncomingSms(String? body, int? dateMs) async {
+Future<void> handleIncomingSms(
+  String? body,
+  int? dateMs, {
+  String? sender,
+}) async {
   if (body == null) return;
   // Switched off in setup or Settings.
   if ((await SharedPreferences.getInstance()).getBool('sms_tracking') ==
@@ -76,10 +125,13 @@ Future<void> handleIncomingSms(String? body, int? dateMs) async {
   final date = dateMs == null
       ? DateTime.now()
       : DateTime.fromMillisecondsSinceEpoch(dateMs);
-  final t = parseBankSms(body, date);
+  // Messages without a known sender (shouldn't happen for real SMS) are
+  // treated as not from a bank.
+  final t = parseBankSms(body, date, sender: sender ?? '');
   if (t == null) return;
   _smsChanges.add(null);
   if ((await loadDone()).contains(hashSmsKey(smsKey(t)))) return;
+  if (await _alreadyNotified(t)) return;
   final isIncome = t.type == EntryType.income;
   final amount = '${isIncome ? '+' : '−'}${Money.format(t.amountPaise)}';
   final who = t.party == null
@@ -99,7 +151,7 @@ Future<void> handleIncomingSms(String? body, int? dateMs) async {
 @pragma('vm:entry-point')
 Future<void> smsBackgroundHandler(SmsMessage m) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await handleIncomingSms(m.body, m.date);
+  await handleIncomingSms(m.body, m.date, sender: m.address);
 }
 
 bool _listening = false;
@@ -115,7 +167,8 @@ Future<void> startSmsWatch() async {
   }
   _listening = true;
   Telephony.instance.listenIncomingSms(
-    onNewMessage: (m) => unawaited(handleIncomingSms(m.body, m.date)),
+    onNewMessage: (m) =>
+        unawaited(handleIncomingSms(m.body, m.date, sender: m.address)),
     onBackgroundMessage: smsBackgroundHandler,
   );
 }

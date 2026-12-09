@@ -50,6 +50,8 @@ void main() {
       expect(parsePaise('250'), 25000);
       expect(parsePaise('99.5'), 9950);
       expect(parsePaise('1,250.05'), 125005);
+      // Absurdly long numbers are rejected instead of crashing.
+      expect(parsePaise('9' * 25), isNull);
     });
     test('invalid inputs', () {
       for (final bad in ['', '0', 'abc', '1.234', '-5']) {

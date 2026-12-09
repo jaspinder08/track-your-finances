@@ -86,8 +86,8 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
       for (final m in msgs) {
         final date = m.date;
         if (date == null || date.isBefore(since) || m.body == null) continue;
-        final t = parseBankSms(m.body!, date);
-        if (t != null && !found.any((f) => smsKey(f) == smsKey(t))) {
+        final t = parseBankSms(m.body!, date, sender: m.address);
+        if (t != null && !found.any((f) => sameSmsTxn(f, t))) {
           found.add(t);
         }
         if (mounted && found.length % 5 == 0) setState(() => _read++);

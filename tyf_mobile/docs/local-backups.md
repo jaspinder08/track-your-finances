@@ -4,11 +4,15 @@
 
 The active financial SQLite tables are `entries`, `category_budgets` and `user_categories`. Entries contain income, expenses, transfers, balance adjustments, goal progress, recurring templates and generated occurrences. Account balances derive from entries. Account choices live in preferences. The snapshot keeps IDs, timestamps, recurrence links and tombstones. The inactive legacy DAO tables and cloud outbox stay on the device and are outside the portable format.
 
-Version 1 uses a bounded JSON envelope and an encrypted logical SQLite snapshot taken in one transaction. The authenticated payload contains its ID, UTC timestamp, app and database schema versions, record counts, rows and allowlisted preferences. Portable preferences cover profile, account choices, setup budget, month start, reminder settings, SMS tracking and deduplication, appearance and balance visibility. SMS deduplication uses hashes of existing completion keys. Credentials, trial state, sync metadata preferences, raw messages, permissions and caches are excluded.
+Backups use a bounded JSON envelope and an encrypted logical SQLite snapshot taken in one transaction. The authenticated payload contains its ID, UTC timestamp, app and database schema versions, record counts, rows and allowlisted preferences. Portable preferences cover profile, account choices, setup budget, month start, reminder settings, SMS tracking and deduplication, appearance and balance visibility. SMS deduplication uses hashes of existing completion keys. Credentials, trial state, sync metadata preferences, raw messages, permissions and caches are excluded.
 
-## Password and recovery
+## Encryption and recovery
 
-Use AES-256-GCM from [Dart's cryptography package](https://pub.dev/packages/cryptography). Argon2id derives a key from the exact UTF-8 password and a random 16-byte salt with a fixed v1 work factor of 32 MiB, three iterations and one lane. Each file gets a fresh random nonce. The authentication tag covers the encrypted payload and a fixed format identifier. Passwords are entered for export and import, with confirmation on export. TYF does not store them. The user should keep a unique password in a password manager. A lost password cannot be recovered by TYF. The pre-restore safety file is encrypted with the password entered for that restore. A later cloud transport can store the same envelope bytes.
+New backups (device, exported and Google Drive) use `TYFBackup/2`. Each file is encrypted with AES-256-GCM using a fresh random key, which is itself wrapped with this phone's backup master key (kept in Android Keystore via `flutter_secure_storage`). The file also carries a copy of the master key wrapped with the user's **recovery passphrase** (Argon2id, 32 MiB, three iterations, one lane), so another phone can open it with the passphrase alone. After such a restore, the new phone adopts that master key, so its later backups open with the same passphrase.
+
+The user sets the recovery passphrase once (at least 12 characters), the first time they back up or from the card on Backup & Restore. Until then, automatic and manual backups don't run, and the reason is shown. TYF does not store the passphrase and cannot recover it.
+
+`TYFBackup/1` (password per file) and `TYFBackup/3` (not encrypted, made by earlier builds) can still be restored. The pre-restore safety file is encrypted with the device key when one exists.
 
 ## Restore recovery
 

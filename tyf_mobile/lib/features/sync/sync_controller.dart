@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -132,24 +133,50 @@ class SharedPrefsSyncPrefs implements SyncPrefs {
 }
 
 abstract class FinancialPrefsSync {
-  Future<void> sync(String uid, SharedPreferences prefs);
-  Future<void> deleteRemoteCollections(String uid);
+  /// Syncs the portable settings. Returns true if values on this phone were
+  /// replaced by newer ones from the cloud.
+  Future<bool> sync(String uid, SharedPreferences prefs);
 }
 
+/// Accounts, monthly budget and month start day, kept in step across phones.
+///
+/// Instead of relying on every screen to record when it edits these, the
+/// values are compared with what was last synced: anything different was
+/// edited here since, and is uploaded as the newest version.
 class FirestoreFinancialPrefsSync implements FinancialPrefsSync {
+  static const _kUpdatedAt = 'financial_prefs_updated_at';
+  static const _kSyncedValues = 'financial_prefs_synced_values';
+
+  static String _valuesOf(
+    List<String>? accounts,
+    int? budget,
+    int? monthStart,
+  ) => jsonEncode([accounts ?? const <String>[], budget ?? 0, monthStart ?? 1]);
+
   @override
-  Future<void> sync(String uid, SharedPreferences prefs) async {
+  Future<bool> sync(String uid, SharedPreferences prefs) async {
     final doc = FirebaseFirestore.instance
         .collection('users')
         .doc(uid)
         .collection('meta')
         .doc('preferences');
-    final snap = await doc.get(const GetOptions(source: Source.server));
-    final localUpdated = prefs.getString('financial_prefs_updated_at') ?? '';
+    final snap = await doc
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 20));
+
+    final localValues = _valuesOf(
+      prefs.getStringList(SetupKeys.accounts),
+      prefs.getInt(SetupKeys.budgetTotal),
+      prefs.getInt('month_start_day'),
+    );
+    final editedHere = prefs.getString(_kSyncedValues) != localValues;
+    final localUpdated = prefs.getString(_kUpdatedAt) ?? '';
     final remoteData = snap.data();
     final remoteUpdated = (remoteData?['updated_at'] as String?) ?? '';
 
-    if (remoteData != null && remoteUpdated.compareTo(localUpdated) > 0) {
+    if (!editedHere &&
+        remoteData != null &&
+        remoteUpdated.compareTo(localUpdated) > 0) {
       final accs = remoteData['setup_accounts'];
       if (accs is List) {
         await prefs.setStringList(
@@ -161,27 +188,33 @@ class FirestoreFinancialPrefsSync implements FinancialPrefsSync {
       if (budget is int) await prefs.setInt(SetupKeys.budgetTotal, budget);
       final monthStart = remoteData['month_start_day'];
       if (monthStart is int) await prefs.setInt('month_start_day', monthStart);
-      await prefs.setString('financial_prefs_updated_at', remoteUpdated);
-    } else {
-      final now = DateTime.now().toUtc().toIso8601String();
-      await doc.set({
-        'setup_accounts': prefs.getStringList(SetupKeys.accounts) ?? const [],
-        'setup_budget_total': prefs.getInt(SetupKeys.budgetTotal),
-        'month_start_day': prefs.getInt('month_start_day'),
-        'updated_at': localUpdated.isEmpty ? now : localUpdated,
-      });
+      await prefs.setString(_kUpdatedAt, remoteUpdated);
+      await prefs.setString(
+        _kSyncedValues,
+        _valuesOf(
+          prefs.getStringList(SetupKeys.accounts),
+          prefs.getInt(SetupKeys.budgetTotal),
+          prefs.getInt('month_start_day'),
+        ),
+      );
+      return true;
     }
-  }
 
-  @override
-  Future<void> deleteRemoteCollections(String uid) async {
-    final db = FirebaseFirestore.instance;
-    for (final col in const ['entries', 'budgets', 'categories']) {
-      final snap = await db.collection('users').doc(uid).collection(col).get();
-      for (final d in snap.docs) {
-        await d.reference.delete();
-      }
+    if (editedHere || remoteData == null) {
+      final now = DateTime.now().toUtc().toIso8601String();
+      await doc
+          .set({
+            'setup_accounts':
+                prefs.getStringList(SetupKeys.accounts) ?? const <String>[],
+            'setup_budget_total': prefs.getInt(SetupKeys.budgetTotal) ?? 0,
+            'month_start_day': prefs.getInt('month_start_day') ?? 1,
+            'updated_at': now,
+          })
+          .timeout(const Duration(seconds: 20));
+      await prefs.setString(_kUpdatedAt, now);
+      await prefs.setString(_kSyncedValues, localValues);
     }
+    return false;
   }
 }
 
@@ -196,9 +229,43 @@ final syncControllerProvider =
 
 class SyncController extends Notifier<SyncControllerState> {
   static bool _syncing = false;
+  Timer? _debounce;
+  bool _fullSyncRequested = false;
+
+  /// Runs a sync shortly (default: 3 seconds after the last call), if sync is
+  /// on. With [onlyIfPending], skips it when nothing here needs uploading:
+  /// used after local data changes, so a sync that only downloaded rows
+  /// doesn't trigger another one.
+  void scheduleSync({
+    Duration delay = const Duration(seconds: 3),
+    bool onlyIfPending = false,
+  }) {
+    // A full sync (app opened or resumed) that's still waiting isn't
+    // downgraded by a later "only if pending" request.
+    if (!onlyIfPending) _fullSyncRequested = true;
+    _debounce?.cancel();
+    _debounce = Timer(delay, () {
+      final full = _fullSyncRequested;
+      _fullSyncRequested = false;
+      unawaited(_autoSync(!full));
+    });
+  }
+
+  Future<void> _autoSync(bool onlyIfPending) async {
+    final prefs = _prefs;
+    if (prefs == null || _syncing) return;
+    if (!ref.read(googleAccountProvider).isConnected) return;
+    if (!state.enabled || state.paused || state.pausedAfterRestore) return;
+    if (onlyIfPending) {
+      await refreshPendingCount();
+      if (state.pendingCount == 0) return;
+    }
+    await syncNow();
+  }
 
   @override
   SyncControllerState build() {
+    ref.onDispose(() => _debounce?.cancel());
     final prefs = ref.watch(sharedPreferencesProvider);
     final google = ref.watch(googleAccountProvider);
     final enabled = prefs?.getBool(kSyncEnabled) == true;
@@ -301,7 +368,7 @@ class SyncController extends Notifier<SyncControllerState> {
       return rows.length;
     }
 
-    final remote = FirestoreRemoteStore();
+    final remote = ref.read(remoteStoreProvider);
     final remoteEntries = await remote.pull('entries', null);
     final remoteBudgets = await remote.pull('budgets', null);
     final remoteCategories = await remote.pull('categories', null);
@@ -332,25 +399,23 @@ class SyncController extends Notifier<SyncControllerState> {
         .read(googleAccountProvider.notifier)
         .ensureFirebaseUid();
     if (uid == null) throw StateError('Authentication required.');
-    final db = await DatabaseHelper.instance.database;
 
+    final engine = SyncEngine(
+      DatabaseHelper.instance,
+      ref.read(remoteStoreProvider),
+      SharedPrefsSyncPrefs(prefs),
+    );
     if (resolution == FirstSyncResolution.keepLocalReplaceCloud) {
-      await ref.read(financialPrefsSyncProvider).deleteRemoteCollections(uid);
-      for (final s in syncSpecs) {
-        await prefs.remove('sync_cursor_${uid}_${s.collection}');
-        await db.update(s.table, {'sync_status': 'pending_update'});
-      }
-      await prefs.setString('sync_uid', uid);
+      // Marks cloud-only rows deleted (so other phones follow) and queues
+      // every local row for upload.
+      await engine.replaceRemoteWithLocal();
     } else if (resolution == FirstSyncResolution.restoreCloudToLocal) {
-      await db.transaction((txn) async {
-        for (final s in syncSpecs) {
-          await txn.delete(s.table);
-        }
-      });
-      for (final s in syncSpecs) {
-        await prefs.remove('sync_cursor_${uid}_${s.collection}');
-      }
-      await prefs.setString('sync_uid', uid);
+      // Downloads everything before touching local data: if the download
+      // fails, this throws and the phone keeps what it had.
+      await engine.replaceLocalWithRemote();
+      ref.invalidate(entriesProvider);
+      ref.invalidate(budgetsProvider);
+      ref.invalidate(categoriesProvider);
     } else {
       // Merge: SyncEngine will pull remote rows and push local rows using
       // updated_at + naturalKey resolution.
@@ -366,6 +431,20 @@ class SyncController extends Notifier<SyncControllerState> {
       pausedAfterRestore: false,
     );
     await syncNow();
+  }
+
+  /// Shows a failed reconciliation (e.g. a download that timed out) on the
+  /// Cloud sync screen. Local data is unchanged when this happens.
+  Future<void> reportError(Object error) async {
+    final offline = error is SocketException || error is TimeoutException;
+    final msg = offline
+        ? 'You appear to be offline. Nothing on this phone was changed.'
+        : 'Could not finish: $error. Nothing on this phone was changed.';
+    await _prefs?.setString(kLastSyncError, msg);
+    state = state.copyWith(
+      status: offline ? SyncStatus.offline : SyncStatus.failed,
+      lastError: msg,
+    );
   }
 
   Future<void> disable() async {
@@ -404,8 +483,22 @@ class SyncController extends Notifier<SyncControllerState> {
         ref.read(remoteStoreProvider),
         SharedPrefsSyncPrefs(prefs),
       );
+      // This phone's data belongs to another account: never upload it into
+      // this one without the user choosing how (Cloud sync screen).
+      final lastUid = engine.lastSyncedUid;
+      if (lastUid != null && lastUid != uid) {
+        await prefs.setBool(kSyncEnabled, false);
+        state = state.copyWith(
+          enabled: false,
+          status: SyncStatus.conflictDetected,
+        );
+        return;
+      }
       final result = await engine.sync();
-      await ref.read(financialPrefsSyncProvider).sync(uid, prefs);
+      final prefsChanged = await ref
+          .read(financialPrefsSyncProvider)
+          .sync(uid, prefs);
+      if (prefsChanged) ref.invalidate(monthStartDayProvider);
       final now = DateTime.now().toUtc();
       await prefs.setString(kLastSyncAt, now.toIso8601String());
       await prefs.remove(kLastSyncError);
@@ -425,6 +518,10 @@ class SyncController extends Notifier<SyncControllerState> {
     } on TimeoutException {
       state = state.copyWith(status: SyncStatus.offline);
     } on FirebaseException catch (e) {
+      if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+        state = state.copyWith(status: SyncStatus.offline);
+        return;
+      }
       final msg = e.message ?? e.code;
       await prefs.setString(kLastSyncError, msg);
       state = state.copyWith(status: SyncStatus.failed, lastError: msg);
@@ -434,45 +531,6 @@ class SyncController extends Notifier<SyncControllerState> {
       state = state.copyWith(status: SyncStatus.failed, lastError: msg);
     } finally {
       _syncing = false;
-    }
-  }
-
-  /// Synchronizes portable financial preferences (`setup_accounts`,
-  /// `setup_budget_total`, `month_start_day`) separately from device-local prefs.
-  Future<void> _syncFinancialPreferences(String uid) async {
-    final prefs = _prefs!;
-    final doc = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('meta')
-        .doc('preferences');
-    final snap = await doc.get(const GetOptions(source: Source.server));
-    final localUpdated = prefs.getString('financial_prefs_updated_at') ?? '';
-    final remoteData = snap.data();
-    final remoteUpdated = (remoteData?['updated_at'] as String?) ?? '';
-
-    if (remoteData != null && remoteUpdated.compareTo(localUpdated) > 0) {
-      final accs = remoteData['setup_accounts'];
-      if (accs is List) {
-        await prefs.setStringList(
-          SetupKeys.accounts,
-          accs.whereType<String>().toList(),
-        );
-      }
-      final budget = remoteData['setup_budget_total'];
-      if (budget is int) await prefs.setInt(SetupKeys.budgetTotal, budget);
-      final monthStart = remoteData['month_start_day'];
-      if (monthStart is int) await prefs.setInt('month_start_day', monthStart);
-      await prefs.setString('financial_prefs_updated_at', remoteUpdated);
-    } else {
-      final ts = DateTime.now().toUtc().toIso8601String();
-      await doc.set({
-        'setup_accounts': prefs.getStringList(SetupKeys.accounts) ?? const [],
-        'setup_budget_total': prefs.getInt(SetupKeys.budgetTotal) ?? 0,
-        'month_start_day': prefs.getInt('month_start_day') ?? 1,
-        'updated_at': ts,
-      });
-      await prefs.setString('financial_prefs_updated_at', ts);
     }
   }
 
@@ -512,17 +570,6 @@ class SyncController extends Notifier<SyncControllerState> {
           batch.delete(doc.reference);
         }
         await batch.commit();
-      }
-    }
-  }
-
-  @override
-  Future<void> deleteRemoteCollections(String uid) async {
-    final db = FirebaseFirestore.instance;
-    for (final col in const ['entries', 'budgets', 'categories']) {
-      final snap = await db.collection('users').doc(uid).collection(col).get();
-      for (final d in snap.docs) {
-        await d.reference.delete();
       }
     }
   }

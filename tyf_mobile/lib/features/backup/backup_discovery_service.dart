@@ -245,8 +245,9 @@ class BackupDiscoveryService {
       }
 
       final String formatLabel = switch (formatVersion) {
-        3 => 'Unencrypted • SHA-256 verified',
-        1 || 2 => 'Legacy encrypted (TYFBackup/$formatVersion)',
+        2 => 'Encrypted',
+        1 => 'Encrypted with a password (older format)',
+        3 => 'Not encrypted (older format)',
         _ => 'Unsupported backup format',
       };
 

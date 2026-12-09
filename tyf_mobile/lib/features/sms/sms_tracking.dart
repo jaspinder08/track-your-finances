@@ -99,16 +99,16 @@ Future<int> countSmsPaymentsThisMonth() async {
       count: 600,
     );
     final done = await loadDone();
-    final keys = <String>{};
+    final found = <SmsTxn>[];
     for (final m in msgs) {
       final date = m.date;
       if (date == null || date.isBefore(start) || m.body == null) continue;
-      final t = parseBankSms(m.body!, date);
+      final t = parseBankSms(m.body!, date, sender: m.address);
       if (t == null || t.type != EntryType.expense) continue;
-      final k = smsKey(t);
-      if (!done.contains(hashSmsKey(k))) keys.add(k);
+      if (done.contains(hashSmsKey(smsKey(t)))) continue;
+      if (!found.any((f) => sameSmsTxn(f, t))) found.add(t);
     }
-    return keys.length;
+    return found.length;
   } catch (_) {
     return 0;
   }

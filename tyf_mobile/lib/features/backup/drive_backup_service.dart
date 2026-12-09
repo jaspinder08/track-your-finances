@@ -234,8 +234,9 @@ class DriveBackupService {
   }
 
   /// Creates, locally verifies, and uploads a backup to Drive.
-  /// By default creates a password-free `TYFBackup/3` snapshot; if [password]
-  /// is explicitly provided, encodes as legacy `TYFBackup/1`.
+  /// By default creates an encrypted `TYFBackup/2` snapshot with this phone's
+  /// backup key; if [password] is explicitly provided, encodes as legacy
+  /// `TYFBackup/1`.
   Future<DriveBackupEntry?> uploadBackup(
     String accessToken, {
     String? password,
@@ -260,8 +261,11 @@ class DriveBackupService {
         bytes = await repository.encodeAndVerify(snapshot, password);
         formatTag = '1';
       } else {
-        bytes = await repository.encodeAndVerifyUnencrypted(snapshot);
-        formatTag = '3';
+        bytes = await repository.encodeAndVerifyEncrypted(
+          snapshot,
+          await keyManager.requireMaterial(),
+        );
+        formatTag = '2';
       }
 
       final entry = await client.uploadFile(

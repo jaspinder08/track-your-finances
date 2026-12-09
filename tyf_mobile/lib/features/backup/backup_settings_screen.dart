@@ -149,6 +149,33 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
               ],
               const SizedBox(height: AppSpace.cardGap),
             ],
+            // Recovery passphrase: needed before any backup can be encrypted.
+            FutureBuilder<bool>(
+              future: keyManager.isConfigured(),
+              builder: (context, snap) {
+                if (snap.data != false) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.cardGap),
+                  child: AppCard(
+                    radius: AppRadius.listCard,
+                    showShadow: false,
+                    padding: EdgeInsets.zero,
+                    child: _CompactTile(
+                      icon: AppIcons.lockOutlineRounded,
+                      iconColor: scheme.error,
+                      title: 'Set a recovery passphrase',
+                      subtitle: 'Backups are paused until you set one',
+                      onTap: busy
+                          ? null
+                          : () async {
+                              await ensureBackupKey(context, keyManager);
+                              if (mounted) setState(() {});
+                            },
+                    ),
+                  ),
+                );
+              },
+            ),
             // 4. Local Backup File card (Export + Restore including device history)
             AppCard(
               radius: AppRadius.listCard,
@@ -187,8 +214,9 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
               child: Text(
-                'Exported files and Google Drive backups are not password-protected. '
-                'Device backups do not survive uninstalling TYF.',
+                'Backups are encrypted. To restore on a new phone you need your '
+                'recovery passphrase. Device backups do not survive uninstalling '
+                'TYF.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -543,6 +571,9 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
     AutoBackupService autoBackup,
     DriveBackupService driveBackup,
   ) async {
+    if (!await ensureBackupKey(context, ref.read(backupKeyManagerProvider))) {
+      return;
+    }
     setState(() => _backingUpDrive = true);
     try {
       await autoBackup.runIfDue(force: true);
@@ -881,6 +912,12 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
       );
       if (ok != true || !context.mounted) return;
     }
+    if (nextEnabled) {
+      if (!context.mounted) return;
+      if (!await ensureBackupKey(context, ref.read(backupKeyManagerProvider))) {
+        return;
+      }
+    }
     await driveBackup.setSchedule(enabled: nextEnabled, frequency: nextFreq);
     if (mounted) setState(() {});
   }
@@ -910,7 +947,8 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
             ),
             const SizedBox(height: AppSpace.xs),
             Text(
-              'Exported .tyfbackup files are not password-protected.',
+              'Backup files are encrypted. You need your recovery passphrase '
+              'to open them on another phone.',
               style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                 color: Theme.of(ctx).colorScheme.onSurfaceVariant,
               ),
@@ -935,6 +973,10 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
       ),
     );
     if (action == null || !context.mounted) return;
+    if (!await ensureBackupKey(context, ref.read(backupKeyManagerProvider))) {
+      return;
+    }
+    if (!context.mounted) return;
     await runGuardedBackupAction(context, controller, () async {
       final share = action == 'share';
       await controller.export(

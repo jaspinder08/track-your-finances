@@ -98,10 +98,7 @@ class _FakeDriveClient implements DriveAppDataClient {
 
 class _FakeFinancialPrefsSync implements FinancialPrefsSync {
   @override
-  Future<void> sync(String uid, SharedPreferences prefs) async {}
-
-  @override
-  Future<void> deleteRemoteCollections(String uid) async {}
+  Future<bool> sync(String uid, SharedPreferences prefs) async => false;
 }
 
 class _FakeRemoteStore implements RemoteStore {
@@ -313,8 +310,12 @@ void main() {
     expect(container.read(googleAccountProvider).isConnected, isTrue);
     expect(container.read(googleAccountProvider).email, 'user@example.com');
 
+    await prefs.setBool(kSyncEnabled, true);
     await notifier.disconnect();
     expect(container.read(googleAccountProvider).isConnected, isFalse);
+    // Disconnecting turns sync off so another account can't receive this
+    // phone's data without the user choosing.
+    expect(prefs.getBool(kSyncEnabled), isFalse);
     expect(prefs.getString('local_profile_name'), 'Jassi');
     expect(SetupKeys.isComplete(prefs), isTrue);
   });

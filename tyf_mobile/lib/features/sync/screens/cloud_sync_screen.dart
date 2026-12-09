@@ -330,6 +330,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
           .inspectDatasets();
     } catch (e) {
       if (mounted) setState(() => _busy = false);
+      await ref.read(syncControllerProvider.notifier).reportError(e);
       return;
     }
     if (mounted) setState(() => _busy = false);
@@ -427,6 +428,7 @@ class _CloudSyncScreenState extends ConsumerState<CloudSyncScreen> {
           .applyReconciliationAndEnable(resolution);
     } catch (e) {
       debugPrint('Cloud operation failed: $e');
+      await ref.read(syncControllerProvider.notifier).reportError(e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
