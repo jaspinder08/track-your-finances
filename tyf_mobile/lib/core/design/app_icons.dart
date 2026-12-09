@@ -49,6 +49,7 @@ abstract final class AppIcons {
   static const cloudOffOutlined = PhosphorIconsRegular.cloudSlash;
   static const cloudOffRounded = PhosphorIconsRegular.cloudSlash;
   static const cloudSyncOutlined = PhosphorIconsRegular.arrowsClockwise;
+  static const repeatRounded = PhosphorIconsRegular.arrowsClockwise;
   static const cloudUploadOutlined = PhosphorIconsRegular.cloudArrowUp;
   static const copyRounded = PhosphorIconsRegular.copy;
   static const creditCardRounded = PhosphorIconsRegular.creditCard;

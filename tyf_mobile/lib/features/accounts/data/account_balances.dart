@@ -60,6 +60,12 @@ final accountBalancesProvider = Provider<Map<String, int>>(
   ),
 );
 
+/// Sum of all account balances (the header's balance pill and the Accounts
+/// page show the same total).
+final totalBalanceProvider = Provider<int>(
+  (ref) => ref.watch(accountBalancesProvider).values.fold(0, (s, v) => s + v),
+);
+
 /// A transfer from/to [adjustmentAccount] that makes [account] read
 /// [target]. Null if it already does.
 EntryDraft? adjustmentFor(

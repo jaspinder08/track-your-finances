@@ -112,7 +112,8 @@ class BackupFiles {
 
     // Clean up abandoned `.partial` files left behind by crashed writes.
     for (final entry in entries) {
-      if (entry is! File || !entry.path.endsWith('.tyfbackup.partial')) continue;
+      if (entry is! File || !entry.path.endsWith('.tyfbackup.partial'))
+        continue;
       if (protectedName != null &&
           p.basename(entry.path) == '$protectedName.partial') {
         continue;
@@ -125,12 +126,16 @@ class BackupFiles {
       } catch (_) {}
     }
 
-    final backups = entries
-        .whereType<File>()
-        .where((f) => p.basename(f.path).startsWith('TYF-') &&
-            f.path.endsWith('.tyfbackup'))
-        .toList()
-      ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
+    final backups =
+        entries
+            .whereType<File>()
+            .where(
+              (f) =>
+                  p.basename(f.path).startsWith('TYF-') &&
+                  f.path.endsWith('.tyfbackup'),
+            )
+            .toList()
+          ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
 
     if (backups.length <= keep) return;
     var remaining = backups.length;

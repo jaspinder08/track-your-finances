@@ -35,7 +35,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Budgets').first);
     await tester.pumpAndSettle();
-    expect(find.text('No budgets yet'), findsOneWidget);
+    expect(find.text('No budget for this month'), findsOneWidget);
 
     // On other tabs + adds an entry.
     await tester.tap(find.byTooltip('Calendar').first);
@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, '250');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Name or place'),
+      find.widgetWithText(TextField, 'Optional (e.g. Swiggy)'),
       'Chai',
     );
     await tester.tap(find.text('Category').first);
@@ -95,7 +95,7 @@ void main() {
     expect(find.widgetWithText(TextField, '250'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, '250'), '300');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Chai'),
+      find.widgetWithText(TextField, 'Chai'),
       'Chai & samosa',
     );
     await tester.tap(find.text('Save'));
@@ -135,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Budgets').first);
     await tester.pumpAndSettle();
-    expect(find.text('No budgets yet'), findsOneWidget);
+    expect(find.text('No budget for this month'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Add transaction'));
     await tester.pumpAndSettle();
@@ -210,7 +210,7 @@ void main() {
     await tester.tap(find.byTooltip('Analytics').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Your Savings'), findsOneWidget);
+    expect(find.text('Net Savings'), findsWidgets);
     expect(find.text('₹30,000'), findsWidgets);
     expect(find.text('Spending by Category'), findsOneWidget);
     expect(find.text('Income vs Expense'), findsOneWidget);
@@ -250,10 +250,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Goals live on their own page, opened from the sidebar.
-    await tester.tap(find.byTooltip('Menu'));
+    // Goals live on their own page, opened from Profile & Settings.
+    await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Goals'));
+    await tester.tap(find.text('Savings goals'));
     await tester.pumpAndSettle();
 
     expect(find.text('Trip to Goa'), findsOneWidget);
@@ -312,8 +312,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Categories now lives in the sidebar (and Budgets › Manage).
-    await tester.tap(find.byTooltip('Menu').first);
+    // Categories lives in Profile & Settings (and Budgets › Manage).
+    await tester.tap(find.byTooltip('Profile').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Categories'));
     await tester.pumpAndSettle();

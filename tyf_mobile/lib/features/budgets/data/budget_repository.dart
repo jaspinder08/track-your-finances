@@ -14,15 +14,6 @@ import '../../transactions/data/transaction_options.dart';
 String budgetMonthKey(DateTime month) =>
     '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
 
-DateTime _dateFromMonthKey(String key) {
-  final parts = key.split('-');
-  if (parts.length != 2) {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month);
-  }
-  return DateTime(int.parse(parts[0]), int.parse(parts[1]));
-}
-
 /// A monthly spending limit (either `'__overall__'` or an expense category),
 /// scoped to [monthKey] (`'YYYY-MM'` or `'recurring'`).
 @immutable
@@ -328,7 +319,9 @@ class BudgetsNotifier extends AsyncNotifier<List<CategoryBudget>> {
       final all = await _repo.all();
       final existingRule = all
           .where(
-            (b) => b.isRecurring && b.category == CategoryBudgetTable.overallCategory,
+            (b) =>
+                b.isRecurring &&
+                b.category == CategoryBudgetTable.overallCategory,
           )
           .firstOrNull;
       final effFrom =
@@ -506,7 +499,8 @@ resolveMonthBudgets(
   }
 
   final effectiveOverall = concreteOverall ?? recurringOverall;
-  final isPlanned = isFuture && concreteOverall == null && recurringOverall != null;
+  final isPlanned =
+      isFuture && concreteOverall == null && recurringOverall != null;
   final isRecurringActive = recurringOverall != null;
 
   return (
@@ -526,7 +520,8 @@ class BudgetProgress {
   final CategoryOption? option;
 
   int get leftPaise => budget.limitPaise - spentPaise;
-  double get ratio => budget.limitPaise == 0 ? 0 : spentPaise / budget.limitPaise;
+  double get ratio =>
+      budget.limitPaise == 0 ? 0 : spentPaise / budget.limitPaise;
   bool get isOver => spentPaise > budget.limitPaise;
   bool get isNear => !isOver && ratio >= 0.8;
 }
@@ -606,8 +601,7 @@ BudgetOverview computeBudgetOverview({
   final resolved = resolveMonthBudgets(allRows, month, now: t);
   final allocated = resolved.categories.fold(0, (s, b) => s + b.limitPaise);
   final overallLimit = resolved.overall?.limitPaise ?? 0;
-  final hasBudget =
-      resolved.overall != null || resolved.categories.isNotEmpty;
+  final hasBudget = resolved.overall != null || resolved.categories.isNotEmpty;
   final limit = overallLimit > 0 ? overallLimit : allocated;
   final unallocated = limit - allocated;
 
@@ -701,158 +695,3 @@ class CategoryTrendPoint {
   final DateTime month;
   final int spentPaise;
 }
-
-/// One historical budget record for a category.
-class CategoryBudgetHistoryPoint {
-  const CategoryBudgetHistoryPoint({
-    required this.month,
-    required this.limitPaise,
-    required this.spentPaise,
-  });
-
-  final DateTime month;
-  final int limitPaise;
-  final int spentPaise;
-}
-
-/// Computed metrics, trend, history, and transactions for a single category budget.
-class CategoryBudgetDetail {
-  const CategoryBudgetDetail({
-    required this.category,
-    required this.month,
-    required this.option,
-    required this.budget,
-    required this.spentPaise,
-    required this.txCount,
-    required this.avgSpendPaise,
-    required this.maxSpendPaise,
-    required this.trend,
-    required this.history,
-    required this.transactions,
-  });
-
-  final String category;
-  final DateTime month;
-  final CategoryOption? option;
-  final CategoryBudget? budget;
-  final int spentPaise;
-  final int txCount;
-  final int avgSpendPaise;
-  final int maxSpendPaise;
-  final List<CategoryTrendPoint> trend;
-  final List<CategoryBudgetHistoryPoint> history;
-  final List<Entry> transactions;
-
-  int get limitPaise => budget?.limitPaise ?? 0;
-  int get leftPaise => limitPaise - spentPaise;
-  double get ratio => limitPaise == 0 ? 0.0 : spentPaise / limitPaise;
-  bool get isOver => limitPaise > 0 && spentPaise > limitPaise;
-}
-
-/// Pure computation for [CategoryBudgetDetail] from stored entries and budgets.
-CategoryBudgetDetail computeCategoryBudgetDetail({
-  required String category,
-  required DateTime month,
-  required List<Entry> entries,
-  required List<CategoryBudget> allBudgets,
-  CategoryOption? option,
-  DateTime? now,
-}) {
-  final selected = DateTime(month.year, month.month);
-  final resolved = resolveMonthBudgets(allBudgets, selected, now: now);
-  final activeBudget = resolved.categories
-      .where((b) => b.category == category)
-      .firstOrNull;
-
-  final catEntries = entries
-      .where(
-        (e) =>
-            !e.isDeleted &&
-            e.type == EntryType.expense &&
-            (e.data.category ?? 'Other') == category,
-      )
-      .toList();
-
-  final monthEntries =
-      catEntries
-          .where(
-            (e) => e.date.year == selected.year && e.date.month == selected.month,
-          )
-          .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
-
-  var spent = 0;
-  var maxSpend = 0;
-  for (final e in monthEntries) {
-    spent += e.amountPaise;
-    if (e.amountPaise > maxSpend) maxSpend = e.amountPaise;
-  }
-  final txCount = monthEntries.length;
-  final avgSpend = txCount == 0 ? 0 : spent ~/ txCount;
-
-  final monthTotals = <(int, int), int>{};
-  for (final e in catEntries) {
-    final k = (e.date.year, e.date.month);
-    monthTotals[k] = (monthTotals[k] ?? 0) + e.amountPaise;
-  }
-  final trend = <CategoryTrendPoint>[
-    for (var offset = 5; offset >= 0; offset--)
-      () {
-        final m = DateTime(selected.year, selected.month - offset);
-        return CategoryTrendPoint(
-          month: m,
-          spentPaise: monthTotals[(m.year, m.month)] ?? 0,
-        );
-      }(),
-  ];
-
-  final history =
-      allBudgets
-          .where(
-            (b) =>
-                !b.isRecurring &&
-                b.category == category &&
-                b.monthKey.isNotEmpty,
-          )
-          .map((b) {
-            final m = _dateFromMonthKey(b.monthKey);
-            return CategoryBudgetHistoryPoint(
-              month: m,
-              limitPaise: b.limitPaise,
-              spentPaise: monthTotals[(m.year, m.month)] ?? 0,
-            );
-          })
-          .toList()
-        ..sort((a, b) => b.month.compareTo(a.month));
-
-  return CategoryBudgetDetail(
-    category: category,
-    month: selected,
-    option: option,
-    budget: activeBudget,
-    spentPaise: spent,
-    txCount: txCount,
-    avgSpendPaise: avgSpend,
-    maxSpendPaise: maxSpend,
-    trend: trend,
-    history: history,
-    transactions: monthEntries,
-  );
-}
-
-final categoryBudgetDetailProvider =
-    Provider.family<CategoryBudgetDetail, String>((ref, category) {
-      final month = ref.watch(budgetSelectedMonthProvider);
-      final entries = ref.watch(entriesProvider).value ?? const <Entry>[];
-      final budgets =
-          ref.watch(budgetsProvider).value ?? const <CategoryBudget>[];
-      final cats = ref.watch(categorySetProvider).expense;
-      final opt = cats.where((c) => c.name == category).firstOrNull;
-      return computeCategoryBudgetDetail(
-        category: category,
-        month: month,
-        entries: entries,
-        allBudgets: budgets,
-        option: opt,
-      );
-    });

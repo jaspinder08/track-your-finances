@@ -106,32 +106,34 @@ class _AnalyticsIncomeVsExpenseState extends State<AnalyticsIncomeVsExpense> {
             builder: (context, box) => Stack(
               children: [
                 GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => _pickAt(d.localPosition, box.maxWidth),
-              child: TweenAnimationBuilder<double>(
-                key: ValueKey('${TabVisit.of(context)}${widget.buckets.length}'),
-                tween: Tween(begin: 0, end: 1),
-                duration: motionDuration(
-        context,
-        const Duration(milliseconds: 800),
-      ),
-                curve: Curves.easeOutCubic,
-                builder: (context, t, _) => SizedBox(
-                  height: 145,
-                  child: CustomPaint(
-                    painter: _BarsPainter(
-                      buckets: widget.buckets,
-                      selected: _selected,
-                      t: t,
-                      income: incomeColor,
-                      expense: expenseColor,
-                      text: scheme.onSurfaceVariant,
-                      grid: scheme.outlineVariant.withValues(alpha: 0.25),
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (d) => _pickAt(d.localPosition, box.maxWidth),
+                  child: TweenAnimationBuilder<double>(
+                    key: ValueKey(
+                      '${TabVisit.of(context)}${widget.buckets.length}',
+                    ),
+                    tween: Tween(begin: 0, end: 1),
+                    duration: motionDuration(
+                      context,
+                      const Duration(milliseconds: 800),
+                    ),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, t, _) => SizedBox(
+                      height: 145,
+                      child: CustomPaint(
+                        painter: _BarsPainter(
+                          buckets: widget.buckets,
+                          selected: _selected,
+                          t: t,
+                          income: incomeColor,
+                          expense: expenseColor,
+                          text: scheme.onSurfaceVariant,
+                          grid: scheme.outlineVariant.withValues(alpha: 0.25),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
                 // Screen readers: one node per bar, over the same columns as
                 // the painted bars (after the 36px axis), each announcing its
                 // amounts and selectable like a tap on the bar.
@@ -288,9 +290,9 @@ class _AnalyticsTrendCardState extends State<AnalyticsTrendCard> {
               padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
               child: Text(
                 'No transactions in this period to plot a trend.',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
             )
           : Column(
@@ -314,9 +316,9 @@ class _AnalyticsTrendCardState extends State<AnalyticsTrendCard> {
                   ),
                   tween: Tween(begin: 0, end: 1),
                   duration: motionDuration(
-        context,
-        const Duration(milliseconds: 650),
-      ),
+                    context,
+                    const Duration(milliseconds: 650),
+                  ),
                   curve: Curves.easeOutCubic,
                   builder: (context, t, _) => SizedBox(
                     height: 140,

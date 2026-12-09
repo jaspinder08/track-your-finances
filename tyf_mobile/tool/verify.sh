@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.." || exit 1
 mkdir -p build/verify
 echo "running" > build/verify/status.txt
 flutter pub get > build/verify/pub.txt 2>&1
+dart format lib test > build/verify/format.txt 2>&1
 flutter analyze > build/verify/analyze.txt 2>&1
 echo "analyze exit: $?" > build/verify/status.txt
 flutter test --reporter expanded > build/verify/test.txt 2>&1

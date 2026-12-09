@@ -14,8 +14,9 @@ extension CardSurface on ColorScheme {
       : surfaceContainerHigh.withValues(alpha: darkAlpha);
 
   /// Hairline around cards.
-  Color get cardBorder =>
-      isLight ? AppPalette.lightCardBorder : outlineVariant.withValues(alpha: 0.2);
+  Color get cardBorder => isLight
+      ? AppPalette.lightCardBorder
+      : outlineVariant.withValues(alpha: 0.2);
 
   /// Soft lift for cards in light mode; none in dark mode.
   List<BoxShadow> get cardShadow => isLight

@@ -79,7 +79,9 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
                         height: 64,
                         decoration: BoxDecoration(
                           color: scheme.primary,
-                          borderRadius: BorderRadius.circular(AppRadius.cardLarge),
+                          borderRadius: BorderRadius.circular(
+                            AppRadius.cardLarge,
+                          ),
                         ),
                         child: Icon(
                           PhosphorIconsBold.check,

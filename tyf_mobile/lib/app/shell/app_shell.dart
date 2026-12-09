@@ -8,7 +8,6 @@ import '../../features/budgets/screens/budgets_screen.dart';
 import '../../features/budgets/widgets/budget_sheet.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../core/navigation/page_route.dart';
-import '../../features/accounts/data/account_balances.dart';
 import '../../features/accounts/accounts_screen.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/insights/insights_sheet.dart';
@@ -17,11 +16,8 @@ import '../../features/sms/sms_scan_screen.dart';
 import '../../features/onboarding/home_hints.dart';
 import '../../features/analytics/analytics_screen.dart';
 import '../../features/analytics/forecast_screen.dart';
+import '../../features/account/data/google_account_service.dart';
 import '../../features/backup/backup_controller.dart';
-import '../../features/budgets/data/budget_repository.dart';
-import '../../features/categories/data/category_repository.dart';
-import '../../features/sync/sync_controller.dart';
-import '../../features/transactions/data/entry_repository.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
 import 'profile_menu_screen.dart';
 import '../../features/sms/data/pending_sms.dart';
@@ -81,12 +77,21 @@ class _AppShellState extends ConsumerState<AppShell>
   }
 
   Future<void> _runBackgroundMaintenance() async {
-    // Cloud sync on open and on return to the app (does nothing if sync is
-    // off or no Google account is connected).
-    ref.read(syncControllerProvider.notifier).scheduleSync(delay: Duration.zero);
     try {
       final autoBackup = ref.read(autoBackupServiceProvider);
+      await autoBackup.syncPlatformSchedule();
       await autoBackup.runIfDue();
+      // Automatic Google Drive backup, without any sign-in prompt.
+      final google = ref.read(googleAccountProvider);
+      if (google.isConnected && google.driveAuthorized) {
+        await ref
+            .read(driveBackupServiceProvider)
+            .runIfDue(
+              () => ref
+                  .read(googleAccountProvider.notifier)
+                  .authorizeDrive(promptIfNeeded: false),
+            );
+      }
       await autoBackup.checkOverdueExternalBackupReminder();
     } catch (_) {
       // Best-effort maintenance; failures are recorded in auto-backup status.
@@ -122,20 +127,8 @@ class _AppShellState extends ConsumerState<AppShell>
   @override
   Widget build(BuildContext context) {
     ref.watch(budgetAlertsProvider); // notifies on budget thresholds
-    // Upload local changes ~3 seconds after the last edit.
-    void changed(Object? _, Object? _) => ref
-        .read(syncControllerProvider.notifier)
-        .scheduleSync(onlyIfPending: true);
-    ref.listen(entriesProvider, changed);
-    ref.listen(budgetsProvider, changed);
-    ref.listen(categoriesProvider, changed);
     final showAddHint = ref.watch(addHintProvider);
     final topBar = TopBar(
-      // Same total as the Accounts page (includes balances set there).
-      balancePaise: ref
-          .watch(accountBalancesProvider)
-          .values
-          .fold(0, (s, v) => s + v),
       compact: (_index != 1 && _index != 2) && _scrolled[_index],
       onScanSms: () async {
         await Navigator.of(
@@ -153,9 +146,7 @@ class _AppShellState extends ConsumerState<AppShell>
         context,
         onOpenReports: () => _go(1),
         onOpenForecast: () => Navigator.of(context).push(
-          appPageRoute<void>(
-            ForecastScreen(onConfigureBudget: () => _go(2)),
-          ),
+          appPageRoute<void>(ForecastScreen(onConfigureBudget: () => _go(2))),
         ),
         onOpenBudgets: () => _go(2),
       ),

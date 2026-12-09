@@ -45,10 +45,7 @@ class BudgetProgressBar extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(TabVisit.of(context)),
       tween: Tween(begin: 0, end: ratio.clamp(0, 1).toDouble()),
-      duration: motionDuration(
-        context,
-        const Duration(milliseconds: 900),
-      ),
+      duration: motionDuration(context, const Duration(milliseconds: 900)),
       curve: Curves.easeOutCubic,
       builder: (context, v, _) => ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.pill),

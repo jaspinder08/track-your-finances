@@ -93,14 +93,10 @@ class MonthReport {
         .where((e) => FinancialCalculations.isActualCashflow(e, now: today))
         .toList();
     final thisMonth = actuals
-        .where(
-          (e) => !e.date.isBefore(m) && e.date.isBefore(bounds.currentEnd),
-        )
+        .where((e) => !e.date.isBefore(m) && e.date.isBefore(bounds.currentEnd))
         .toList();
     final prevWindow = actuals
-        .where(
-          (e) => !e.date.isBefore(prev) && e.date.isBefore(bounds.prevEnd),
-        )
+        .where((e) => !e.date.isBefore(prev) && e.date.isBefore(bounds.prevEnd))
         .toList();
     final expenses = thisMonth
         .where((e) => e.type == EntryType.expense)

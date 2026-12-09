@@ -141,9 +141,7 @@ Future<Uint8List> encryptBackupV2(
     throw const FormatException('The backup exceeds the supported file size.');
   }
   final random = Random.secure();
-  final dek = Uint8List.fromList(
-    List.generate(32, (_) => random.nextInt(256)),
-  );
+  final dek = Uint8List.fromList(List.generate(32, (_) => random.nextInt(256)));
   final aes = AesGcm.with256bits();
   final payloadBox = await aes.encrypt(
     json,
@@ -250,11 +248,7 @@ Future<List<int>> decryptBackup(
     final aes = AesGcm.with256bits();
     final List<int> dek;
     try {
-      dek = await aes.decrypt(
-        dekBox,
-        secretKey: SecretKey(mk),
-        aad: _aadWrap,
-      );
+      dek = await aes.decrypt(dekBox, secretKey: SecretKey(mk), aad: _aadWrap);
     } on SecretBoxAuthenticationError {
       throw const FormatException(
         'The password is incorrect or the file is damaged.',
@@ -281,11 +275,7 @@ Future<List<int>> decryptBackup(
   throw const FormatException('This is not a supported TYF backup.');
 }
 
-Uint8List _decodeField(
-  Map<String, Object?> map,
-  String name, [
-  int? length,
-]) {
+Uint8List _decodeField(Map<String, Object?> map, String name, [int? length]) {
   final value = map[name];
   if (value is! String) {
     throw const FormatException('Invalid backup envelope.');

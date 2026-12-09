@@ -50,6 +50,7 @@ final _ignore = RegExp(
   r'pre-approved|loan of|apply now|win)\b',
   caseSensitive: false,
 );
+
 /// Paying a credit card bill or moving money between your own accounts:
 /// the spending was (or will be) counted elsewhere, so these would double
 /// count.

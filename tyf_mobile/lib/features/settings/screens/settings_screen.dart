@@ -8,16 +8,15 @@ import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../../core/widgets/inner_app_bar.dart';
 import '../../../core/widgets/option_row.dart';
-import '../../help/help_support_screen.dart';
 import '../../notifications/notifications.dart';
 import '../../sms/sms_scan_screen.dart';
 import '../../sms/sms_tracking.dart';
 import '../../support/support.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
-import '../../../core/design/palette.dart';
 
-/// Settings: appearance, financial preferences, notifications, SMS, privacy, help, about.
+/// Settings, grouped: appearance (theme, currency), reminders, bank SMS
+/// (Android), privacy and about.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -53,132 +52,149 @@ class SettingsScreen extends ConsumerWidget {
           AppSpace.xl + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          // ── 1. Appearance ─────────────────────────────────────────
-          OptionRow(
-            icon: AppIcons.paletteOutlined,
-            color: scheme.primary,
-            title: 'Theme & accent colour',
-            subtitle: '${_modeLabel(settings.mode)} · ${settings.accent.label}',
-            onTap: () => push(const AppearanceScreen()),
-          ),
+          OptionGroup(
+            title: 'Appearance',
+            children: [
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.paletteOutlined,
+                color: scheme.primary,
+                title: 'Theme & accent colour',
+                subtitle:
+                    '${_modeLabel(settings.mode)} · ${settings.accent.label}',
+                onTap: () => push(const AppearanceScreen()),
+              ),
 
-          // ── 2. Financial Preferences ──────────────────────────────
-          const OptionRow(
-            icon: AppIcons.currencyRupeeRounded,
-            color: AppPalette.teal,
-            title: 'Currency',
-            subtitle: 'Indian Rupee (₹ INR)',
-            showChevron: false,
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.currencyRupeeRounded,
+                color: AppPalette.teal,
+                title: 'Currency',
+                subtitle: 'Indian Rupee (₹ INR)',
+                showChevron: false,
+              ),
+            ],
           ),
-
-          // ── 3. Notifications ──────────────────────────────────────
-          OptionRow(
-            icon: AppIcons.bellRinging,
-            color: AppPalette.violet,
-            title: 'Daily reminder',
-            subtitle: notif.dailyReminder
-                ? 'Every day at ${notif.reminderTime.format(context)}'
-                : 'A nudge to note the day\'s spending',
-            trailing: Switch(
-              value: notif.dailyReminder,
-              onChanged: (v) async {
-                await notifCtl.setDailyReminder(v);
-              },
-            ),
-            onTap: () async {
-              final t = await showWheelTimePickerSheet(
-                context,
-                initialTime: notif.reminderTime,
-              );
-              if (t == null) return;
-              await notifCtl.setReminderTime(t);
-              if (!notif.dailyReminder) {
-                await notifCtl.setDailyReminder(true);
-              }
-            },
-          ),
-          OptionRow(
-            icon: AppIcons.pieChartRounded,
-            color: AppPalette.amber,
-            title: 'Budget alerts',
-            subtitle: 'When a budget reaches 80% or goes over',
-            trailing: Switch(
-              value: notif.budgetAlerts,
-              onChanged: (v) async {
-                await notifCtl.setBudgetAlerts(v);
-              },
-            ),
-            onTap: () async {
-              await notifCtl.setBudgetAlerts(!notif.budgetAlerts);
-            },
-          ),
-
-          // ── 4. SMS Tracking (Android only) ────────────────────────
-          if (smsSupported) ...[
-            Consumer(
-              builder: (context, ref, _) {
-                final sms = ref.watch(smsTrackingProvider);
-                final ctl = ref.read(smsTrackingProvider.notifier);
-                return OptionRow(
-                  icon: AppIcons.chatText,
-                  color: AppPalette.sky,
-                  title: 'Read bank SMS',
-                  subtitle: switch (sms) {
-                    SmsAccess.off =>
-                      'Detects financial transactions from payment SMS',
-                    SmsAccess.allowed => 'Allowed · read on this device only',
-                    SmsAccess.notAllowed =>
-                      'Permission denied · Tap to allow SMS access',
-                    SmsAccess.blocked =>
-                      'Permission blocked · Tap to open phone settings',
+          OptionGroup(
+            title: 'Reminders',
+            children: [
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.bellRinging,
+                color: AppPalette.violet,
+                title: 'Daily reminder',
+                subtitle: notif.dailyReminder
+                    ? 'Every day at ${notif.reminderTime.format(context)}'
+                    : 'A nudge to note the day\'s spending',
+                trailing: Switch(
+                  value: notif.dailyReminder,
+                  onChanged: (v) async {
+                    await notifCtl.setDailyReminder(v);
                   },
-                  trailing: Switch(
-                    value: sms != SmsAccess.off,
-                    onChanged: (v) => v ? ctl.enable() : ctl.disable(),
-                  ),
-                  onTap: () =>
-                      sms == SmsAccess.allowed ? ctl.disable() : ctl.enable(),
-                );
-              },
-            ),
-            OptionRow(
-              icon: AppIcons.searchRounded,
-              color: scheme.primary,
-              title: 'Scan SMS',
-              subtitle: 'Review and import transactions from bank messages',
-              onTap: () => push(const SmsScanScreen()),
-            ),
-          ],
-
-          // ── 5. Privacy & Security ─────────────────────────────────
-          OptionRow(
-            icon: AppIcons.visibilityOffOutlined,
-            color: AppPalette.teal,
-            title: 'Hide balance',
-            subtitle: 'Show ₹ • • • • • instead of amounts',
-            trailing: Switch(
-              value: hideBalance,
-              onChanged: (_) => ref.read(hideBalanceProvider.notifier).toggle(),
-            ),
-            onTap: () => ref.read(hideBalanceProvider.notifier).toggle(),
+                ),
+                onTap: () async {
+                  final t = await showWheelTimePickerSheet(
+                    context,
+                    initialTime: notif.reminderTime,
+                  );
+                  if (t == null) return;
+                  await notifCtl.setReminderTime(t);
+                  if (!notif.dailyReminder) {
+                    await notifCtl.setDailyReminder(true);
+                  }
+                },
+              ),
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.pieChartRounded,
+                color: AppPalette.amber,
+                title: 'Budget alerts',
+                subtitle: 'When a budget reaches 80% or goes over',
+                trailing: Switch(
+                  value: notif.budgetAlerts,
+                  onChanged: (v) async {
+                    await notifCtl.setBudgetAlerts(v);
+                  },
+                ),
+                onTap: () async {
+                  await notifCtl.setBudgetAlerts(!notif.budgetAlerts);
+                },
+              ),
+            ],
           ),
-
-          // ── 6. Help & Support ─────────────────────────────────────
-          OptionRow(
-            icon: AppIcons.schoolOutlined,
-            color: AppPalette.green,
-            title: 'Help & Support',
-            subtitle: 'Guide, store rating, and sharing',
-            onTap: () => push(const HelpSupportScreen()),
+          if (smsSupported)
+            OptionGroup(
+              title: 'Bank SMS',
+              children: [
+                Consumer(
+                  builder: (context, ref, _) {
+                    final sms = ref.watch(smsTrackingProvider);
+                    final ctl = ref.read(smsTrackingProvider.notifier);
+                    return OptionRow(
+                      grouped: true,
+                      icon: AppIcons.chatText,
+                      color: AppPalette.sky,
+                      title: 'Read bank SMS',
+                      subtitle: switch (sms) {
+                        SmsAccess.off =>
+                          'Detects financial transactions from payment SMS',
+                        SmsAccess.allowed =>
+                          'Allowed · read on this device only',
+                        SmsAccess.notAllowed =>
+                          'Permission denied · Tap to allow SMS access',
+                        SmsAccess.blocked =>
+                          'Permission blocked · Tap to open phone settings',
+                      },
+                      trailing: Switch(
+                        value: sms != SmsAccess.off,
+                        onChanged: (v) => v ? ctl.enable() : ctl.disable(),
+                      ),
+                      onTap: () => sms == SmsAccess.allowed
+                          ? ctl.disable()
+                          : ctl.enable(),
+                    );
+                  },
+                ),
+                OptionRow(
+                  grouped: true,
+                  icon: AppIcons.searchRounded,
+                  color: scheme.primary,
+                  title: 'Scan SMS',
+                  subtitle: 'Review and import transactions from bank messages',
+                  onTap: () => push(const SmsScanScreen()),
+                ),
+              ],
+            ),
+          OptionGroup(
+            title: 'Privacy',
+            children: [
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.visibilityOffOutlined,
+                color: AppPalette.teal,
+                title: 'Hide balance',
+                subtitle: 'Show ₹ • • • • • instead of amounts',
+                trailing: Switch(
+                  value: hideBalance,
+                  onChanged: (_) =>
+                      ref.read(hideBalanceProvider.notifier).toggle(),
+                ),
+                onTap: () => ref.read(hideBalanceProvider.notifier).toggle(),
+              ),
+            ],
           ),
-
-          // ── 7. About TYF ──────────────────────────────────────────
-          OptionRow(
-            icon: AppIcons.infoOutlineRounded,
-            color: scheme.primary,
-            title: 'About TYF',
-            subtitle: versionSummary ?? 'Track Your Finances',
-            onTap: () => push(const AboutScreen()),
+          OptionGroup(
+            title: 'About',
+            children: [
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.infoOutlineRounded,
+                color: scheme.primary,
+                title: 'About TYF',
+                subtitle: versionSummary ?? 'Track Your Finances',
+                onTap: () => push(const AboutScreen()),
+              ),
+            ],
           ),
         ],
       ),

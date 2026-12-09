@@ -29,8 +29,7 @@ class SelectedMonthNotifier extends Notifier<DateTime> {
   }
 }
 
-final selectedMonthProvider =
-    NotifierProvider<SelectedMonthNotifier, DateTime>(
+final selectedMonthProvider = NotifierProvider<SelectedMonthNotifier, DateTime>(
   SelectedMonthNotifier.new,
 );
 
@@ -178,10 +177,7 @@ Future<void> showMonthPickerSheet(
 }
 
 class _MonthPickerSheet extends StatefulWidget {
-  const _MonthPickerSheet({
-    required this.initial,
-    required this.onSelected,
-  });
+  const _MonthPickerSheet({required this.initial, required this.onSelected});
 
   final DateTime initial;
   final ValueChanged<DateTime> onSelected;
@@ -273,11 +269,10 @@ class _MonthPickerSheetState extends State<_MonthPickerSheet> {
                     child: Text(
                       label,
                       style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
-                        color: isSelected
-                            ? scheme.onPrimary
-                            : scheme.onSurface,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: isSelected ? scheme.onPrimary : scheme.onSurface,
                       ),
                     ),
                   ),
@@ -290,4 +285,3 @@ class _MonthPickerSheetState extends State<_MonthPickerSheet> {
     );
   }
 }
-

@@ -194,38 +194,41 @@ void main() {
       expect(overview.leftPaise, 3300000);
     });
 
-    test('InMemoryBudgetRepository is idempotent and tracks deleted records', () async {
-      final repo = InMemoryBudgetRepository();
-      await repo.save(
-        const CategoryBudget(
-          category: CategoryBudgetTable.overallCategory,
-          limitPaise: 4000000,
-          monthKey: '2026-12',
-        ),
-      );
-      await repo.save(
-        const CategoryBudget(
-          category: CategoryBudgetTable.overallCategory,
-          limitPaise: 4500000,
-          monthKey: '2026-12',
-        ),
-      );
-      final all = await repo.all();
-      expect(all, hasLength(1));
-      expect(all.single.limitPaise, 4500000);
+    test(
+      'InMemoryBudgetRepository is idempotent and tracks deleted records',
+      () async {
+        final repo = InMemoryBudgetRepository();
+        await repo.save(
+          const CategoryBudget(
+            category: CategoryBudgetTable.overallCategory,
+            limitPaise: 4000000,
+            monthKey: '2026-12',
+          ),
+        );
+        await repo.save(
+          const CategoryBudget(
+            category: CategoryBudgetTable.overallCategory,
+            limitPaise: 4500000,
+            monthKey: '2026-12',
+          ),
+        );
+        final all = await repo.all();
+        expect(all, hasLength(1));
+        expect(all.single.limitPaise, 4500000);
 
-      await repo.remove(
-        CategoryBudgetTable.overallCategory,
-        monthKey: '2026-12',
-      );
-      expect(await repo.all(), isEmpty);
-      expect(
-        await repo.hasAnyRecordFor(
-          '2026-12',
+        await repo.remove(
           CategoryBudgetTable.overallCategory,
-        ),
-        isTrue,
-      );
-    });
+          monthKey: '2026-12',
+        );
+        expect(await repo.all(), isEmpty);
+        expect(
+          await repo.hasAnyRecordFor(
+            '2026-12',
+            CategoryBudgetTable.overallCategory,
+          ),
+          isTrue,
+        );
+      },
+    );
   });
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Where feedback and bug reports are sent.
@@ -34,6 +35,16 @@ Future<bool> openStoreListing() async {
     mode: LaunchMode.externalApplication,
   );
 }
+
+/// Opens the share sheet with a short recommendation and the store link.
+Future<void> shareTyf() => SharePlus.instance.share(
+  ShareParams(
+    text:
+        'I track my money with TYF – Track Your Finances. Track spending, '
+        'set budgets and see where your money goes: '
+        'https://play.google.com/store/apps/details?id=$androidPackage',
+  ),
+);
 
 enum FeedbackKind { feedback, bug }
 

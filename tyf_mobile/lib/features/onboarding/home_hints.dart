@@ -6,7 +6,6 @@ import '../../core/design/design.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
 import 'data/setup_prefs.dart';
-import '../../core/design/palette.dart';
 
 // ── "Tap + to add your first expense" ──────────────────────────────────
 

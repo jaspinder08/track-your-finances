@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../design/tokens.dart';
 import '../design/app_icons.dart';
+import '../design/app_button.dart';
+import '../design/app_card.dart';
+import '../../app/theme/app_theme.dart';
 
 /// Friendly placeholder for a screen with nothing in it yet.
 ///
@@ -11,8 +14,7 @@ import '../design/app_icons.dart';
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
-    this.emoji,
-    this.icon,
+    required this.icon,
     required this.title,
     required this.message,
     this.actionLabel,
@@ -20,10 +22,9 @@ class EmptyState extends StatelessWidget {
     this.onAction,
     this.footer,
     this.bottomInset = 96,
-  }) : assert(emoji != null || icon != null);
+  });
 
-  final String? emoji;
-  final IconData? icon;
+  final IconData icon;
   final String title;
   final String message;
   final String? actionLabel;
@@ -65,12 +66,7 @@ class EmptyState extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: scheme.primary.withValues(alpha: 0.08),
                   ),
-                  child: emoji != null
-                      ? Text(
-                          emoji!,
-                          style: const TextStyle(fontSize: 34, height: 1),
-                        )
-                      : Icon(icon, size: 32, color: scheme.primary),
+                  child: Icon(icon, size: 32, color: scheme.primary),
                 ),
                 const SizedBox(height: AppSpace.xl),
                 Text(
@@ -112,6 +108,49 @@ class EmptyState extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown when a screen's data couldn't be loaded, with a Retry button.
+class LoadErrorState extends StatelessWidget {
+  const LoadErrorState({super.key, required this.title, required this.onRetry});
+
+  final String title;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.xl),
+        child: AppCard(
+          showShadow: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                AppIcons.infoOutlineRounded,
+                size: 28,
+                color: FinanceColors.expenseOf(context),
+              ),
+              const SizedBox(height: AppSpace.sm),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: AppSpace.md),
+              AppButton(
+                label: 'Retry',
+                fullWidth: false,
+                height: 40,
+                onPressed: onRetry,
+              ),
+            ],
           ),
         ),
       ),

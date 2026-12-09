@@ -236,7 +236,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => EmptyState(
-    emoji: '🏁',
+    icon: AppIcons.flagOutlined,
     title: 'No goals yet',
     message:
         'Saving for a laptop, a trip or an emergency fund? Set a target and TYF shows how much to put aside each month.',

@@ -44,6 +44,20 @@ Future<void> _pickCategory(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the subcategory sheet by tapping the field (not just its label).
+Future<void> _openSubcategories(WidgetTester tester) async {
+  final field = find
+      .ancestor(
+        of: find.text('Subcategory (optional)'),
+        matching: find.byType(InkWell),
+      )
+      .first;
+  await tester.ensureVisible(field);
+  await tester.pumpAndSettle();
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('parsePaise', () {
     test('valid inputs', () {
@@ -70,10 +84,17 @@ void main() {
     expect(find.text('Repeat'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
 
+    // Errors come one at a time: amount first, then category. The name
+    // ("Paid to") is optional.
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(find.text('Enter an amount, e.g. 250 or 99.50'), findsOneWidget);
-    expect(find.text('Give it a name'), findsOneWidget);
+    expect(find.text('Pick a category'), findsNothing);
+
+    await tester.enterText(_amount, '250');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an amount, e.g. 250 or 99.50'), findsNothing);
     expect(find.text('Pick a category'), findsOneWidget);
   });
 
@@ -95,8 +116,7 @@ void main() {
   ) async {
     await _pump(tester);
     await _pickCategory(tester, 'Food');
-    await tester.tap(find.text('Subcategory (optional)'));
-    await tester.pumpAndSettle();
+    await _openSubcategories(tester);
     expect(find.text('Tea/Coffee'), findsWidgets);
     await tester.tap(find.text('Milk').last);
     await tester.pumpAndSettle();
@@ -104,8 +124,7 @@ void main() {
 
     await _pickCategory(tester, 'Travel');
     expect(find.text('Milk'), findsNothing); // cleared on category change
-    await tester.tap(find.text('Subcategory (optional)'));
-    await tester.pumpAndSettle();
+    await _openSubcategories(tester);
     expect(find.text('Petrol'), findsWidgets);
     expect(find.text('Tea/Coffee'), findsNothing);
   });
@@ -169,7 +188,7 @@ void main() {
     final entries = await _pump(tester);
     await tester.enterText(_amount, '250');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Name or place'),
+      find.widgetWithText(TextField, 'Optional (e.g. Swiggy)'),
       'Chai',
     );
     await _pickCategory(tester, 'Food');

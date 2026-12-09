@@ -37,7 +37,10 @@ class BudgetsView extends ConsumerWidget {
     final budgetsAsync = ref.watch(budgetsProvider);
     final entriesAsync = ref.watch(entriesProvider);
 
-    if (budgetsAsync.isLoading || entriesAsync.isLoading) {
+    // Spinner only on the very first load; a refresh after saving keeps
+    // showing the current numbers instead of flashing a spinner.
+    final hasData = budgetsAsync.hasValue && entriesAsync.hasValue;
+    if (!hasData && !budgetsAsync.hasError && !entriesAsync.hasError) {
       return Column(
         children: [
           ?header,
@@ -45,43 +48,17 @@ class BudgetsView extends ConsumerWidget {
         ],
       );
     }
-    if (budgetsAsync.hasError || entriesAsync.hasError) {
+    if (!hasData) {
       return Column(
         children: [
           ?header,
           Expanded(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.xl),
-                child: AppCard(
-                  showShadow: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        AppIcons.infoOutlineRounded,
-                        size: 28,
-                        color: FinanceColors.expenseOf(context),
-                      ),
-                      const SizedBox(height: AppSpace.sm),
-                      Text(
-                        'Couldn\'t load budgets',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: AppSpace.md),
-                      AppButton(
-                        label: 'Retry',
-                        fullWidth: false,
-                        height: 40,
-                        onPressed: () {
-                          ref.invalidate(budgetsProvider);
-                          ref.invalidate(entriesProvider);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            child: LoadErrorState(
+              title: 'Couldn\'t load budgets',
+              onRetry: () {
+                ref.invalidate(budgetsProvider);
+                ref.invalidate(entriesProvider);
+              },
             ),
           ),
         ],

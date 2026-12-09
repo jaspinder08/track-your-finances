@@ -423,49 +423,64 @@ void main() {
     },
   );
 
-  test('hint_add_seen restores when present and is optional for older backups', () async {
-    await prefs.setBool('hint_add_seen', true);
-    final captured = captureBackupPreferences(prefs);
-    expect(captured['hint_add_seen'], isTrue);
+  test(
+    'hint_add_seen restores when present and is optional for older backups',
+    () async {
+      await prefs.setBool('hint_add_seen', true);
+      final captured = captureBackupPreferences(prefs);
+      expect(captured['hint_add_seen'], isTrue);
 
-    await prefs.remove('hint_add_seen');
-    await applyBackupPreferences(prefs, captured);
-    expect(prefs.getBool('hint_add_seen'), isTrue);
+      await prefs.remove('hint_add_seen');
+      await applyBackupPreferences(prefs, captured);
+      expect(prefs.getBool('hint_add_seen'), isTrue);
 
-    // Older backup without hint_add_seen still validates and applies cleanly.
-    final legacy = Map<String, Object?>.from(captured)..remove('hint_add_seen');
-    final validated = validateBackupPreferences(legacy);
-    await applyBackupPreferences(prefs, validated);
-    expect(prefs.containsKey('hint_add_seen'), isFalse);
-  });
+      // Older backup without hint_add_seen still validates and applies cleanly.
+      final legacy = Map<String, Object?>.from(captured)
+        ..remove('hint_add_seen');
+      final validated = validateBackupPreferences(legacy);
+      await applyBackupPreferences(prefs, validated);
+      expect(prefs.containsKey('hint_add_seen'), isFalse);
+    },
+  );
 
-  test('safety backup retention keeps latest 3 and cleans stale partials', () async {
-    final filesHelper = const BackupFiles();
-    final supportDir = await Directory.systemTemp.createTemp('tyf-safety-test');
-    addTearDown(() => supportDir.delete(recursive: true));
+  test(
+    'safety backup retention keeps latest 3 and cleans stale partials',
+    () async {
+      final filesHelper = const BackupFiles();
+      final supportDir = await Directory.systemTemp.createTemp(
+        'tyf-safety-test',
+      );
+      addTearDown(() => supportDir.delete(recursive: true));
 
-    // Create 5 safety files and 1 stale partial inside restore_safety.
-    final safetyDir = Directory(p.join(supportDir.path, 'restore_safety'));
-    await safetyDir.create(recursive: true);
-    for (var i = 1; i <= 5; i++) {
-      await File(
-        p.join(safetyDir.path, 'TYF-2026-01-0${i}T00-00-00.000Z-id$i.tyfbackup'),
-      ).writeAsBytes([i]);
-    }
-    final stalePartial = File(
-      p.join(safetyDir.path, 'TYF-2026-01-01T00-00-00.000Z-old.tyfbackup.partial'),
-    );
-    await stalePartial.writeAsBytes([9]);
-    await stalePartial.setLastModified(
-      DateTime.now().subtract(const Duration(hours: 2)),
-    );
-    // Verify BackupFiles.writeSafety writes atomically without leaving partials.
-    await filesHelper.writeSafety(
-      'TYF-2026-12-05T00-00-00.000Z-atomic.tyfbackup',
-      Uint8List.fromList([1, 2, 3]),
-    );
-    final latest = await filesHelper.latestSafetyFile();
-    expect(latest, isNotNull);
-    expect(p.basename(latest!.path), contains('atomic'));
-  });
+      // Create 5 safety files and 1 stale partial inside restore_safety.
+      final safetyDir = Directory(p.join(supportDir.path, 'restore_safety'));
+      await safetyDir.create(recursive: true);
+      for (var i = 1; i <= 5; i++) {
+        await File(
+          p.join(
+            safetyDir.path,
+            'TYF-2026-01-0${i}T00-00-00.000Z-id$i.tyfbackup',
+          ),
+        ).writeAsBytes([i]);
+      }
+      final stalePartial = File(
+        p.join(
+          safetyDir.path,
+          'TYF-2026-01-01T00-00-00.000Z-old.tyfbackup.partial',
+        ),
+      );
+      await stalePartial.writeAsBytes([9]);
+      await stalePartial.setLastModified(
+        DateTime.now().subtract(const Duration(hours: 2)),
+      );
+      // Verify BackupFiles.writeSafety writes atomically without leaving partials.
+      await filesHelper.writeSafety(
+        'TYF-2026-12-05T00-00-00.000Z-atomic.tyfbackup',
+        Uint8List.fromList([1, 2, 3]),
+      );
+      final latest = await filesHelper.latestSafetyFile();
+      expect(latest, isNotNull);
+      expect(p.basename(latest!.path), contains('atomic'));
+    },
+  );
 }

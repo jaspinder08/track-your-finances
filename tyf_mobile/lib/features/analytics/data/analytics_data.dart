@@ -303,7 +303,8 @@ class AnalyticsData {
     final previousCategoryTotals = <String, int>{};
     for (final e in before.where((e) => e.type == EntryType.expense)) {
       final c = e.data.category ?? 'Other';
-      previousCategoryTotals[c] = (previousCategoryTotals[c] ?? 0) + e.amountPaise;
+      previousCategoryTotals[c] =
+          (previousCategoryTotals[c] ?? 0) + e.amountPaise;
     }
 
     final paymentMethodCounts = <String, int>{};
@@ -389,9 +390,19 @@ class AnalyticsData {
       case AnalyticsPeriod.custom:
         final spanDays = end.difference(start).inDays;
         if (spanDays <= 14) {
-          buckets = _dailyBuckets(inPeriod, start, end, today: DateUtils.dateOnly(t));
+          buckets = _dailyBuckets(
+            inPeriod,
+            start,
+            end,
+            today: DateUtils.dateOnly(t),
+          );
         } else if (spanDays <= 60) {
-          buckets = _weeklySpanBuckets(inPeriod, start, end, today: DateUtils.dateOnly(t));
+          buckets = _weeklySpanBuckets(
+            inPeriod,
+            start,
+            end,
+            today: DateUtils.dateOnly(t),
+          );
         } else {
           buckets = monthlyBuckets;
         }
@@ -400,8 +411,8 @@ class AnalyticsData {
     final effectiveEndInclusive = bounds.currentEnd.subtract(
       const Duration(days: 1),
     );
-    final prevFullHasData = before.isNotEmpty ||
-        entries.any((e) => within(e, prevStart, start));
+    final prevFullHasData =
+        before.isNotEmpty || entries.any((e) => within(e, prevStart, start));
 
     return AnalyticsData(
       period: period,

@@ -15,7 +15,6 @@ import '../transactions/data/entry.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
 import 'services/insights_engine.dart';
-import '../../core/design/palette.dart';
 
 /// Top-bar shortcut: personalized observations and actionable insights.
 Future<void> showInsightsSheet(

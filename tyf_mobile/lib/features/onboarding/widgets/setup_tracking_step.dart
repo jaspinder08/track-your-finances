@@ -116,10 +116,7 @@ class SetupTrackingStep extends ConsumerWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                PhosphorIconsRegular.clock,
-                                size: 18,
-                              ),
+                              const Icon(PhosphorIconsRegular.clock, size: 18),
                               const SizedBox(width: 8),
                               Text(
                                 time.format(context),

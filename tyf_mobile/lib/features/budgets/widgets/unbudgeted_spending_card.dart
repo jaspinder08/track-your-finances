@@ -48,9 +48,9 @@ class UnbudgetedSpendingCard extends ConsumerWidget {
             glyph: cats.emojiFor(entry.key) ?? '💸',
             spentPaise: entry.value,
             txCount: txCounts[entry.key] ?? 0,
-            onTapCard: () => Navigator.of(context).push(
-              appPageRoute<void>(HistoryScreen(category: entry.key)),
-            ),
+            onTapCard: () => Navigator.of(
+              context,
+            ).push(appPageRoute<void>(HistoryScreen(category: entry.key))),
             onSetBudget: () => showBudgetSheet(context, category: entry.key),
             primaryColor: scheme.primary,
           ),

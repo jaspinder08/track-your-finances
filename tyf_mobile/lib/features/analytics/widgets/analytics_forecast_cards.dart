@@ -10,7 +10,6 @@ import '../../../core/utils/money.dart';
 import '../data/analytics_data.dart';
 import '../services/forecast_engine.dart';
 import 'analytics_panel.dart';
-import '../../../core/design/palette.dart';
 
 /// End-of-month expense projection with visual trajectory chart (solid actuals,
 /// dotted projection, budget reference line, and today marker) plus an
@@ -240,8 +239,7 @@ class _ForecastTrajectoryPainter extends CustomPainter {
     }
     final maxAxis = AnalyticsData.niceAxisMax(maxPaise / 100) * 100;
 
-    double yFor(int paise) =>
-        top + h * (1 - (paise / maxAxis).clamp(0.0, 1.0));
+    double yFor(int paise) => top + h * (1 - (paise / maxAxis).clamp(0.0, 1.0));
     double xForDay(int day) {
       final denom = math.max(1, forecast.daysInMonth - 1);
       return left + w * ((day - 1) / denom);

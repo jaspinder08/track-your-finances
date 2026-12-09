@@ -9,11 +9,9 @@ import '../account/data/account.dart';
 import '../budgets/data/budget_repository.dart';
 import '../categories/data/category_repository.dart';
 import '../notifications/notifications.dart';
-import '../onboarding/data/setup_prefs.dart';
 import '../onboarding/home_hints.dart';
 import '../sms/sms_tracking.dart';
 import '../sms/sms_watch.dart';
-import '../sync/sync_controller.dart';
 import '../transactions/data/entry_repository.dart';
 import 'auto_backup_service.dart';
 import 'backup_discovery_service.dart';
@@ -145,11 +143,6 @@ class BackupController extends Notifier<bool> {
     } catch (_) {
       // A read failure in the old ledger must not disable a valid restore.
     }
-    // Pause cloud sync before restoring so old records never auto-upload or
-    // get immediately overwritten by incoming remote changes.
-    if (repository.preferences.getBool(kSyncEnabled) == true) {
-      await ref.read(syncControllerProvider.notifier).pauseForRestore();
-    }
     await RestoreCoordinator(repository).restore(
       snapshot,
       password,
@@ -175,13 +168,11 @@ class BackupController extends Notifier<bool> {
     ref.invalidate(budgetsProvider);
     ref.invalidate(entriesProvider);
     ref.invalidate(localProfileNameProvider);
-    ref.invalidate(monthStartDayProvider);
     ref.invalidate(themeControllerProvider);
     ref.invalidate(hideBalanceProvider);
     ref.invalidate(addHintProvider);
     ref.invalidate(smsTrackingProvider);
     ref.invalidate(notificationPrefsProvider);
-    ref.invalidate(syncControllerProvider);
     await reconcileRestoredNotifications(repository.preferences);
     if (smsSupported) {
       try {

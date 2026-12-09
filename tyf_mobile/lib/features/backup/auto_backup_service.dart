@@ -14,6 +14,7 @@ import 'backup_key_manager.dart';
 import 'backup_preferences.dart';
 import 'backup_repository.dart';
 import 'backup_snapshot.dart';
+import '../../core/utils/errors.dart';
 
 enum AutoBackupFrequency {
   daily('Daily', Duration(days: 1)),
@@ -47,9 +48,7 @@ String computeSnapshotContentHash(BackupSnapshot snapshot) {
     'tables': {
       for (final table in backupTables)
         table: [...snapshot.tables[table]!]
-          ..sort(
-            (a, b) => (a['id'] as String).compareTo(b['id'] as String),
-          ),
+          ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String)),
     },
     'preferences': Map.fromEntries(
       snapshot.preferences.entries.toList()
@@ -96,7 +95,9 @@ class AutoBackupService {
   static bool _running = false;
   static bool _schedulerInitialized = false;
 
-  bool get enabled => preferences.getBool(kAutoBackupEnabled) == true;
+  /// On by default: a weekly encrypted copy on the device, once a recovery
+  /// passphrase exists, as a safety net against mistakes.
+  bool get enabled => preferences.getBool(kAutoBackupEnabled) ?? true;
 
   AutoBackupFrequency get frequency {
     final name = preferences.getString(kAutoBackupFrequency);
@@ -141,15 +142,16 @@ class AutoBackupService {
   Future<List<File>> listBackups() async {
     final dir = await autoBackupDirectory();
     if (!await dir.exists()) return const [];
-    final files = (await dir.list().toList())
-        .whereType<File>()
-        .where(
-          (f) =>
-              p.basename(f.path).startsWith('TYF-') &&
-              f.path.endsWith('.tyfbackup'),
-        )
-        .toList()
-      ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
+    final files =
+        (await dir.list().toList())
+            .whereType<File>()
+            .where(
+              (f) =>
+                  p.basename(f.path).startsWith('TYF-') &&
+                  f.path.endsWith('.tyfbackup'),
+            )
+            .toList()
+          ..sort((a, b) => p.basename(b.path).compareTo(p.basename(a.path)));
     return files;
   }
 
@@ -245,7 +247,7 @@ class AutoBackupService {
       await _prune(protectedName: name);
       return true;
     } catch (error) {
-      await preferences.setString(kLastAutoBackupError, error.toString());
+      await preferences.setString(kLastAutoBackupError, friendlyError(error));
       return false;
     } finally {
       _running = false;
@@ -286,11 +288,15 @@ class AutoBackupService {
         now.difference(lastReminder) < const Duration(days: 7)) {
       return;
     }
-    final lastSaved = DateTime.tryParse(
-      preferences.getString(lastBackupKey) ?? '',
-    );
+    // A file saved outside TYF or a Google Drive backup both count.
+    final saved = [
+      DateTime.tryParse(preferences.getString(lastBackupKey) ?? ''),
+      DateTime.tryParse(preferences.getString('last_drive_backup_at') ?? ''),
+    ].whereType<DateTime>().toList()..sort();
+    final lastSaved = saved.isEmpty ? null : saved.last;
     final overdue =
-        lastSaved == null || now.difference(lastSaved) >= const Duration(days: 7);
+        lastSaved == null ||
+        now.difference(lastSaved) >= const Duration(days: 7);
     if (!overdue) return;
     try {
       await Notifications.instance.show(

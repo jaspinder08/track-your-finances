@@ -107,9 +107,14 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
           '${Money.format(limit)}/month',
         );
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
+        await showErrorDialog(
+          context,
+          title: 'Couldn\'t save the budget',
+          error: e,
+        );
       }
     }
   }
@@ -179,7 +184,9 @@ class _BudgetSheetState extends ConsumerState<BudgetSheet> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: scheme.primary.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(AppRadius.hero),
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.hero,
+                              ),
                             ),
                             child: Icon(
                               AppIcons.pieChartRounded,

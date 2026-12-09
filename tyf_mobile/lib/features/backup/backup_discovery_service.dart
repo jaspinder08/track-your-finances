@@ -107,8 +107,7 @@ class BackupDiscoveryService {
 
   Future<BackupDiscoveryResult> _discoverInternal() async {
     try {
-      final pendingRecovery =
-          preferences.getString(restorePendingKey) != null;
+      final pendingRecovery = preferences.getString(restorePendingKey) != null;
 
       var existingLiveEntryCount = 0;
       var hasExistingLiveData = false;

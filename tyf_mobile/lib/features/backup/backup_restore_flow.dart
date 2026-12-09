@@ -184,6 +184,7 @@ Future<void> runGuardedBackupAction(
   } catch (error) {
     debugPrint('Backup operation failed: $error');
     if (!context.mounted) return;
+    await showErrorDialog(context, title: 'That didn\'t work', error: error);
   }
 }
 

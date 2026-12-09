@@ -44,7 +44,11 @@ class RoundIconButton extends StatelessWidget {
       button = Tooltip(message: tooltip!, child: button);
     }
     if (showDot) {
-      return Badge(backgroundColor: Colors.red, smallSize: 8, child: button);
+      return Badge(
+        backgroundColor: Theme.of(context).colorScheme.error,
+        smallSize: 8,
+        child: button,
+      );
     }
     if (badge == null || badge == 0) return button;
     return Badge.count(

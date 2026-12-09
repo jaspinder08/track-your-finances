@@ -86,10 +86,7 @@ class BudgetCategoryGroup extends ConsumerWidget {
         else
           for (final (i, p) in progress.indexed) ...[
             if (i > 0) const SizedBox(height: AppSpace.sm),
-            _CategoryBudgetRow(
-              p: p,
-              txCount: txCounts[p.budget.category] ?? 0,
-            ),
+            _CategoryBudgetRow(p: p, txCount: txCounts[p.budget.category] ?? 0),
           ],
         const SizedBox(height: AppSpace.sm),
         AppCard(
@@ -183,7 +180,11 @@ class _CategoryBudgetRow extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(AppIcons.editOutlined, size: 20, color: scheme.primary),
+                    Icon(
+                      AppIcons.editOutlined,
+                      size: 20,
+                      color: scheme.primary,
+                    ),
                     const SizedBox(width: AppSpace.md),
                     const Expanded(child: Text('Edit category budget')),
                     Icon(

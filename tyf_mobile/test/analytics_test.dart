@@ -39,11 +39,7 @@ void main() {
   ];
 
   test('monthly: totals, categories, savings vs last month', () {
-    final d = AnalyticsData.compute(
-      entries,
-      AnalyticsPeriod.monthly,
-      now: now,
-    );
+    final d = AnalyticsData.compute(entries, AnalyticsPeriod.monthly, now: now);
     expect(d.income, 1700000);
     expect(d.expense, 1200000);
     expect(d.saved, 500000);

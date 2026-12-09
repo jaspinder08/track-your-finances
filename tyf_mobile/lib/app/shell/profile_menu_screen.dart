@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
@@ -39,6 +38,19 @@ class _ProfileMenuScreenState extends ConsumerState<ProfileMenuScreen> {
     });
   }
 
+  Future<void> _exportCsv() async {
+    final entries = ref.read(entriesProvider).value ?? const [];
+    if (entries.isEmpty) {
+      await showErrorDialog(
+        context,
+        title: 'Nothing to export yet',
+        message: 'Add a transaction first, then export it to CSV.',
+      );
+      return;
+    }
+    await shareEntriesCsv(entries);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -60,33 +72,6 @@ class _ProfileMenuScreenState extends ConsumerState<ProfileMenuScreen> {
       subtitle: subtitle,
       onTap: onTap,
     );
-    Widget group(List<Widget> rows) => AppCard(
-      radius: AppRadius.listCard,
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0)
-              Divider(
-                height: 1,
-                indent: 68,
-                endIndent: AppSpace.lg,
-                color: scheme.outlineVariant.withValues(alpha: 0.3),
-              ),
-            rows[i],
-          ],
-        ],
-      ),
-    );
-    Widget section(String title) => Padding(
-      padding: const EdgeInsets.only(top: AppSpace.md, bottom: AppSpace.sm),
-      child: Text(
-        title,
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
     return Scaffold(
       appBar: const InnerAppBar(title: Text('Profile & Settings')),
       body: AppBackground(
@@ -99,88 +84,95 @@ class _ProfileMenuScreenState extends ConsumerState<ProfileMenuScreen> {
           ),
           children: [
             const ProfileCard(),
-            section('Your data'),
-            group([
-              item(
-                AppIcons.databaseOutlined,
-                'Backup & Restore',
-                'Google Drive, backup files & restore.',
-                () => _open(const BackupSettingsScreen()),
-              ),
-              item(
-                AppIcons.downloadRounded,
-                'Export to CSV',
-                'Open your transactions in Excel or Google Sheets.',
-                () async {
-                  final entries = ref.read(entriesProvider).value ?? const [];
-                  if (entries.isNotEmpty) await shareEntriesCsv(entries);
-                },
-              ),
-              item(
-                AppIcons.filePdf,
-                'Download financial report',
-                'Choose a month and share a PDF report.',
-                () => pickAndShareReport(context, ref),
-              ),
-            ]),
-            section('Your Finances'),
-            group([
-              item(
-                AppIcons.accountBalanceWalletOutlined,
-                'Accounts',
-                'View and manage your balances.',
-                () => _open(const AccountsScreen()),
-              ),
-              item(
-                AppIcons.gridViewRounded,
-                'Categories',
-                'Manage categories and sub-categories.',
-                () => _open(const CategoriesScreen()),
-              ),
-              item(
-                AppIcons.flagOutlined,
-                'Savings goals',
-                'Track progress towards your goals.',
-                () => _open(const GoalsScreen()),
-              ),
-            ]),
-            section('Application'),
-            group([
-              item(
-                AppIcons.settingsOutlined,
-                'Settings',
-                'Appearance, notifications and preferences.',
-                () => _open(const SettingsScreen()),
-              ),
-              item(
-                AppIcons.schoolOutlined,
-                'How to use TYF',
-                'A guide to the app.',
-                () => _open(const HowToScreen()),
-              ),
-              item(
-                AppIcons.starOutline,
-                'Rate TYF',
-                'Leave a review on the store.',
-                () async {
-                  await openStoreListing();
-                },
-              ),
-              item(
-                AppIcons.shareNetwork,
-                'Recommend TYF',
-                'Share TYF with friends.',
-                () {
-                  SharePlus.instance.share(
-                    ShareParams(
-                      text:
-                          'I track my money with TYF – Track Your Finances. '
-                          'Track spending, set budgets, and see where your money goes.',
-                    ),
-                  );
-                },
-              ),
-            ]),
+            OptionGroup(
+              title: 'Your data',
+              children: [
+                item(
+                  AppIcons.databaseOutlined,
+                  'Backup & Restore',
+                  'Google Drive, backup files and restore',
+                  () => _open(const BackupSettingsScreen()),
+                ),
+                item(
+                  AppIcons.downloadRounded,
+                  'Export to CSV',
+                  'Open your transactions in Excel or Google Sheets',
+                  _exportCsv,
+                ),
+                item(
+                  AppIcons.filePdf,
+                  'Download financial report',
+                  'Choose a month and share a PDF report',
+                  () => pickAndShareReport(context, ref),
+                ),
+              ],
+            ),
+            OptionGroup(
+              title: 'Your finances',
+              children: [
+                item(
+                  AppIcons.accountBalanceWalletOutlined,
+                  'Accounts',
+                  'View and manage your balances',
+                  () => _open(const AccountsScreen()),
+                ),
+                item(
+                  AppIcons.gridViewRounded,
+                  'Categories',
+                  'Manage categories and subcategories',
+                  () => _open(const CategoriesScreen()),
+                ),
+                item(
+                  AppIcons.flagOutlined,
+                  'Savings goals',
+                  'Track progress towards your goals',
+                  () => _open(const GoalsScreen()),
+                ),
+              ],
+            ),
+            OptionGroup(
+              title: 'App',
+              children: [
+                item(
+                  AppIcons.settingsOutlined,
+                  'Settings',
+                  'Appearance, reminders, bank SMS and privacy',
+                  () => _open(const SettingsScreen()),
+                ),
+                item(
+                  AppIcons.schoolOutlined,
+                  'How to use TYF',
+                  'A quick guide to every feature',
+                  () => _open(const HowToScreen()),
+                ),
+                if (supportEmailConfigured) ...[
+                  item(
+                    AppIcons.chatCircle,
+                    'Send feedback',
+                    'Share ideas or suggestions',
+                    () => sendFeedback(FeedbackKind.feedback),
+                  ),
+                  item(
+                    AppIcons.bug,
+                    'Report a bug',
+                    'Includes app version and device model',
+                    () => sendFeedback(FeedbackKind.bug),
+                  ),
+                ],
+                item(
+                  AppIcons.starOutline,
+                  'Rate TYF',
+                  'Leave a review on Google Play',
+                  openStoreListing,
+                ),
+                item(
+                  AppIcons.shareNetwork,
+                  'Recommend TYF',
+                  'Share TYF with friends',
+                  shareTyf,
+                ),
+              ],
+            ),
             const SizedBox(height: AppSpace.md),
             Text('Track Your Finances', style: theme.textTheme.labelMedium),
             if (versionText != null)

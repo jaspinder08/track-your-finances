@@ -1,11 +1,8 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../app/theme/theme_controller.dart';
-import '../../../firebase_options.dart';
 
 const driveAppDataScope = 'https://www.googleapis.com/auth/drive.appdata';
 
@@ -21,7 +18,6 @@ class GoogleAccountState {
     this.displayName,
     this.photoUrl,
     this.driveAuthorized = false,
-    this.firebaseUid,
     this.busy = false,
     this.error,
   });
@@ -30,19 +26,16 @@ class GoogleAccountState {
   final String? displayName;
   final String? photoUrl;
   final bool driveAuthorized;
-  final String? firebaseUid;
   final bool busy;
   final String? error;
 
   bool get isConnected => email != null && email!.isNotEmpty;
-  bool get isFirebaseConnected => firebaseUid != null && firebaseUid!.isNotEmpty;
 
   GoogleAccountState copyWith({
     String? email,
     String? displayName,
     String? photoUrl,
     bool? driveAuthorized,
-    String? firebaseUid,
     bool? busy,
     String? error,
     bool clearAccount = false,
@@ -54,19 +47,19 @@ class GoogleAccountState {
     driveAuthorized: clearAccount
         ? false
         : (driveAuthorized ?? this.driveAuthorized),
-    firebaseUid: clearAccount ? null : (firebaseUid ?? this.firebaseUid),
     busy: busy ?? this.busy,
     error: clearError ? null : (error ?? this.error),
   );
 }
 
-/// Abstracts platform Google Sign-In & Firebase Auth so unit/widget tests can
+/// Abstracts platform Google Sign-In so unit/widget tests can
 /// substitute a deterministic fake without native OAuth dialogs.
 abstract class GoogleAuthClient {
-  Future<({String email, String? displayName, String? photoUrl, String? idToken})?>
+  Future<
+    ({String email, String? displayName, String? photoUrl, String? idToken})?
+  >
   signIn();
   Future<String?> authorizeDriveAccessToken({bool promptIfNeeded = true});
-  Future<String?> signInFirebaseWithGoogle({String? idToken});
   Future<void> signOut();
 }
 
@@ -78,14 +71,6 @@ class LiveGoogleAuthClient implements GoogleAuthClient {
     if (_initialized) return;
     await GoogleSignIn.instance.initialize();
     _initialized = true;
-  }
-
-  Future<void> _ensureFirebase() async {
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    }
   }
 
   @override
@@ -110,9 +95,13 @@ class LiveGoogleAuthClient implements GoogleAuthClient {
   }
 
   @override
-  Future<String?> authorizeDriveAccessToken({bool promptIfNeeded = true}) async {
+  Future<String?> authorizeDriveAccessToken({
+    bool promptIfNeeded = true,
+  }) async {
     await _ensureInit();
-    final acc = _account ?? await GoogleSignIn.instance.attemptLightweightAuthentication();
+    final acc =
+        _account ??
+        await GoogleSignIn.instance.attemptLightweightAuthentication();
     if (acc == null) return null;
     _account = acc;
     final existing = await acc.authorizationClient.authorizationForScopes([
@@ -127,31 +116,11 @@ class LiveGoogleAuthClient implements GoogleAuthClient {
   }
 
   @override
-  Future<String?> signInFirebaseWithGoogle({String? idToken}) async {
-    await _ensureFirebase();
-    final current = FirebaseAuth.instance.currentUser;
-    if (current != null && !current.isAnonymous) return current.uid;
-
-    final acc = _account ?? await GoogleSignIn.instance.attemptLightweightAuthentication();
-    final token = idToken ?? acc?.authentication.idToken;
-    if (token == null) return null;
-    final cred = await FirebaseAuth.instance.signInWithCredential(
-      GoogleAuthProvider.credential(idToken: token),
-    );
-    return cred.user?.uid;
-  }
-
-  @override
   Future<void> signOut() async {
     _account = null;
     try {
       await _ensureInit();
       await GoogleSignIn.instance.disconnect();
-    } catch (_) {}
-    try {
-      if (Firebase.apps.isNotEmpty) {
-        await FirebaseAuth.instance.signOut();
-      }
     } catch (_) {}
   }
 }
@@ -223,7 +192,9 @@ class GoogleAccountNotifier extends Notifier<GoogleAccountState> {
       state = state.copyWith(driveAuthorized: ok, clearError: true);
       return token;
     } catch (_) {
-      await ref.read(sharedPreferencesProvider)?.setBool(kDriveAuthorized, false);
+      await ref
+          .read(sharedPreferencesProvider)
+          ?.setBool(kDriveAuthorized, false);
       state = state.copyWith(
         driveAuthorized: false,
         error: 'Google Drive authorization is required.',
@@ -232,27 +203,8 @@ class GoogleAccountNotifier extends Notifier<GoogleAccountState> {
     }
   }
 
-  Future<String?> ensureFirebaseUid() async {
-    if (!state.isConnected) return null;
-    try {
-      final uid = await ref
-          .read(googleAuthClientProvider)
-          .signInFirebaseWithGoogle();
-      if (uid != null) {
-        state = state.copyWith(firebaseUid: uid, clearError: true);
-      }
-      return uid;
-    } catch (_) {
-      state = state.copyWith(
-        error: 'Cloud synchronization authentication failed.',
-      );
-      return null;
-    }
-  }
-
-  /// Safely disconnects Google, clearing cloud auth state and turning cloud
-  /// sync off while preserving all local financial records, local backups,
-  /// and local profile/auto-backup prefs.
+  /// Disconnects Google (Drive backups stop) while preserving all local
+  /// financial records, local backups, and local profile/auto-backup prefs.
   Future<void> disconnect() async {
     state = state.copyWith(busy: true, clearError: true);
     try {
@@ -263,11 +215,6 @@ class GoogleAccountNotifier extends Notifier<GoogleAccountState> {
       await prefs?.remove(kConnectedGoogleName);
       await prefs?.remove(kConnectedGooglePhoto);
       await prefs?.remove(kDriveAuthorized);
-      // Turn cloud sync off (same key as kSyncEnabled in sync_controller.dart).
-      // The phone keeps its data and remembers which account it synced with,
-      // so connecting a different account can't silently upload this data
-      // into it: the Cloud sync screen asks how to combine them first.
-      await prefs?.setBool('cloud_sync_enabled', false);
       state = const GoogleAccountState();
     }
   }

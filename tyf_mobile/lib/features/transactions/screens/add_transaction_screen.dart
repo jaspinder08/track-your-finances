@@ -243,7 +243,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     setState(() => _saving = true);
     final draft = _draft();
 
-    var ok = true;
+    Object? failure;
     try {
       final n = ref.read(entriesProvider.notifier);
       if (_isEditing) {
@@ -251,13 +251,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       } else {
         await n.add(draft);
       }
-    } catch (_) {
-      ok = false;
+    } catch (e) {
+      failure = e;
     }
     if (!mounted) return;
 
-    if (!ok) {
+    if (failure != null) {
       setState(() => _saving = false);
+      await showErrorDialog(
+        context,
+        title: 'Couldn\'t save this transaction',
+        error: failure,
+      );
       return;
     }
     if (another) {

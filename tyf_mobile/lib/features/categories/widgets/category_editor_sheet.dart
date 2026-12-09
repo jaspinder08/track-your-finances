@@ -218,7 +218,9 @@ class _State extends ConsumerState<CategoryEditorSheet> {
                                     : scheme.surfaceContainerHighest.withValues(
                                         alpha: 0.45,
                                       ),
-                                borderRadius: BorderRadius.circular(AppRadius.md),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.md,
+                                ),
                                 border: Border.all(
                                   color: e == _emoji
                                       ? scheme.primary

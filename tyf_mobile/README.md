@@ -8,7 +8,7 @@ The cross-platform mobile client for **Track Your Finances (TYF)**, built with *
 
 - **Cross-Platform**: Runs seamlessly on iOS and Android.
 - **Modern UI**: Clean, intuitive interface with Material 3 styling.
-- **Offline first**: SQLite on the phone, with optional Firebase sync and encrypted backups.
+- **Offline first**: SQLite on the phone, with encrypted device, file and Google Drive backups.
 
 ---
 
@@ -78,16 +78,16 @@ flutter run -d chrome
 
 ## 🧪 Running Tests
 
-Run Flutter unit and widget tests:
+Run the analyzer and the full test suite, saving the results to `build/verify/`:
 ```bash
-flutter test
+sh tool/verify.sh
 ```
 
 ---
 
 ## 🔗 Data and cloud
 
-TYF keeps all data on the phone in SQLite. Signing in with Google is optional and turns on cloud sync to Firebase (Firestore, see `docs/sync.md`) and encrypted Google Drive backups (see `docs/local-backups.md`). Firebase is configured for Android only (`com.jassi.tyf_mobile`).
+TYF keeps all data on the phone in SQLite. Connecting a Google account is optional and only turns on encrypted Google Drive backups (see `docs/local-backups.md` and `docs/onboarding.md`). There is no cloud sync in v1.
 
 ## 📦 Release builds
 

@@ -14,7 +14,6 @@ import '../../reports/widgets/charts.dart';
 import '../../transactions/data/transaction_options.dart';
 import '../data/analytics_data.dart';
 import 'analytics_panel.dart';
-import '../../../core/design/palette.dart';
 
 const _methodColors = [
   AppPalette.blue,
@@ -255,7 +254,9 @@ class AnalyticsBudgetVsActual extends StatelessWidget {
     final scheme = theme.colorScheme;
     final hasOverall = overallLimitPaise != null && overallLimitPaise! > 0;
     final hasAny = hasOverall || budgets.isNotEmpty;
-    final approaching = budgets.where((b) => b.ratio >= 0.85 && !b.isOver).length;
+    final approaching = budgets
+        .where((b) => b.ratio >= 0.85 && !b.isOver)
+        .length;
     final exceeding = budgets.where((b) => b.isOver).length;
 
     return AnalyticsPanel(
@@ -629,7 +630,8 @@ class AnalyticsPaymentMethods extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color:
-                                          _methodColors[i % _methodColors.length],
+                                          _methodColors[i %
+                                              _methodColors.length],
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -638,9 +640,10 @@ class AnalyticsPaymentMethods extends StatelessWidget {
                                       '${s.name} (${data.paymentMethodCounts[s.name] ?? 0})',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                     ),
                                   ),
                                   const SizedBox(width: 6),

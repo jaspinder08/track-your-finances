@@ -32,15 +32,9 @@ class ForecastScreen extends ConsumerWidget {
       body: AppBackground(
         child: entriesAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpace.xl),
-              child: AppButton(
-                label: 'Retry',
-                fullWidth: false,
-                onPressed: () => ref.invalidate(entriesProvider),
-              ),
-            ),
+          error: (_, _) => LoadErrorState(
+            title: 'Couldn\'t load the forecast',
+            onRetry: () => ref.invalidate(entriesProvider),
           ),
           data: (entries) {
             final history = HistoricalComparisonEngine.buildMonthlyHistory(

@@ -30,10 +30,9 @@ class _WheelTimePickerSheetState extends State<_WheelTimePickerSheet> {
   static const double _itemExtent = 44;
   static const double _wheelHeight = _itemExtent * 3;
 
-  late int _hourIndex =
-      (widget.initialTime.hourOfPeriod == 0
-          ? 11
-          : widget.initialTime.hourOfPeriod - 1);
+  late int _hourIndex = (widget.initialTime.hourOfPeriod == 0
+      ? 11
+      : widget.initialTime.hourOfPeriod - 1);
   late int _minute = widget.initialTime.minute;
   late int _periodIndex = widget.initialTime.period == DayPeriod.am ? 0 : 1;
 
@@ -68,7 +67,7 @@ class _WheelTimePickerSheetState extends State<_WheelTimePickerSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
- 
+
     return Padding(
       padding: EdgeInsets.fromLTRB(
         AppSpace.lg,
@@ -204,7 +203,7 @@ class _WheelTimePickerSheetState extends State<_WheelTimePickerSheet> {
               ],
             ),
           ),
-         
+
           const SizedBox(height: AppSpace.lg),
           AppButton(
             label: 'Confirm',

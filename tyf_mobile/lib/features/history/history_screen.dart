@@ -13,7 +13,6 @@ import '../transactions/data/transaction_options.dart';
 import '../transactions/widgets/swipe_entry.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
-import '../../core/design/palette.dart';
 
 /// What the History list is narrowed to.
 @immutable
@@ -54,8 +53,7 @@ class HistoryFilter {
         (e.data.paymentMethod ?? 'Other') != paymentMethod) {
       return false;
     }
-    if (startDate != null &&
-        e.date.isBefore(DateUtils.dateOnly(startDate!))) {
+    if (startDate != null && e.date.isBefore(DateUtils.dateOnly(startDate!))) {
       return false;
     }
     if (endDate != null) {
@@ -391,7 +389,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             child: SizedBox(
               height: 360,
               child: EmptyState(
-                emoji: _filter.isEmpty ? '🧾' : '🔍',
+                icon: _filter.isEmpty
+                    ? AppIcons.receiptLongOutlined
+                    : AppIcons.searchRounded,
                 title: _filter.isEmpty
                     ? 'No transactions yet'
                     : 'Nothing matches',
@@ -402,58 +402,68 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             ),
           )
         else ...[
-          for (final (day, dayEntries) in groups) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Row(
-                  children: [
-                    Text(
-                      _dayLabel(day),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+          // Built lazily, one day at a time, so long histories stay smooth.
+          SliverList.builder(
+            itemCount: groups.length,
+            itemBuilder: (context, gi) {
+              final (day, dayEntries) = groups[gi];
+              final spend = _daySpend(dayEntries);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                    child: Row(
+                      children: [
+                        Text(
+                          _dayLabel(day),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Spacer(),
+                        if (spend > 0)
+                          Text(
+                            '−${Money.format(spend)}',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: AppCard(
+                      radius: AppTheme.radius,
+                      showShadow: false,
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < dayEntries.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                indent: 72,
+                                color: scheme.outlineVariant.withValues(
+                                  alpha: 0.3,
+                                ),
+                              ),
+                            SwipeEntry(
+                              key: ValueKey(dayEntries[i].id),
+                              entry: dayEntries[i],
+                              child: _TxCard(entry: dayEntries[i]),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    const Spacer(),
-                    if (_daySpend(dayEntries) > 0)
-                      Text(
-                        '−${Money.format(_daySpend(dayEntries))}',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverToBoxAdapter(
-                child: AppCard(
-                  radius: AppTheme.radius,
-                  showShadow: false,
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < dayEntries.length; i++) ...[
-                        if (i > 0)
-                          Divider(
-                            height: 1,
-                            indent: 72,
-                            color: scheme.outlineVariant.withValues(alpha: 0.3),
-                          ),
-                        SwipeEntry(
-                          entry: dayEntries[i],
-                          child: _TxCard(entry: dayEntries[i]),
-                        ),
-                      ],
-                    ],
                   ),
-                ),
-              ),
-            ),
-          ],
+                ],
+              );
+            },
+          ),
           SliverToBoxAdapter(child: SizedBox(height: widget.asTab ? 120 : 32)),
         ],
       ],

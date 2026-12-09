@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_sms_inbox/flutter_sms_inbox.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/theme/theme_controller.dart';
 import '../transactions/data/transaction_options.dart';
@@ -17,9 +16,6 @@ bool get smsSupported => !kIsWeb && Platform.isAndroid;
 /// Pref: false when the user turned "Read bank SMS" off. Absent means
 /// "follow the permission" (how the app behaved before this switch).
 const kSmsTracking = 'sms_tracking';
-
-Future<bool> smsTrackingWanted() async =>
-    (await SharedPreferences.getInstance()).getBool(kSmsTracking) ?? true;
 
 enum SmsAccess {
   /// Switched off by the user.

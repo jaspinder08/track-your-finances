@@ -376,8 +376,9 @@ class InsightsEngine {
       }
     }
 
-    final streak =
-        HistoricalComparisonEngine.consecutiveSavingsIncreaseMonths(history);
+    final streak = HistoricalComparisonEngine.consecutiveSavingsIncreaseMonths(
+      history,
+    );
     if (streak >= 2) {
       add(
         SmartInsight(

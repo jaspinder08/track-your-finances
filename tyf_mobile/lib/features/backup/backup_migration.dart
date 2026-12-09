@@ -19,7 +19,9 @@ const minSupportedBackupSchemaVersion = 6;
   }
   final rawSchema = payload['schemaVersion'];
   if (rawSchema is! int) {
-    throw const FormatException('This backup format or database version is unsupported.');
+    throw const FormatException(
+      'This backup format or database version is unsupported.',
+    );
   }
   if (rawSchema > DatabaseHelper.databaseVersion) {
     throw const FormatException(
@@ -61,8 +63,7 @@ Map<String, Object?> _migrateV6ToV7(Map<String, Object?> payload) {
     'schemaVersion': 7,
     'recordCounts': {
       for (final table in backupTables)
-        if (rawTables[table] is List)
-          table: (rawTables[table] as List).length,
+        if (rawTables[table] is List) table: (rawTables[table] as List).length,
     },
   };
 }

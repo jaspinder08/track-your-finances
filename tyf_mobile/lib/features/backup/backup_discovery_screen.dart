@@ -30,8 +30,7 @@ class BackupDiscoveryScreen extends ConsumerStatefulWidget {
       _BackupDiscoveryScreenState();
 }
 
-class _BackupDiscoveryScreenState
-    extends ConsumerState<BackupDiscoveryScreen> {
+class _BackupDiscoveryScreenState extends ConsumerState<BackupDiscoveryScreen> {
   BackupDiscoveryResult? _result;
   bool _running = true;
   bool _dispatched = false;
@@ -158,10 +157,7 @@ class _BackupDiscoveryScreenState
                   else ...[
                     if (_result!.status ==
                         BackupDiscoveryStatus.discoveryFailed)
-                      AppButton(
-                        label: 'Try again',
-                        onPressed: _runDiscovery,
-                      )
+                      AppButton(label: 'Try again', onPressed: _runDiscovery)
                     else
                       AppButton(
                         label: 'Select backup folder or file',

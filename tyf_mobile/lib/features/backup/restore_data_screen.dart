@@ -11,6 +11,7 @@ import 'backup_controller.dart';
 import 'backup_discovery_service.dart';
 import 'backup_restore_flow.dart';
 import 'drive_backup_service.dart';
+import '../../core/utils/errors.dart';
 
 /// Reusable recovery screen supporting:
 /// - Detected backups on this device (when passed from startup discovery)
@@ -298,7 +299,10 @@ class _RestoreDataScreenState extends ConsumerState<RestoreDataScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _driveError = 'Could not load Drive backups: $e');
+        setState(
+          () =>
+              _driveError = 'Could not load Drive backups. ${friendlyError(e)}',
+        );
       }
     } finally {
       if (mounted) setState(() => _loadingDrive = false);

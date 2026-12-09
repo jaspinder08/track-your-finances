@@ -78,9 +78,14 @@ class _MonthlyBudgetSheetState extends ConsumerState<_MonthlyBudgetSheet> {
         final label = DateFormat('MMMM y').format(widget.overview.month);
         Navigator.pop(context, '$label budget set to ${Money.format(limit)}');
       }
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
+        await showErrorDialog(
+          context,
+          title: 'Couldn\'t save the budget',
+          error: e,
+        );
       }
     }
   }

@@ -94,8 +94,9 @@ class MonthForecast {
   int? get remainingBudgetPaise =>
       budgetLimitPaise == null ? null : budgetLimitPaise! - actualTotalPaise;
 
-  int? get projectedBudgetDeltaPaise =>
-      budgetLimitPaise == null ? null : budgetLimitPaise! - projectedMonthEndPaise;
+  int? get projectedBudgetDeltaPaise => budgetLimitPaise == null
+      ? null
+      : budgetLimitPaise! - projectedMonthEndPaise;
 }
 
 class ForecastEngine {
@@ -153,7 +154,9 @@ class ForecastEngine {
       final spikeThreshold = math.max(median * 3, 1);
       for (final e in variableEntries) {
         if (e.amountPaise > spikeThreshold &&
-            e.amountPaise > (actualMonthExpenses.fold(0, (s, x) => s + x.amountPaise) * 0.35)) {
+            e.amountPaise >
+                (actualMonthExpenses.fold(0, (s, x) => s + x.amountPaise) *
+                    0.35)) {
           unusualOneTime += e.amountPaise;
         } else {
           actualVariable += e.amountPaise;
@@ -230,8 +233,7 @@ class ForecastEngine {
     );
     if (histDailyVar != null) {
       final weight = (elapsedDays / daysInMonth).clamp(0.45, 0.85);
-      blendedDailyVar =
-          currentDailyVar * weight + histDailyVar * (1 - weight);
+      blendedDailyVar = currentDailyVar * weight + histDailyVar * (1 - weight);
     }
 
     final estRemainingVar = sufficiency == ForecastSufficiency.insufficient
@@ -300,8 +302,7 @@ class ForecastEngine {
     } else if (remainingDays <= 0) {
       dailyAllowance = 0;
     } else {
-      final flexibleRemaining =
-          (budgetLimit - actualTotal) - unpaidUpcoming;
+      final flexibleRemaining = (budgetLimit - actualTotal) - unpaidUpcoming;
       dailyAllowance = flexibleRemaining <= 0
           ? 0
           : flexibleRemaining ~/ remainingDays;
@@ -395,7 +396,9 @@ class ForecastEngine {
     var cursor = DateUtils.dateOnly(root.date);
     // Advance until strictly after [afterDate] or past [monthEnd].
     var guard = 0;
-    while (!cursor.isAfter(afterDate) && !cursor.isAfter(monthEnd) && guard < 400) {
+    while (!cursor.isAfter(afterDate) &&
+        !cursor.isAfter(monthEnd) &&
+        guard < 400) {
       guard++;
       cursor = switch (repeat.unit) {
         RepeatUnit.day => cursor.add(Duration(days: repeat.every)),
@@ -405,10 +408,7 @@ class ForecastEngine {
           cursor.month + repeat.every,
           math.min(
             root.date.day,
-            DateUtils.getDaysInMonth(
-              cursor.year,
-              cursor.month + repeat.every,
-            ),
+            DateUtils.getDaysInMonth(cursor.year, cursor.month + repeat.every),
           ),
         ),
         RepeatUnit.year => DateTime(
@@ -416,10 +416,7 @@ class ForecastEngine {
           cursor.month,
           math.min(
             root.date.day,
-            DateUtils.getDaysInMonth(
-              cursor.year + repeat.every,
-              cursor.month,
-            ),
+            DateUtils.getDaysInMonth(cursor.year + repeat.every, cursor.month),
           ),
         ),
       };

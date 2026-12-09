@@ -1,7 +1,4 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../../../app/theme/theme_controller.dart';
 
 /// shared_preferences keys for the first-run setup and the Home hints.
 abstract final class SetupKeys {
@@ -32,34 +29,4 @@ abstract final class SetupKeys {
       await prefs.setBool(complete, true);
     }
   }
-}
-
-/// Day of the month the user's month starts on (1-28). Editable in
-/// Settings.
-final monthStartDayProvider = NotifierProvider<MonthStartDay, int>(
-  MonthStartDay.new,
-);
-
-class MonthStartDay extends Notifier<int> {
-  static const _k = 'month_start_day';
-
-  @override
-  int build() =>
-      (ref.watch(sharedPreferencesProvider)?.getInt(_k) ?? 1).clamp(1, 28);
-
-  Future<void> set(int day) async {
-    state = day.clamp(1, 28);
-    await ref.read(sharedPreferencesProvider)?.setInt(_k, state);
-  }
-}
-
-/// 1 -> "1st", 2 -> "2nd", 23 -> "23rd".
-String ordinal(int n) {
-  if (n >= 11 && n <= 13) return '${n}th';
-  return switch (n % 10) {
-    1 => '${n}st',
-    2 => '${n}nd',
-    3 => '${n}rd',
-    _ => '${n}th',
-  };
 }

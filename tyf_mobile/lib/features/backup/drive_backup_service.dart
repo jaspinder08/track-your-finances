@@ -9,12 +9,17 @@ import 'auto_backup_service.dart';
 import 'backup_key_manager.dart';
 import 'backup_repository.dart';
 import 'backup_validation.dart';
+import '../../core/utils/errors.dart';
 
 const kDriveBackupEnabled = 'drive_backup_enabled';
 const kDriveBackupFrequency = 'drive_backup_frequency';
 const kDriveBackupRetention = 'drive_backup_retention';
 const kDriveWifiOnly = 'drive_backup_wifi_only';
 const kLastDriveBackupAt = 'last_drive_backup_at';
+
+/// When the automatic Drive backup last checked for changes (a check with
+/// nothing new uploads nothing, but still counts towards the schedule).
+const kLastDriveBackupCheckAt = 'last_drive_backup_check_at';
 const kLastDriveBackupHash = 'last_drive_backup_hash';
 const kLastDriveBackupError = 'last_drive_backup_error';
 
@@ -80,8 +85,7 @@ class GoogleDriveAppDataClient implements DriveAppDataClient {
         spaces: 'appDataFolder',
         q: "trashed = false and name contains '.tyfbackup'",
         orderBy: 'createdTime desc',
-        $fields:
-            'files(id,name,createdTime,size,appProperties)',
+        $fields: 'files(id,name,createdTime,size,appProperties)',
         pageSize: 50,
       );
       return [
@@ -233,6 +237,47 @@ class DriveBackupService {
     await preferences.setBool(kDriveBackupEnabled, enabled);
   }
 
+  /// True when automatic Drive backups are on and the chosen interval has
+  /// passed since the last backup or check.
+  bool get isDue {
+    if (!enabled) return false;
+    final last =
+        [
+          lastBackupAt,
+          DateTime.tryParse(
+            preferences.getString(kLastDriveBackupCheckAt) ?? '',
+          ),
+        ].whereType<DateTime>().fold<DateTime?>(
+          null,
+          (a, b) => a == null || b.isAfter(a) ? b : a,
+        );
+    return last == null ||
+        DateTime.now().toUtc().isAfter(last.add(frequency.interval));
+  }
+
+  /// Runs the automatic Drive backup when it's due. [accessToken] must get a
+  /// token without showing any UI (it returns null if it can't). Never
+  /// throws: failures are recorded in [lastError].
+  Future<bool> runIfDue(Future<String?> Function() accessToken) async {
+    if (!isDue || !await keyManager.isConfigured()) return false;
+    try {
+      final token = await accessToken();
+      if (token == null) return false;
+      final entry = await uploadBackup(
+        token,
+        isAutomatic: true,
+        skipIfUnchanged: true,
+      );
+      await preferences.setString(
+        kLastDriveBackupCheckAt,
+        DateTime.now().toUtc().toIso8601String(),
+      );
+      return entry != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Creates, locally verifies, and uploads a backup to Drive.
   /// By default creates an encrypted `TYFBackup/2` snapshot with this phone's
   /// backup key; if [password] is explicitly provided, encodes as legacy
@@ -291,7 +336,7 @@ class DriveBackupService {
       }
       return entry;
     } catch (error) {
-      await preferences.setString(kLastDriveBackupError, error.toString());
+      await preferences.setString(kLastDriveBackupError, friendlyError(error));
       rethrow;
     }
   }

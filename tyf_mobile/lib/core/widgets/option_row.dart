@@ -22,6 +22,62 @@ class OptionPanel extends StatelessWidget {
   }
 }
 
+/// A titled group of [OptionRow]s (with `grouped: true`) in one card,
+/// separated by inset dividers. Used by Settings and Profile & Settings.
+class OptionGroup extends StatelessWidget {
+  const OptionGroup({super.key, this.title, required this.children});
+
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpace.md,
+              bottom: AppSpace.sm,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(
+                title!,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        AppCard(
+          radius: AppRadius.listCard,
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    // Icon badge (40) + its gaps line the divider up with
+                    // the row titles.
+                    indent: AppSpace.lg + 40 + AppSpace.md,
+                    endIndent: AppSpace.lg,
+                    color: scheme.outlineVariant.withValues(alpha: 0.3),
+                  ),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// One setting: coloured icon tile, title, subtitle and a chevron.
 class OptionRow extends StatelessWidget {
   const OptionRow({

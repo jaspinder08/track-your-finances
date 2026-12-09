@@ -30,16 +30,15 @@ class BackupSnapshot {
   final Map<String, Object?> preferences;
   final int sourceSchemaVersion;
 
-  bool get wasMigrated =>
-      sourceSchemaVersion < DatabaseHelper.databaseVersion;
+  bool get wasMigrated => sourceSchemaVersion < DatabaseHelper.databaseVersion;
 
   Iterable<BackupRow> liveRows(String table) =>
       tables[table]!.where((row) => row['is_deleted'] == 0);
 
   /// Active income and expense transactions (excludes transfers, adjustments, and goals).
-  int get transactionCount => liveRows('entries')
-      .where((row) => row['type'] == 'income' || row['type'] == 'expense')
-      .length;
+  int get transactionCount => liveRows(
+    'entries',
+  ).where((row) => row['type'] == 'income' || row['type'] == 'expense').length;
 
   /// Active account-to-account transfers (excludes internal balance adjustments).
   int get transferCount => liveRows('entries')

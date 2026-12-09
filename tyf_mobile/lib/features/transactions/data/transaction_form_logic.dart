@@ -53,8 +53,9 @@ abstract final class TransactionFormLogic {
       repeat: isMoneyFlow && recurring
           ? Repeat(every: repeatEvery, unit: repeatUnit)
           : null,
-      savedSoFarPaise:
-          type == EntryType.goal ? parsePaise(savedSoFarText) : null,
+      savedSoFarPaise: type == EntryType.goal
+          ? parsePaise(savedSoFarText)
+          : null,
     );
   }
 }

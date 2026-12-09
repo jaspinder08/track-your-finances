@@ -8,20 +8,6 @@ import '../../../core/utils/money.dart';
 import '../data/month_report.dart';
 import '../../../core/design/tokens.dart';
 
-/// Category colours derived from the accent: same saturation and
-/// lightness, hue stepped round the wheel, so charts follow the theme.
-List<Color> chartPalette(Color accent, int count) {
-  final base = HSLColor.fromColor(accent);
-  return [
-    for (var i = 0; i < count; i++)
-      base
-          .withHue((base.hue + i * 360 / math.max(count, 1) * 0.85) % 360)
-          .withSaturation((base.saturation * 0.9).clamp(0.45, 0.85))
-          .withLightness(base.lightness.clamp(0.45, 0.62))
-          .toColor(),
-  ];
-}
-
 /// Animated donut; [selected] slice is pulled out slightly.
 class DonutChart extends StatelessWidget {
   const DonutChart({
@@ -45,10 +31,7 @@ class DonutChart extends StatelessWidget {
         '${TabVisit.of(context)}${slices.map((s) => '${s.name}${s.paise}').join()}',
       ),
       tween: Tween(begin: 0, end: 1),
-      duration: motionDuration(
-        context,
-        const Duration(milliseconds: 1100),
-      ),
+      duration: motionDuration(context, const Duration(milliseconds: 1100)),
       curve: Curves.easeOutQuart,
       builder: (context, t, child) => SizedBox.square(
         dimension: size,
@@ -158,9 +141,9 @@ class TrendBars extends StatelessWidget {
                           key: ValueKey('$id${TabVisit.of(context)}'),
                           tween: Tween(begin: 0, end: v / maxV * barMax),
                           duration: motionDuration(
-        context,
-        const Duration(milliseconds: 900),
-      ),
+                            context,
+                            const Duration(milliseconds: 900),
+                          ),
                           curve: Curves.easeOutCubic,
                           builder: (_, h, _) => Container(
                             width: 10,
@@ -211,9 +194,9 @@ class TrendBars extends StatelessWidget {
                         const SizedBox(height: 6),
                         AnimatedContainer(
                           duration: motionDuration(
-        context,
-        const Duration(milliseconds: 200),
-      ),
+                            context,
+                            const Duration(milliseconds: 200),
+                          ),
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 3,

@@ -156,8 +156,8 @@ class AppearanceScreen extends ConsumerWidget {
                           },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 150),
-                            width: 44,
-                            height: 44,
+                            width: 48,
+                            height: 48,
                             decoration: BoxDecoration(
                               color: accent.color,
                               shape: BoxShape.circle,
@@ -169,9 +169,9 @@ class AppearanceScreen extends ConsumerWidget {
                                   : null,
                             ),
                             child: accent == settings.accent
-                                ? const Icon(
+                                ? Icon(
                                     AppIcons.checkRounded,
-                                    color: Colors.white,
+                                    color: onAccent(accent.color),
                                   )
                                 : null,
                           ),

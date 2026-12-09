@@ -55,7 +55,9 @@ class AnalyticsPeriodHeaderDelegate extends SliverPersistentHeaderDelegate {
         decoration: BoxDecoration(
           color: canvas,
           border: overlapsContent
-              ? Border(bottom: BorderSide(color: scheme.cardBorder, width: 0.75))
+              ? Border(
+                  bottom: BorderSide(color: scheme.cardBorder, width: 0.75),
+                )
               : null,
         ),
         padding: const EdgeInsets.fromLTRB(AppSpace.lg, 6, AppSpace.lg, 8),
@@ -148,11 +150,7 @@ class _PeriodDropdownChip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 2),
-            Icon(
-              AppIcons.expandMoreRounded,
-              size: 16,
-              color: scheme.primary,
-            ),
+            Icon(AppIcons.expandMoreRounded, size: 16, color: scheme.primary),
           ],
         ),
       ),

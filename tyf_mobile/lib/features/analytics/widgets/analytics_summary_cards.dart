@@ -452,10 +452,7 @@ class _SavingsRing extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       key: ValueKey(TabVisit.of(context)),
       tween: Tween(begin: 0, end: rate),
-      duration: motionDuration(
-        context,
-        const Duration(milliseconds: 900),
-      ),
+      duration: motionDuration(context, const Duration(milliseconds: 900)),
       curve: Curves.easeOutCubic,
       builder: (_, v, _) => SizedBox.square(
         dimension: 74,
@@ -559,7 +556,8 @@ class AnalyticsTotalTile extends StatelessWidget {
         deltaColor = good
             ? FinanceColors.incomeOf(context)
             : FinanceColors.expenseOf(context);
-        deltaText = '${diff > 0 ? '↑' : '↓'} $pct% (${Money.compact(diff.abs())})';
+        deltaText =
+            '${diff > 0 ? '↑' : '↓'} $pct% (${Money.compact(diff.abs())})';
       }
     }
     return Expanded(

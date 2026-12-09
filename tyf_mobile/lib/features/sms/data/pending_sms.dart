@@ -40,11 +40,7 @@ final pendingSmsCountProvider = FutureProvider<int>((ref) async {
   for (final message in messages) {
     final date = message.date;
     if (date == null || date.isBefore(since) || message.body == null) continue;
-    final sms = parseBankSms(
-      message.body!,
-      date,
-      sender: message.address,
-    );
+    final sms = parseBankSms(message.body!, date, sender: message.address);
     if (sms != null &&
         !smsAlreadyAdded(sms, entries, done) &&
         !pending.any((p) => sameSmsTxn(p, sms))) {

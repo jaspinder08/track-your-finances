@@ -356,14 +356,12 @@ class HistoricalComparisonEngine {
                   DateTime(primaryMonth.year, primaryMonth.month - 1),
             )
             .firstOrNull,
-      ComparisonBenchmark.lowestExpense =>
-        (List.of(eligible)
-              ..sort((a, b) => a.expensePaise.compareTo(b.expensePaise)))
-            .firstOrNull,
-      ComparisonBenchmark.highestExpense =>
-        (List.of(eligible)
-              ..sort((a, b) => b.expensePaise.compareTo(a.expensePaise)))
-            .firstOrNull,
+      ComparisonBenchmark.lowestExpense => (List.of(
+        eligible,
+      )..sort((a, b) => a.expensePaise.compareTo(b.expensePaise))).firstOrNull,
+      ComparisonBenchmark.highestExpense => (List.of(
+        eligible,
+      )..sort((a, b) => b.expensePaise.compareTo(a.expensePaise))).firstOrNull,
       ComparisonBenchmark.highestSavings =>
         (List.of(eligible)
               ..sort((a, b) => b.netSavingsPaise.compareTo(a.netSavingsPaise)))
@@ -406,7 +404,9 @@ class HistoricalComparisonEngine {
     final m = DateTime(primaryMonth.year, primaryMonth.month);
     final isOngoing = m == currentMonth;
     final daysInPrimary = DateUtils.getDaysInMonth(m.year, m.month);
-    final elapsedDays = isOngoing ? t.day.clamp(1, daysInPrimary) : daysInPrimary;
+    final elapsedDays = isOngoing
+        ? t.day.clamp(1, daysInPrimary)
+        : daysInPrimary;
 
     final actuals = entries
         .where((e) => FinancialCalculations.isActualCashflow(e, now: t))
@@ -455,9 +455,10 @@ class HistoricalComparisonEngine {
         compInc = averageForMetric(eligible, HistoryMetric.income).round();
       } else {
         compExp = medianExpense(eligible);
-        compInc = (eligible.map((e) => e.incomePaise).reduce((a, b) => a + b) /
-                eligible.length)
-            .round();
+        compInc =
+            (eligible.map((e) => e.incomePaise).reduce((a, b) => a + b) /
+                    eligible.length)
+                .round();
       }
       final catSums = <String, int>{};
       for (final p in eligible) {

@@ -60,7 +60,8 @@ class FinancialCalculations {
   }) {
     final t = now ?? DateTime.now();
     final todayEnd = DateTime(t.year, t.month, t.day + 1);
-    final isPartial = !todayEnd.isAfter(endExclusive) && todayEnd.isAfter(start);
+    final isPartial =
+        !todayEnd.isAfter(endExclusive) && todayEnd.isAfter(start);
     if (isPartial && todayEnd.isBefore(endExclusive)) {
       final elapsedDays = math.max(1, todayEnd.difference(start).inDays);
       final candidatePrevEnd = prevStart.add(Duration(days: elapsedDays));

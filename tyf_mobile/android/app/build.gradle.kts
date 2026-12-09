@@ -6,7 +6,8 @@ plugins {
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
-    // Google services Gradle plugin
+    // Google services: provides the OAuth client ID that Google Sign-In
+    // (Drive backups) reads from google-services.json.
     id("com.google.gms.google-services")
 }
 
@@ -35,7 +36,7 @@ android {
         applicationId = "com.jassi.tyf_mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 24 // Firebase Auth needs Android 7.0+
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -72,11 +73,6 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    // Import the Firebase BoM
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-
-    // When using the BoM, don't specify versions in Firebase dependencies
-    implementation("com.google.firebase:firebase-analytics")
 }
 
 // Kotlin 2.3+: JVM target is set with the compilerOptions DSL.

@@ -14,14 +14,10 @@ import '../../core/design/tokens.dart';
 /// page becomes visible, and appear instantly when the system "Remove
 /// animations" setting is on.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({
-    super.key,
-    required this.onGetStarted,
-  });
+  const OnboardingScreen({super.key, required this.onGetStarted});
 
   /// Called by "Get started" and by "Skip".
   final VoidCallback onGetStarted;
-
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -93,7 +89,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(
                   children: [
-                    
                     const Spacer(),
                     if (!_isLast)
                       TextButton(
@@ -196,30 +191,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _Dots(count: _pages.length, index: _page),
                   const Spacer(),
                   Semantics(
-                          button: true,
-                          label: 'Next',
-                          child: Tooltip(
-                            message: 'Next',
-                            child: Material(
-                              color: scheme.primary,
-                              borderRadius: BorderRadius.circular(AppRadius.pill),
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(AppRadius.pill),
-                                onTap:  _isLast?widget.onGetStarted: _next,
-                                child: SizedBox(
-                                  width: 54,
-                                  height: 54,
-                                  child: Icon(
-                                    Icons.chevron_right_rounded,
-                                    size: 26,
-                                    color: scheme.onPrimary,
-                                  ),
-                                ),
-                              ),
+                    button: true,
+                    label: 'Next',
+                    child: Tooltip(
+                      message: 'Next',
+                      child: Material(
+                        color: scheme.primary,
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          onTap: _isLast ? widget.onGetStarted : _next,
+                          child: SizedBox(
+                            width: 54,
+                            height: 54,
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 26,
+                              color: scheme.onPrimary,
                             ),
                           ),
                         ),
-                 
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -253,7 +247,9 @@ class _Dots extends StatelessWidget {
         children: [
           for (var i = 0; i < count; i++)
             AnimatedContainer(
-              duration: reduce ? Duration.zero : const Duration(milliseconds: 220),
+              duration: reduce
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
               curve: Curves.easeOut,
               margin: const EdgeInsets.only(right: 6),
               width: i == index ? 22 : 8,
@@ -275,7 +271,8 @@ class _Dots extends StatelessWidget {
 
 /// Plays a 0→1 progress once each time [active] becomes true. Instant when
 /// the system asks for reduced motion.
-mixin _PlayOnActive<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
+mixin _PlayOnActive<T extends StatefulWidget>
+    on State<T>, SingleTickerProviderStateMixin<T> {
   late final AnimationController anim = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -344,8 +341,20 @@ class _CalendarArtState extends State<_CalendarArt>
 
   // Two weeks of sample spending (8–21 Nov); 0 means nothing spent.
   static const _spend = <int, int>{
-    8: 1580, 9: 220, 10: 760, 11: 0, 12: 1340, 13: 450, 14: 850,
-    15: 4200, 16: 310, 17: 690, 18: 0, 19: 1120, 20: 530, 21: 2380,
+    8: 1580,
+    9: 220,
+    10: 760,
+    11: 0,
+    12: 1340,
+    13: 450,
+    14: 850,
+    15: 4200,
+    16: 310,
+    17: 690,
+    18: 0,
+    19: 1120,
+    20: 530,
+    21: 2380,
   };
   static const _selected = 15;
 
@@ -421,8 +430,12 @@ class _CalendarArtState extends State<_CalendarArt>
                                           final day = days[i];
                                           final s = _spend[day]!;
                                           // Days fill in one after another.
-                                          final t = stagger(0.1 + i * 0.035, 0.25);
-                                          final sel = day == _selected && t > 0.99;
+                                          final t = stagger(
+                                            0.1 + i * 0.035,
+                                            0.25,
+                                          );
+                                          final sel =
+                                              day == _selected && t > 0.99;
                                           final heat = s == 0
                                               ? 0.0
                                               : (c.dark ? 0.10 : 0.08) +
@@ -437,7 +450,9 @@ class _CalendarArtState extends State<_CalendarArt>
                                                       alpha: heat * t,
                                                     ),
                                               borderRadius:
-                                                  BorderRadius.circular(AppRadius.card),
+                                                  BorderRadius.circular(
+                                                    AppRadius.card,
+                                                  ),
                                             ),
                                             child: Column(
                                               mainAxisAlignment:
@@ -459,12 +474,14 @@ class _CalendarArtState extends State<_CalendarArt>
                                                       fontSize: 8.5,
                                                       fontWeight:
                                                           FontWeight.w600,
-                                                      color: (sel
-                                                              ? scheme.onPrimary
-                                                              : c.text)
-                                                          .withValues(
-                                                            alpha: 0.8,
-                                                          ),
+                                                      color:
+                                                          (sel
+                                                                  ? scheme
+                                                                        .onPrimary
+                                                                  : c.text)
+                                                              .withValues(
+                                                                alpha: 0.8,
+                                                              ),
                                                     ),
                                                   ),
                                               ],
@@ -740,7 +757,14 @@ class _BudgetArtState extends State<_BudgetArt>
             children: [
               budget(_Cat.food, 6240, 8000, '₹290 a day left until 30 Nov', 0),
               const SizedBox(height: 12),
-              budget(_Cat.fun, 2900, 2500, '₹400 over budget', 0.15, over: true),
+              budget(
+                _Cat.fun,
+                2900,
+                2500,
+                '₹400 over budget',
+                0.15,
+                over: true,
+              ),
               const SizedBox(height: 12),
               _rise(
                 stagger(0.3),

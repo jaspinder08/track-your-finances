@@ -327,9 +327,7 @@ class _CategoryCardState extends State<_CategoryCard> {
                           Wrap(
                             spacing: 6,
                             runSpacing: 6,
-                            children: [
-                              for (final s in subs) _MiniChip(s),
-                            ],
+                            children: [for (final s in subs) _MiniChip(s)],
                           ),
                         const SizedBox(height: 10),
                         Align(

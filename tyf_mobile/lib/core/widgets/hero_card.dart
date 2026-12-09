@@ -18,9 +18,6 @@ class HeroCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double radius;
 
-  /// Text and icon colour on the card (legacy constant).
-  static const foreground = Colors.white;
-
   /// Theme-adaptive primary foreground colour for text/icons on the card.
   static Color colorOf(BuildContext context) =>
       Theme.of(context).colorScheme.onSurface;

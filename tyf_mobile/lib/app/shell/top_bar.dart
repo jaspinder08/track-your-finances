@@ -10,6 +10,7 @@ import '../theme/theme_controller.dart';
 import '../../core/widgets/round_icon_button.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/design/tokens.dart';
+import '../../features/accounts/data/account_balances.dart';
 
 /// Top bar shared by the main tabs: profile, centered month dropdown (on
 /// Calendar) or balance pill (on other tabs), and right action(s).
@@ -32,7 +33,7 @@ class HideBalance extends Notifier<bool> {
 class TopBar extends ConsumerWidget implements PreferredSizeWidget {
   const TopBar({
     super.key,
-    required int this.balancePaise,
+    this.balancePaise,
     required VoidCallback this.onProfile,
     required VoidCallback this.onReports,
     this.onBalance,
@@ -58,6 +59,8 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
       onMonthTap = null,
       _isPage = true;
 
+  /// Total shown in the balance pill. When null, the bar watches the
+  /// accounts total itself, so balance changes rebuild only this bar.
   final int? balancePaise;
   final VoidCallback? onProfile;
   final VoidCallback? onReports;
@@ -143,7 +146,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
         : name.characters.first.toUpperCase();
     final hidden = ref.watch(hideBalanceProvider);
     final isCalendar = selectedMonth != null;
-    final balance = balancePaise ?? 0;
+    final balance = balancePaise ?? ref.watch(totalBalanceProvider);
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 200),
@@ -188,8 +191,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
                   icon: AppIcons.chatText,
                   onPressed: onScanSms!,
                   tooltip: 'Scan SMS',
-                  showDot:
-                      (ref.watch(pendingSmsCountProvider).value ?? 0) > 0,
+                  showDot: (ref.watch(pendingSmsCountProvider).value ?? 0) > 0,
                 ),
                 const SizedBox(width: 4),
               ],

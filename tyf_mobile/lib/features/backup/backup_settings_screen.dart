@@ -588,7 +588,10 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
         isAutomatic: false,
         skipIfUnchanged: false,
       );
-      if (!context.mounted) return;
+    } catch (e) {
+      if (context.mounted) {
+        await showErrorDialog(context, title: 'Drive backup failed', error: e);
+      }
     } finally {
       if (mounted) setState(() => _backingUpDrive = false);
     }
@@ -611,6 +614,13 @@ class _BackupSettingsScreenState extends ConsumerState<BackupSettingsScreen> {
       }
       entries = await driveBackup.listBackups(token);
     } catch (e) {
+      if (context.mounted) {
+        await showErrorDialog(
+          context,
+          title: 'Couldn\'t load Drive backups',
+          error: e,
+        );
+      }
       return;
     } finally {
       if (mounted) setState(() => _loadingDriveList = false);

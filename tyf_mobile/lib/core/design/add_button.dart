@@ -24,7 +24,9 @@ class AddButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 36),
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
       ),
       onPressed: onPressed,
       icon: const Icon(AppIcons.addRounded, size: 18),

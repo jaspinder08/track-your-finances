@@ -22,11 +22,7 @@ import 'widgets/analytics_summary_cards.dart';
 /// Analytics tab: collapsing TopBar, title + Forecast action, compact pinned
 /// reporting-period selector, and unified historical + current analysis.
 class AnalyticsScreen extends ConsumerStatefulWidget {
-  const AnalyticsScreen({
-    super.key,
-    this.header,
-    this.onOpenBudgets,
-  });
+  const AnalyticsScreen({super.key, this.header, this.onOpenBudgets});
 
   /// Optional scrollable top bar (provided by `AppShell` so it collapses
   /// naturally above the pinned period selector).
@@ -125,35 +121,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         children: [
           ?widget.header,
           Expanded(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpace.xl),
-                child: AppCard(
-                  showShadow: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        AppIcons.infoOutlineRounded,
-                        size: 28,
-                        color: FinanceColors.expenseOf(context),
-                      ),
-                      const SizedBox(height: AppSpace.sm),
-                      Text(
-                        'Couldn\'t load analytics',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: AppSpace.md),
-                      AppButton(
-                        label: 'Retry',
-                        fullWidth: false,
-                        height: 40,
-                        onPressed: () => ref.invalidate(entriesProvider),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            child: LoadErrorState(
+              title: 'Couldn\'t load analytics',
+              onRetry: () => ref.invalidate(entriesProvider),
             ),
           ),
         ],
@@ -172,10 +142,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             _selectedMonth.year == _currentMonth.year &&
             _selectedMonth.month == _currentMonth.month;
 
-        final resolvedBudgets = resolveMonthBudgets(
-          allBudgets,
-          _selectedMonth,
-        );
+        final resolvedBudgets = resolveMonthBudgets(allBudgets, _selectedMonth);
         final categorySpentMap = {
           for (final c in data.categories) c.name: c.paise,
         };
@@ -229,9 +196,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               sliver: SliverList.list(
                 children: [
                   // 3. Financial summary
-                  FadeSlideIn(
-                    child: AnalyticsFinancialSummaryCard(data: data),
-                  ),
+                  FadeSlideIn(child: AnalyticsFinancialSummaryCard(data: data)),
                   const SizedBox(height: AppSpace.md),
 
                   // 4. Interactive historical financial graph

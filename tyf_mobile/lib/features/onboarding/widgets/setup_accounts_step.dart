@@ -3,7 +3,6 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 import '../../../core/design/design.dart';
 import 'setup_primitives.dart';
-import '../../../core/design/palette.dart';
 
 /// Account choices in step 2, mapped to the app's fixed account names.
 const setupAccountChoices = [

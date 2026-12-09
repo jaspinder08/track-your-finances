@@ -150,9 +150,7 @@ class _MonthlyHistoryGraphCardState extends State<MonthlyHistoryGraphCard> {
       case HistoryMetric.income:
       case HistoryMetric.netSavings:
         final rounded = value.round();
-        final prefix = rounded < 0
-            ? '−'
-            : (signed && rounded > 0 ? '+' : '');
+        final prefix = rounded < 0 ? '−' : (signed && rounded > 0 ? '+' : '');
         return '$prefix${Money.format(rounded.abs())}';
       case HistoryMetric.savingsRate:
       case HistoryMetric.budgetUtilization:
@@ -196,7 +194,9 @@ class _MonthlyHistoryGraphCardState extends State<MonthlyHistoryGraphCard> {
 
     MonthlyHistoryPoint? minPoint;
     MonthlyHistoryPoint? maxPoint;
-    final benchmarkPool = eligible.where((p) => p.hasValueFor(_metric)).toList();
+    final benchmarkPool = eligible
+        .where((p) => p.hasValueFor(_metric))
+        .toList();
     if (benchmarkPool.length >= 2) {
       var minP = benchmarkPool.first;
       var maxP = benchmarkPool.first;
@@ -278,9 +278,10 @@ class _MonthlyHistoryGraphCardState extends State<MonthlyHistoryGraphCard> {
                       if (w <= 0 || visible.isEmpty) return;
                       final x = details.localPosition.dx - left;
                       if (x < 0 || x > w) return;
-                      final idx = ((x / w) * visible.length)
-                          .floor()
-                          .clamp(0, visible.length - 1);
+                      final idx = ((x / w) * visible.length).floor().clamp(
+                        0,
+                        visible.length - 1,
+                      );
                       setState(() {
                         _inspectedMonth = visible[idx].month;
                       });
@@ -300,7 +301,9 @@ class _MonthlyHistoryGraphCardState extends State<MonthlyHistoryGraphCard> {
                         primaryColor: scheme.primary,
                         expenseColor: FinanceColors.expenseOf(context),
                         incomeColor: FinanceColors.incomeOf(context),
-                        gridColor: scheme.outlineVariant.withValues(alpha: 0.35),
+                        gridColor: scheme.outlineVariant.withValues(
+                          alpha: 0.35,
+                        ),
                         textColor: scheme.onSurfaceVariant,
                       ),
                     ),
@@ -337,8 +340,7 @@ class _MonthlyHistoryGraphCardState extends State<MonthlyHistoryGraphCard> {
                       ? _formatMetricValue(inspectedPoint.valueFor(_metric))
                       : 'No data',
                   avgDeltaLabel:
-                      visible.length >= 2 &&
-                          inspectedPoint.hasValueFor(_metric)
+                      visible.length >= 2 && inspectedPoint.hasValueFor(_metric)
                       ? '${_formatMetricValue(inspectedPoint.valueFor(_metric) - avg, signed: true)} vs avg'
                       : null,
                   onExplore: () => widget.onSelectMonth(inspectedPoint.month),
@@ -727,7 +729,7 @@ class SmartComparisonCard extends StatelessWidget {
   final ComparisonBenchmark benchmark;
   final DateTime? customMonth;
   final void Function(ComparisonBenchmark benchmark, DateTime? customMonth)
-      onBenchmarkChanged;
+  onBenchmarkChanged;
   final DateTime? now;
 
   Future<void> _pickBenchmark(BuildContext context) async {
@@ -747,9 +749,9 @@ class SmartComparisonCard extends StatelessWidget {
               ),
               child: Text(
                 'Compare with',
-                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             for (final b in ComparisonBenchmark.values)
@@ -804,9 +806,9 @@ class SmartComparisonCard extends StatelessWidget {
               ),
               child: Text(
                 'Choose month to compare',
-                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(
+                  ctx,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             for (final p in candidates)
@@ -875,11 +877,7 @@ class SmartComparisonCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 2),
-              Icon(
-                AppIcons.expandMoreRounded,
-                size: 16,
-                color: scheme.primary,
-              ),
+              Icon(AppIcons.expandMoreRounded, size: 16, color: scheme.primary),
             ],
           ),
         ),
@@ -1198,7 +1196,8 @@ class _CumulativeSpendCardState extends State<CumulativeSpendCard> {
                     if (w <= 0) return;
                     final x = details.localPosition.dx - left;
                     if (x < 0 || x > w) return;
-                    final day = ((x / w) * (series.daysInPrimaryMonth - 1))
+                    final day =
+                        ((x / w) * (series.daysInPrimaryMonth - 1))
                             .round()
                             .clamp(0, series.daysInPrimaryMonth - 1) +
                         1;
@@ -1277,9 +1276,9 @@ class _CumulativeDayTooltip extends StatelessWidget {
 
     return Text(
       parts.join(' · '),
-      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-        fontWeight: FontWeight.w600,
-      ),
+      style: Theme.of(
+        context,
+      ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 }
@@ -1322,8 +1321,7 @@ class _CumulativePainter extends CustomPainter {
     }
     final maxAxis = AnalyticsData.niceAxisMax(maxPaise / 100) * 100;
 
-    double yFor(int paise) =>
-        top + h * (1 - (paise / maxAxis).clamp(0.0, 1.0));
+    double yFor(int paise) => top + h * (1 - (paise / maxAxis).clamp(0.0, 1.0));
     double xForDay(int day) {
       final denom = math.max(1, series.daysInPrimaryMonth - 1);
       return left + w * ((day - 1) / denom);

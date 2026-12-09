@@ -129,24 +129,20 @@ class BackupFoundScreen extends ConsumerWidget {
                   loading: busy,
                   onPressed: () async {
                     var restored = false;
-                    await runGuardedBackupAction(
-                      context,
-                      controller,
-                      () async {
-                        final bytes = candidate.file != null
-                            ? await candidate.file!.readAsBytes()
-                            : throw StateError(
-                                'Backup file is no longer accessible on this device.',
-                              );
-                        if (!context.mounted) return;
-                        restored = await restoreFromEncryptedBytes(
-                          context,
-                          controller: controller,
-                          keyManager: keyManager,
-                          bytes: bytes,
-                        );
-                      },
-                    );
+                    await runGuardedBackupAction(context, controller, () async {
+                      final bytes = candidate.file != null
+                          ? await candidate.file!.readAsBytes()
+                          : throw StateError(
+                              'Backup file is no longer accessible on this device.',
+                            );
+                      if (!context.mounted) return;
+                      restored = await restoreFromEncryptedBytes(
+                        context,
+                        controller: controller,
+                        keyManager: keyManager,
+                        bytes: bytes,
+                      );
+                    });
                     if (restored && context.mounted) {
                       onRestored();
                     }

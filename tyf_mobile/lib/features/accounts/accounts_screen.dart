@@ -16,7 +16,6 @@ import 'data/account_balances.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/round_icon_button.dart';
-import '../../core/design/palette.dart';
 
 /// Each account's look: tile colour and a short description.
 const _accountStyle = <String, (Color, String)>{

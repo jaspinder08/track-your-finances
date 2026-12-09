@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_theme.dart';
+import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
 import '../../core/widgets/inner_app_bar.dart';
 
@@ -10,78 +11,81 @@ class HowToScreen extends StatelessWidget {
 
   static const _steps = [
     (
-      '➕',
+      AppIcons.addRounded,
       'Add what you spend or earn',
-      'Tap the big + at the bottom. Pick Expense, Income or Transfer, type '
-          'the amount, choose a category and save. Use "Save & add another" '
-          'for several in a row.',
+      'Tap the + at the bottom. Pick Expense, Income or Transfer, type the '
+          'amount, choose a category and save. Use "Save & add another" for '
+          'several in a row.',
     ),
     (
-      '📅',
+      AppIcons.calendarMonthOutlined,
       'See your days on the calendar',
       'The Calendar tab shows what went in and out each day. Tap a day to '
           'see, edit or delete its entries.',
     ),
     (
-      '🧾',
+      AppIcons.receiptLongOutlined,
       'Find any transaction',
       'The Transactions tab lists everything, newest first. Search by name, '
-          'category or amount, and filter by type. Swipe left to delete, '
-          'right to copy it to today.',
+          'category or amount, and filter by type. Swipe left to delete (TYF '
+          'asks first), or right to copy it to today.',
     ),
     (
-      '💳',
+      AppIcons.accountBalanceWalletOutlined,
       'Check your accounts',
-      'Tap the balance pill in the top header (or Accounts in the menu) to '
-          'view or adjust your Cash, Bank, Digital wallet and Credit card balances.',
+      'Tap the balance in the header to see Cash, Bank account, Savings, '
+          'Credit card and Wallet balances, and correct any of them.',
     ),
     (
-      '🎯',
-      'Set monthly & category budgets',
-      'On the Budgets tab, set an overall monthly limit (with optional '
-          'monthly repeat) and add category limits where you want tighter control.',
+      AppIcons.trackChangesRounded,
+      'Set monthly and category budgets',
+      'On the Budgets tab, set an overall limit for the month (it can repeat '
+          'every month) and add category limits where you want tighter '
+          'control.',
     ),
     (
-      '🗂️',
+      AppIcons.gridViewRounded,
       'Make categories yours',
-      'Open Categories from the menu (or Manage on Budgets) to add, rename or '
-          're-emoji categories and their sub-categories. Past entries follow a rename.',
+      'Open Categories in Profile & Settings (or Manage on Budgets) to add, '
+          'rename or change the icon of categories and subcategories. Past '
+          'entries follow a rename.',
     ),
     (
-      '🔁',
+      AppIcons.repeatRounded,
       'Repeat regular payments',
       'Turn on Repeat when adding rent, a subscription or your salary. TYF '
           'adds it again on each due date.',
     ),
     (
-      '💬',
+      AppIcons.chatText,
       'Review bank SMS (Android)',
-      'Turn on Read bank SMS in Settings → SMS Tracking or tap Scan SMS on '
-          'Calendar to review detected payments before importing them.',
+      'Turn on Read bank SMS in Settings, then tap the SMS button in the '
+          'header to review detected payments before adding them.',
     ),
     (
-      '📊',
-      'Read your analytics & insights',
-      'The Analytics tab shows your savings, category breakdown, income vs '
-          'expense and trends across Monthly, 6 Months, Yearly and Custom ranges.',
+      AppIcons.insightsOutlined,
+      'Read your analytics',
+      'The Analytics tab shows your savings, spending by category, income '
+          'vs expense and trends for a month, 6 months, a year or any range.',
     ),
     (
-      '🏁',
+      AppIcons.flagOutlined,
       'Save for goals',
-      'Open Savings goals from the menu to save towards a trip, a phone or an '
-          'emergency fund, and track how close you are.',
+      'Open Savings goals in Profile & Settings to save towards a trip, a '
+          'phone or an emergency fund, and see how close you are.',
     ),
     (
-      '💾',
+      AppIcons.databaseOutlined,
       'Keep your data safe',
-      'Tap your initial in the header to open Profile & Settings. There you '
-          'can open Backup & Restore, export CSV, or share PDF reports.',
+      'Backup & Restore (in Profile & Settings) keeps encrypted backups on '
+          'the phone and, if you connect Google, in your Google Drive. Keep '
+          'your recovery passphrase somewhere safe.',
     ),
     (
-      '🎨',
-      'Personalise appearance',
-      'Open Settings → Appearance to switch between System, Light and Dark '
-          'modes and pick your accent colour.',
+      AppIcons.paletteOutlined,
+      'Make it look your way',
+      'Settings → Theme & accent colour switches between System, Light and '
+          'Dark and lets you pick an accent colour.',
     ),
   ];
 
@@ -100,7 +104,7 @@ class HowToScreen extends StatelessWidget {
         itemCount: _steps.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
-          final (emoji, title, body) = _steps[i];
+          final (icon, title, body) = _steps[i];
           return FadeSlideIn(
             index: i,
             child: AppCard(
@@ -113,7 +117,11 @@ class HowToScreen extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  IconBadge.emoji(emoji, size: 40),
+                  IconBadge.icon(
+                    icon,
+                    color: theme.colorScheme.primary,
+                    size: 40,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

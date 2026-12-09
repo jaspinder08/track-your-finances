@@ -53,9 +53,7 @@ class _SplashScreenState extends State<SplashScreen>
       _c.value = 1;
       _finishAfter(const Duration(milliseconds: 900));
     } else {
-      _c.forward().then(
-        (_) => _finishAfter(const Duration(milliseconds: 450)),
-      );
+      _c.forward().then((_) => _finishAfter(const Duration(milliseconds: 450)));
     }
   }
 

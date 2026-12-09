@@ -1,11 +1,6 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-import 'tables/user_table.dart';
-import 'tables/category_table.dart';
-import 'tables/transaction_table.dart';
-import 'tables/budget_table.dart';
-import 'tables/sync_queue_table.dart';
 import 'tables/entry_table.dart';
 import 'tables/category_budget_table.dart';
 import 'tables/user_category_table.dart';
@@ -88,20 +83,8 @@ class DatabaseHelper {
   Future<void> _onCreate(Database db, int version) async {
     final batch = db.batch();
 
-    // 1. Create tables in dependency order
-    batch.execute(UserTable.createTableQuery);
-    batch.execute(CategoryTable.createTableQuery);
-    batch.execute(TransactionTable.createTableQuery);
-    batch.execute(BudgetTable.createTableQuery);
-    batch.execute(SyncQueueTable.createTableQuery);
-
-    // 2. Create performance indices
-    batch.execute(CategoryTable.createIndexUserDeleted);
-    batch.execute(TransactionTable.createIndexUserDate);
-    batch.execute(TransactionTable.createIndexCategory);
-    batch.execute(TransactionTable.createIndexSync);
-    batch.execute(BudgetTable.createIndexUserPeriod);
-    batch.execute(SyncQueueTable.createIndexOrder);
+    // The ledger (entries), budgets and categories. Older builds also
+    // created unused legacy tables; on existing installs those stay, empty.
     batch.execute(EntryTable.createTableQuery);
     batch.execute(EntryTable.createIndexDate);
     batch.execute(CategoryBudgetTable.createTableQuery);
