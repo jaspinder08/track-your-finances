@@ -13,6 +13,7 @@ import '../transactions/data/entry_repository.dart';
 import '../transactions/screens/add_transaction_screen.dart';
 import 'data/account.dart';
 import 'data/account_balances.dart';
+import '../couple/data/members.dart';
 import 'data/account_repository.dart';
 import 'review_old_entries_screen.dart';
 import 'widgets/account_editor.dart';
@@ -157,7 +158,17 @@ class _AccountTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final color = account.type.color;
-    final about = account.type.description;
+    final members = ref.watch(membersProvider);
+    final whose = !members.shared
+        ? null
+        : account.owner == null
+        ? 'Joint'
+        : account.owner == members.me
+        ? 'Yours'
+        : '${members.names[account.owner] ?? 'Partner'}’s';
+    final about = whose == null
+        ? account.type.description
+        : '$whose · ${account.type.label}';
     final isCard = account.type.isLiability;
     final hidden = ref.watch(hideBalanceProvider);
     final label = hidden

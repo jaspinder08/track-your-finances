@@ -194,7 +194,9 @@ class InMemoryWorkspaceRemote implements WorkspaceRemote {
     required String uid,
   }) async {
     final ws = _workspaces[workspace.id]!;
-    if (!ws.hasMember(uid)) throw const JoinException('Only members can invite.');
+    if (!ws.hasMember(uid)) {
+      throw const JoinException('Only members can invite.');
+    }
     if (ws.isFull) {
       throw const JoinException('Your workspace already has two people.');
     }

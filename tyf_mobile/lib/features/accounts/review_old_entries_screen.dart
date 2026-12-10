@@ -29,7 +29,9 @@ final pendingReclassificationsProvider = Provider<List<Reclassification>>((
   }
   final entries = ref.watch(entriesProvider).value;
   if (entries == null) return const [];
-  return findReclassifications(entries, ref.watch(accountsProvider));
+  final found = findReclassifications(entries, ref.watch(accountsProvider));
+  // The same empty list every time, so watchers don't rebuild for nothing.
+  return found.isEmpty ? const [] : found;
 });
 
 /// Lists each suggested change (old SIPs and card bills) to accept or skip.

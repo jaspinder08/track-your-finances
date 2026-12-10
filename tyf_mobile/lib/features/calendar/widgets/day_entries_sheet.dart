@@ -11,6 +11,7 @@ import '../../transactions/data/transaction_options.dart';
 import '../../transactions/screens/add_transaction_screen.dart';
 import '../../transactions/widgets/swipe_entry.dart';
 import '../data/calendar_month_provider.dart';
+import '../../couple/data/members.dart';
 
 /// Lists one day's entries. Tap to edit; swipe left to delete (with
 /// Undo), right to duplicate to today.
@@ -265,6 +266,7 @@ class EntryTile extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final d = entry.data;
     final emoji = ref.watch(categorySetProvider).emojiFor(d.category);
+    final by = ref.watch(membersProvider).label(entry.createdBy);
     final subtitle = [
       if (d.category != null && d.category != entry.title) d.category,
       if (entry.type == EntryType.transfer && d.name != null)
@@ -273,6 +275,7 @@ class EntryTile extends ConsumerWidget {
       if (d.paymentMethod != null) d.paymentMethod,
       if (d.repeat != null) 'Repeats',
       if (entry.seriesId != null) 'Recurring',
+      if (by != null) 'by $by',
     ].join(' · ');
 
     final (sign, color) = switch (entry.type) {

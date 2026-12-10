@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
 import 'package:tyf_mobile/core/utils/money.dart';
 import 'package:tyf_mobile/features/categories/data/category_repository.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
@@ -21,6 +22,9 @@ Future<InMemoryEntryRepository> _pump(
       overrides: [
         categoryRepositoryProvider.overrideWithValue(
           InMemoryCategoryRepository(),
+        ),
+        accountRepositoryProvider.overrideWithValue(
+          InMemoryAccountRepository(),
         ),
         entryRepositoryProvider.overrideWithValue(entries),
       ],

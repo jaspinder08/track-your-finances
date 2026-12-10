@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tyf_mobile/app/app.dart';
@@ -75,6 +76,9 @@ void main() {
       ProviderScope(
         overrides: [
           sharedPreferencesProvider.overrideWithValue(prefs),
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(
             entries ?? InMemoryEntryRepository(),
           ),
@@ -105,18 +109,16 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.byType(OnboardingScreen), findsOneWidget);
-    await tester.tap(find.text('Restore a backup'));
-    await tester.pumpAndSettle();
-    expect(find.text('Restore from file'), findsOneWidget);
-    expect(find.text('Save backup file'), findsNothing);
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
     expect(dashboardReady, isFalse);
 
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'Jassi');
+    await tester.pump();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Just me'));
     await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();

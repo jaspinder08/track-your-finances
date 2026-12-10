@@ -179,7 +179,8 @@ class SyncEngine {
             }
             continue;
           }
-          if (rec.updatedAt == localTime && (pending || _same(local, rec.row))) {
+          if (rec.updatedAt == localTime &&
+              (pending || _same(local, rec.row))) {
             continue;
           }
         }
@@ -255,17 +256,19 @@ class SyncEngine {
   }
 
   /// What makes two rows "the same thing" in settings tables.
-  static String? _naturalKey(String table, Map<String, Object?> r) =>
-      switch (table) {
-        AccountTable.tableName =>
-          (r[AccountTable.colName] as String?)?.trim().toLowerCase(),
-        CategoryBudgetTable.tableName =>
-          '${r[CategoryBudgetTable.colMonthKey]}|${r[CategoryBudgetTable.colCategory]}',
-        UserCategoryTable.tableName =>
-          '${r[UserCategoryTable.colKind]}|'
-              '${(r[UserCategoryTable.colName] as String?)?.trim().toLowerCase()}',
-        _ => null,
-      };
+  static String? _naturalKey(
+    String table,
+    Map<String, Object?> r,
+  ) => switch (table) {
+    AccountTable.tableName =>
+      (r[AccountTable.colName] as String?)?.trim().toLowerCase(),
+    CategoryBudgetTable.tableName =>
+      '${r[CategoryBudgetTable.colMonthKey]}|${r[CategoryBudgetTable.colCategory]}',
+    UserCategoryTable.tableName =>
+      '${r[UserCategoryTable.colKind]}|'
+          '${(r[UserCategoryTable.colName] as String?)?.trim().toLowerCase()}',
+    _ => null,
+  };
 
   static bool _same(Map<String, Object?> local, Map<String, Object?> remote) =>
       remote.entries.every((e) => local[e.key] == e.value);

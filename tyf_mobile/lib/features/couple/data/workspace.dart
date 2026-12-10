@@ -31,8 +31,7 @@ class Workspace {
   bool hasMember(String uid) => members.contains(uid);
 
   /// The other person, if they've joined.
-  String? partnerOf(String uid) =>
-      members.where((m) => m != uid).firstOrNull;
+  String? partnerOf(String uid) => members.where((m) => m != uid).firstOrNull;
 }
 
 /// A one-time code that lets one person join a workspace.
@@ -72,7 +71,8 @@ const _alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 String newInviteCode([Random? random]) {
   final r = random ?? Random.secure();
   return String.fromCharCodes([
-    for (var i = 0; i < 8; i++) _alphabet.codeUnitAt(r.nextInt(_alphabet.length)),
+    for (var i = 0; i < 8; i++)
+      _alphabet.codeUnitAt(r.nextInt(_alphabet.length)),
   ]);
 }
 
@@ -81,6 +81,5 @@ String normalizeInviteCode(String raw) =>
     raw.toUpperCase().replaceAll(RegExp(r'[^A-Z0-9]'), '');
 
 /// Shown to people as `XXXX-XXXX`.
-String formatInviteCode(String code) => code.length == 8
-    ? '${code.substring(0, 4)}-${code.substring(4)}'
-    : code;
+String formatInviteCode(String code) =>
+    code.length == 8 ? '${code.substring(0, 4)}-${code.substring(4)}' : code;

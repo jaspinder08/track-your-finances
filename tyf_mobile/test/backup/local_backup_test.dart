@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -228,7 +227,7 @@ void main() {
       for (final table in backupTables) {
         expect(await db.query(table, orderBy: 'id'), snapshot.tables[table]);
       }
-      expect(await db.getVersion(), 7);
+      expect(await db.getVersion(), DatabaseHelper.databaseVersion);
       expect(await db.query(DatabaseHelper.restoreJournal), isEmpty);
       expect(prefs.containsKey(restorePendingKey), isFalse);
     },

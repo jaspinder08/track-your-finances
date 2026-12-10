@@ -19,7 +19,7 @@ import 'tables/user_category_table.dart';
 /// 3. Supports an in-memory override for lightning-fast unit tests.
 class DatabaseHelper {
   static const String _defaultDatabaseName = 'tyf_database.db';
-  static const int databaseVersion = 8;
+  static const int databaseVersion = 9;
   static const restoreJournal = 'backup_restore_journal';
   static const _createRestoreJournal =
       '''
@@ -145,8 +145,11 @@ class DatabaseHelper {
       await CategoryBudgetTable.upgradeToV6(db);
     }
     if (oldVersion < 7) await db.execute(_createRestoreJournal);
-    // v8: accounts table, series that end, explicit and goal accounts.
-    if (oldVersion < 8) {
+    // v8: accounts table, series that end, explicit and goal accounts,
+    // who added/changed an entry. v9 runs the same checks again: test
+    // builds marked v8 before every v8 column existed, so those phones
+    // get the missing columns now. Each step skips what's already there.
+    if (oldVersion < 9) {
       // Each step checks first, so a half-finished upgrade can run again.
       final have = {
         for (final c in await db.rawQuery(

@@ -113,7 +113,14 @@ class Entry {
     required this.updatedAt,
     this.seriesId,
     this.isDeleted = false,
+    this.createdBy,
+    this.updatedBy,
   });
+
+  /// Couple Mode: the member who added it, and who last changed (or
+  /// deleted) it. Null until it's been shared.
+  final String? createdBy;
+  final String? updatedBy;
 
   final String id;
   final EntryDraft data;

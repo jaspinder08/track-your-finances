@@ -78,7 +78,10 @@ class SetupChoiceStep extends StatelessWidget {
                     ),
                   ),
                   if (c.value == selected)
-                    Icon(AppIcons.checkCircleOutlineRounded, color: scheme.primary),
+                    Icon(
+                      AppIcons.checkCircleOutlineRounded,
+                      color: scheme.primary,
+                    ),
                 ],
               ),
             ),

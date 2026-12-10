@@ -24,9 +24,7 @@ class CoupleScreen extends ConsumerWidget {
       appBar: const InnerAppBar(title: Text('Share with partner')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: s.isCouple
-            ? [const _Shared()]
-            : [const _Personal()],
+        children: s.isCouple ? [const _Shared()] : [const _Personal()],
       ),
     );
   }
@@ -150,7 +148,10 @@ class _Shared extends ConsumerWidget {
 }
 
 /// Says whose Google account is about to be asked for, before the picker.
-Future<bool> _explainSignIn(BuildContext context, {required bool joining}) async {
+Future<bool> _explainSignIn(
+  BuildContext context, {
+  required bool joining,
+}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(

@@ -291,7 +291,8 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _coupleError = e is JoinException ? e.message : friendlyError(e),
+          () =>
+              _coupleError = e is JoinException ? e.message : friendlyError(e),
         );
       }
     }
@@ -314,8 +315,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _coupleError =
-              'Couldn’t create the code. ${friendlyError(e)}',
+          () => _coupleError = 'Couldn’t create the code. ${friendlyError(e)}',
         );
       }
     } finally {

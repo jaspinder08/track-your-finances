@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
 import 'package:tyf_mobile/features/budgets/data/budget_repository.dart';
 import 'package:tyf_mobile/features/categories/data/category_repository.dart';
 import 'package:tyf_mobile/features/onboarding/setup_flow.dart';
@@ -19,6 +20,9 @@ void main() {
         overrides: [
           categoryRepositoryProvider.overrideWithValue(
             InMemoryCategoryRepository(),
+          ),
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
           ),
           entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
           budgetRepositoryProvider.overrideWithValue(budgets),
@@ -83,8 +87,13 @@ void main() {
           categoryRepositoryProvider.overrideWithValue(
             InMemoryCategoryRepository(),
           ),
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
-          budgetRepositoryProvider.overrideWithValue(InMemoryBudgetRepository()),
+          budgetRepositoryProvider.overrideWithValue(
+            InMemoryBudgetRepository(),
+          ),
         ],
         child: MaterialApp(
           home: SetupFlow(

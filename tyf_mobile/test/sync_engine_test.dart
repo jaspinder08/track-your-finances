@@ -63,21 +63,24 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  test('an entry added on one phone reaches the other, with who added it', () async {
-    final e = await a.spend(25000, name: 'Groceries');
-    await a.engine.push(all: true);
-    final report = await b.engine.startFresh();
-    expect(report, greaterThan(0));
-    final got = (await b.live())[e.id]!;
-    expect(got.amountPaise, 25000);
-    final row = (await (await b.helper.database).query(
-      EntryTable.tableName,
-      where: 'id = ?',
-      whereArgs: [e.id],
-    )).single;
-    expect(row[EntryTable.colCreatedBy], 'a');
-    expect(row['sync_status'], 'synced');
-  });
+  test(
+    'an entry added on one phone reaches the other, with who added it',
+    () async {
+      final e = await a.spend(25000, name: 'Groceries');
+      await a.engine.push(all: true);
+      final report = await b.engine.startFresh();
+      expect(report, greaterThan(0));
+      final got = (await b.live())[e.id]!;
+      expect(got.amountPaise, 25000);
+      final row = (await (await b.helper.database).query(
+        EntryTable.tableName,
+        where: 'id = ?',
+        whereArgs: [e.id],
+      )).single;
+      expect(row[EntryTable.colCreatedBy], 'a');
+      expect(row['sync_status'], 'synced');
+    },
+  );
 
   test('offline edits on both phones: the later change wins on both', () async {
     final e = await a.spend(100);

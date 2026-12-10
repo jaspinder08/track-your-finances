@@ -156,12 +156,14 @@ class AccountsNotifier extends AsyncNotifier<List<Account>> {
   Future<Account> add({
     required String name,
     required AccountType type,
+    String? owner,
     int openingBalancePaise = 0,
   }) async {
     final account = Account(
       id: _uuid.v4(),
       name: name.trim(),
       type: type,
+      owner: owner,
       openingBalancePaise: openingBalancePaise,
       sortOrder: _now.fold(0, (m, a) => a.sortOrder >= m ? a.sortOrder + 1 : m),
     );

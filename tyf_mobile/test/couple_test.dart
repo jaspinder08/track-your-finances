@@ -71,9 +71,10 @@ void main() {
       final invite = await remote.createInvite(workspace: ws, uid: 'a');
       await remote.join(code: invite.code, uid: 'b', name: 'Bani');
       await remote.leave(workspaceId: ws.id, uid: 'b');
-      expect((await remote.watch(workspaceId: ws.id, uid: 'a').first)!.members, [
-        'a',
-      ]);
+      expect(
+        (await remote.watch(workspaceId: ws.id, uid: 'a').first)!.members,
+        ['a'],
+      );
       await remote.leave(workspaceId: ws.id, uid: 'a');
       expect(await remote.watch(workspaceId: ws.id, uid: 'a').first, isNull);
     });

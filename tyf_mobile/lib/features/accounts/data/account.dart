@@ -83,6 +83,9 @@ enum AccountType {
   bool get isLiability => this == creditCard || this == loan;
 }
 
+/// Passed to [Account.copyWith] to clear the owner (a joint account).
+const jointOwner = '';
+
 /// One account the household keeps money in, or owes money on.
 @immutable
 class Account {
@@ -108,16 +111,18 @@ class Account {
   final int openingBalancePaise;
   final int sortOrder;
 
+  /// [owner]: pass [jointOwner] to make it joint.
   Account copyWith({
     String? name,
     AccountType? type,
+    String? owner,
     int? openingBalancePaise,
     int? sortOrder,
   }) => Account(
     id: id,
     name: name ?? this.name,
     type: type ?? this.type,
-    owner: owner,
+    owner: owner == jointOwner ? null : (owner ?? this.owner),
     openingBalancePaise: openingBalancePaise ?? this.openingBalancePaise,
     sortOrder: sortOrder ?? this.sortOrder,
   );

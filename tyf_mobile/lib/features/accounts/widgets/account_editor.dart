@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets/error_dialog.dart';
 import '../data/account.dart';
+import '../../couple/data/members.dart';
 import '../data/account_repository.dart';
 
 /// Adds an account, or edits [existing] (name and type). Renaming also
@@ -32,6 +33,9 @@ class _AccountEditor extends ConsumerStatefulWidget {
 class _AccountEditorState extends ConsumerState<_AccountEditor> {
   late final _name = TextEditingController(text: widget.existing?.name);
   late AccountType _type = widget.initialType;
+
+  /// Member id, or null for joint.
+  late String? _owner = widget.existing?.owner;
   String? _error;
   bool _saving = false;
 
@@ -60,9 +64,13 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
       final existing = widget.existing;
       final Account saved;
       if (existing == null) {
-        saved = await notifier.add(name: name, type: _type);
+        saved = await notifier.add(name: name, type: _type, owner: _owner);
       } else {
-        saved = existing.copyWith(name: name, type: _type);
+        saved = existing.copyWith(
+          name: name,
+          type: _type,
+          owner: _owner ?? jointOwner,
+        );
         await notifier.save(saved);
       }
       if (mounted) Navigator.pop(context, saved);
@@ -80,6 +88,7 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.existing != null;
+    final members = ref.watch(membersProvider);
     return AlertDialog(
       title: Text(editing ? 'Edit account' : 'Add account'),
       content: SingleChildScrollView(
@@ -120,6 +129,22 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
               ],
               onChanged: (t) => setState(() => _type = t ?? _type),
             ),
+            if (members.shared) ...[
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String?>(
+                value: _owner,
+                decoration: const InputDecoration(labelText: 'Belongs to'),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('Joint')),
+                  DropdownMenuItem(value: members.me, child: const Text('Me')),
+                  DropdownMenuItem(
+                    value: members.partner,
+                    child: Text(members.names[members.partner] ?? 'Partner'),
+                  ),
+                ],
+                onChanged: (v) => setState(() => _owner = v),
+              ),
+            ],
             const SizedBox(height: 8),
             Text(
               _type.description,

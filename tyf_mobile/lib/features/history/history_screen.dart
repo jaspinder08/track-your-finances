@@ -6,6 +6,7 @@ import '../../app/theme/app_theme.dart';
 import '../../core/design/design.dart';
 import '../../core/utils/money.dart';
 import '../accounts/data/account_balances.dart';
+import '../couple/data/members.dart';
 import '../transactions/screens/add_transaction_screen.dart';
 import '../categories/data/category_repository.dart';
 import '../transactions/data/entry_repository.dart';
@@ -25,8 +26,14 @@ class HistoryFilter {
     this.paymentMethod,
     this.startDate,
     this.endDate,
+    this.member,
+    this.members = const Members(),
   });
   final String query;
+
+  /// Couple Mode: only entries this member recorded.
+  final String? member;
+  final Members members;
   final EntryType? type;
   final String? category;
   final String? account;
@@ -41,12 +48,14 @@ class HistoryFilter {
       account == null &&
       paymentMethod == null &&
       startDate == null &&
-      endDate == null;
+      endDate == null &&
+      member == null;
 
   /// True if [e] should be listed.
   bool matches(Entry e) {
     if (e.isDeleted || e.type == EntryType.goal) return false;
     if (type != null && e.type != type) return false;
+    if (member != null && !members.isBy(e.createdBy, member!)) return false;
     if (category != null && e.data.category != category) return false;
     if (account != null && !entryTouches(e, account!)) return false;
     if (paymentMethod != null &&
@@ -155,6 +164,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     String? category,
     bool clearType = false,
     bool clearCategory = false,
+    String? member,
+    bool clearMember = false,
   }) => setState(
     () => _filter = HistoryFilter(
       query: query ?? _filter.query,
@@ -164,6 +175,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       paymentMethod: _filter.paymentMethod,
       startDate: _filter.startDate,
       endDate: _filter.endDate,
+      member: clearMember ? null : (member ?? _filter.member),
+      members: ref.read(membersProvider),
     ),
   );
 
@@ -203,6 +216,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final entries = ref.watch(entriesProvider).value ?? const <Entry>[];
+    final members = ref.watch(membersProvider);
     final groups = groupByDay(entries, _filter);
     final list = groups.expand((g) => g.$2).toList();
     final filtersOn = _filter.category != null || _filter.account != null;
@@ -321,6 +335,32 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             ),
           ),
         ),
+        // Couple Mode: whose entries.
+        if (members.shared)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final (label, id) in [
+                    ('Everyone', null),
+                    ('Mine', members.me),
+                    (
+                      members.names[members.partner] ?? 'Partner',
+                      members.partner,
+                    ),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: _filter.member == id,
+                      onSelected: (_) =>
+                          _set(member: id, clearMember: id == null),
+                    ),
+                ],
+              ),
+            ),
+          ),
         SliverToBoxAdapter(
           child: SizedBox(
             height: 40,
@@ -500,6 +540,7 @@ class _TxCard extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final d = entry.data;
     final glyph = ref.watch(categorySetProvider).emojiFor(d.category);
+    final by = ref.watch(membersProvider).label(entry.createdBy);
     final details = [
       if (entry.type == EntryType.transfer)
         '${d.fromAccount ?? '?'} → ${d.toAccount ?? '?'}'
@@ -507,6 +548,7 @@ class _TxCard extends ConsumerWidget {
         d.category,
       if (d.subcategory != null) d.subcategory,
       if (d.paymentMethod != null) d.paymentMethod,
+      if (by != null) 'by $by',
     ].join(' • ');
 
     final (sign, typeColor, _) = switch (entry.type) {

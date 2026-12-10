@@ -6,6 +6,7 @@ import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/inner_app_bar.dart';
+import '../../couple/data/members.dart';
 import '../data/entry.dart';
 import '../data/entry_repository.dart';
 
@@ -38,6 +39,7 @@ class RecentlyDeletedScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final deleted = ref.watch(recentlyDeletedProvider);
+    final members = ref.watch(membersProvider);
     final when = DateFormat('d MMM, h:mm a');
     return Scaffold(
       appBar: const InnerAppBar(title: Text('Recently deleted')),
@@ -73,7 +75,8 @@ class RecentlyDeletedScreen extends ConsumerWidget {
                       ),
                       subtitle: Text(
                         '${e.type.label} · deleted '
-                        '${when.format(e.updatedAt.toLocal())}',
+                        '${when.format(e.updatedAt.toLocal())}'
+                        '${members.shared ? ' by ${members.label(e.updatedBy)}' : ''}',
                       ),
                       trailing: TextButton(
                         onPressed: () =>

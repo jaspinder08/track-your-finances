@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:tyf_mobile/app/app.dart';
 import 'package:tyf_mobile/core/utils/money.dart';
@@ -20,6 +21,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
           budgetRepositoryProvider.overrideWithValue(
             InMemoryBudgetRepository(),
@@ -54,6 +58,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
           budgetRepositoryProvider.overrideWithValue(
             InMemoryBudgetRepository(),
@@ -124,6 +131,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(entries),
           budgetRepositoryProvider.overrideWithValue(
             InMemoryBudgetRepository(),
@@ -198,6 +208,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(entries),
           budgetRepositoryProvider.overrideWithValue(
             InMemoryBudgetRepository(),
@@ -241,6 +254,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(entries),
           budgetRepositoryProvider.overrideWithValue(
             InMemoryBudgetRepository(),
@@ -300,6 +316,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(entries),
           budgetRepositoryProvider.overrideWithValue(
             InMemoryBudgetRepository(),

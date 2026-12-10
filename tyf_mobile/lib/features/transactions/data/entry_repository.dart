@@ -222,6 +222,8 @@ class SqliteEntryRepository implements EntryRepository {
       updatedAt: DateTime.parse(r[EntryTable.colUpdatedAt] as String),
       seriesId: r[EntryTable.colSeriesId] as String?,
       isDeleted: r[EntryTable.colIsDeleted] == 1,
+      createdBy: r[EntryTable.colCreatedBy] as String?,
+      updatedBy: r[EntryTable.colUpdatedBy] as String?,
       data: EntryDraft(
         type: EntryType.values.byName(r[EntryTable.colType] as String),
         amountPaise: r[EntryTable.colAmountPaise] as int,

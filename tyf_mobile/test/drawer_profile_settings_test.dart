@@ -163,7 +163,8 @@ void main() {
       expect(find.text('Daily reminder'), findsOneWidget);
       expect(find.text('Budget alerts'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('About TYF'), 150);
-      expect(find.text('Help & Support'), findsWidgets);
+      // Help moved to Profile → How to use TYF.
+      expect(find.text('Help & Support'), findsNothing);
       expect(find.text('About TYF'), findsWidgets);
       // Moved or hidden items.
       expect(find.text('Backup & Restore'), findsNothing);

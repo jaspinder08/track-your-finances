@@ -43,6 +43,7 @@ const minSupportedBackupSchemaVersion = 6;
     current = switch (version) {
       6 => _migrateV6ToV7(current),
       7 => _migrateV7ToV8(current),
+      8 => _migrateV8ToV9(current),
       _ => throw const FormatException(
         'This backup was created using an unsupported older version of TYF.',
       ),
@@ -120,6 +121,29 @@ Map<String, Object?> _migrateV7ToV8(Map<String, Object?> payload) {
     'recordCounts': {
       for (final table in backupTables)
         if (tables[table] is List) table: (tables[table] as List).length,
+    },
+  };
+}
+
+/// v9 changed no tables. Early v8 test builds lacked the two "who" columns
+/// on entries; backups from them get those columns, empty.
+Map<String, Object?> _migrateV8ToV9(Map<String, Object?> payload) {
+  final rawTables = payload['tables'];
+  if (rawTables is! Map<String, Object?> || rawTables['entries'] is! List) {
+    throw const FormatException('Invalid backup records or metadata.');
+  }
+  return {
+    ...payload,
+    'schemaVersion': 9,
+    'tables': {
+      ...rawTables,
+      'entries': [
+        for (final row in rawTables['entries'] as List)
+          if (row is Map<String, Object?>)
+            {'created_by': null, 'updated_by': null, ...row}
+          else
+            row,
+      ],
     },
   };
 }

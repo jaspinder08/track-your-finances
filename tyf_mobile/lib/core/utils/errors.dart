@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:sqflite/sqflite.dart';
 
 /// A short, user-facing sentence for [error]. Messages we wrote ourselves
 /// (StateError/FormatException) are shown as they are; network failures get
@@ -12,6 +13,11 @@ String friendlyError(Object error) {
     return 'Check your internet connection and try again.';
   }
   if (error is FirebaseException) return _firebase(error);
+  if (error is DatabaseException) {
+    debugPrint('Database error: $error');
+    return 'TYF couldn’t write to its storage on this phone. Close and '
+        'reopen TYF, then try again.';
+  }
   if (error is StateError) return error.message;
   if (error is FormatException) return error.message;
   if (error is ArgumentError && error.message is String) {

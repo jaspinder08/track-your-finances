@@ -94,9 +94,7 @@ class CoupleController extends Notifier<CoupleState> {
     final uid = await _signIn();
     if (uid == null) return null;
     var ws = state.isCouple
-        ? await _remote
-              .watch(workspaceId: state.workspaceId!, uid: uid)
-              .first
+        ? await _remote.watch(workspaceId: state.workspaceId!, uid: uid).first
         : null;
     if (ws == null) {
       ws = await _remote.create(uid: uid, name: name);

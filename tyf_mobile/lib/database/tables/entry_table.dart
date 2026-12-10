@@ -76,7 +76,10 @@ class EntryTable {
   /// the account a goal's savings sit in, and (Couple Mode) which member
   /// added and last changed the entry.
   static const v8Columns = [
-    (colRepeatTimes, 'ALTER TABLE $tableName ADD COLUMN $colRepeatTimes INTEGER;'),
+    (
+      colRepeatTimes,
+      'ALTER TABLE $tableName ADD COLUMN $colRepeatTimes INTEGER;',
+    ),
     (colAccount, 'ALTER TABLE $tableName ADD COLUMN $colAccount TEXT;'),
     (colGoalAccount, 'ALTER TABLE $tableName ADD COLUMN $colGoalAccount TEXT;'),
     (colCreatedBy, 'ALTER TABLE $tableName ADD COLUMN $colCreatedBy TEXT;'),

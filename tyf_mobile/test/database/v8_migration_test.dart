@@ -5,7 +5,9 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:tyf_mobile/database/database.dart';
 import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
+import 'package:tyf_mobile/features/transactions/data/entry.dart';
 import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
+import 'package:tyf_mobile/features/transactions/data/transaction_options.dart';
 
 /// The v7 `entries` table: today's, without the three v8 columns.
 String get _v7Entries => EntryTable.createTableQuery
@@ -84,6 +86,51 @@ void main() {
     final accounts = await SqliteAccountRepository(helper).load();
     expect(accounts, hasLength(5));
     expect(File(p.join(dir.path, 'new.db.v0.bak')).existsSync(), isFalse);
+    await helper.close();
+  });
+
+  test('an early v8 test build gets its missing columns at v9', () async {
+    final path = p.join(dir.path, 'early.db');
+    final early = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 8,
+        onCreate: (db, _) async {
+          // v8 as first shipped to test phones: no "who" columns yet.
+          await db.execute(
+            EntryTable.createTableQuery
+                .split('\n')
+                .where(
+                  (l) =>
+                      !l.contains(EntryTable.colCreatedBy) &&
+                      !l.contains(EntryTable.colUpdatedBy),
+                )
+                .join('\n'),
+          );
+          await db.execute(CategoryBudgetTable.createTableQuery);
+          await db.execute(UserCategoryTable.createTableQuery);
+          await AccountTable.createWithDefaults(db);
+        },
+      ),
+    );
+    await early.close();
+
+    final helper = DatabaseHelper.withName(path);
+    final db = await helper.database;
+    final cols = {
+      for (final c in await db.rawQuery('PRAGMA table_info(entries)'))
+        c['name'],
+    };
+    expect(cols, containsAll(['created_by', 'updated_by', 'account']));
+    // Saving an entry works again.
+    await SqliteEntryRepository(helper).add(
+      EntryDraft(
+        type: EntryType.expense,
+        amountPaise: 8000,
+        date: DateTime(2026, 12, 3),
+      ),
+    );
+    expect(await SqliteAccountRepository(helper).load(), hasLength(5));
     await helper.close();
   });
 }

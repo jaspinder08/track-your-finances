@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
 import 'package:tyf_mobile/features/categories/data/category_repository.dart';
 import 'package:tyf_mobile/features/history/history_screen.dart';
 import 'package:tyf_mobile/features/transactions/data/entry.dart';
@@ -77,6 +78,9 @@ void main() {
     () async {
       final repo = InMemoryEntryRepository();
       final c = ProviderContainer(
+        accountRepositoryProvider.overrideWithValue(
+          InMemoryAccountRepository(),
+        ),
         overrides: [entryRepositoryProvider.overrideWithValue(repo)],
       );
       addTearDown(c.dispose);
@@ -121,6 +125,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
           entryRepositoryProvider.overrideWithValue(repo),
           categoryRepositoryProvider.overrideWithValue(
             InMemoryCategoryRepository(),
