@@ -197,7 +197,8 @@ void main() {
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({
-      'setup_step': 2,
+      'setup_step': 3,
+      'setup_mode': 'personal',
       'setup_accounts': <String>['Cash'],
       'user_name': 'Jassi',
     });
@@ -206,7 +207,8 @@ void main() {
     await pumpApp(tester, prefs);
 
     expect(find.byType(SetupFlow), findsOneWidget);
-    expect(find.text('Step 3 of 4'), findsOneWidget);
+    // Name, mode, accounts, budget (resumed here), tracking.
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.byType(AppShell), findsNothing);
     expect(prefs.getBool(SetupKeys.complete), isNull);
   });

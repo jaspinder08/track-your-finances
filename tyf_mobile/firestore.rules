@@ -84,7 +84,10 @@ service cloud.firestore {
              ['workspaceId', 'createdBy', 'createdAt', 'expiresAt', 'usedBy'])
         && request.resource.data.createdBy == me()
         && request.resource.data.usedBy == null
-        && request.resource.data.expiresAt <= request.time + duration.value(48, 'h')
+        // 48 hours, plus an hour of slack: the phone sets the expiry by
+        // its own clock, which can run a little ahead of the server's.
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(49, 'h')
         && code.size() == 8;
 
       // Use it once, before it expires, for yourself only.

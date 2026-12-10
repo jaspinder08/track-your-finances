@@ -6,7 +6,13 @@ import 'package:intl/intl.dart';
 import '../../app/theme/theme_controller.dart';
 import '../../core/navigation/page_route.dart';
 import '../account/data/account.dart';
+import '../../core/design/app_icons.dart';
+import '../../core/design/palette.dart';
+import '../../core/utils/errors.dart';
 import '../accounts/data/account_balances.dart';
+import '../couple/data/couple_controller.dart';
+import '../couple/data/sync_service.dart';
+import '../couple/data/workspace.dart';
 import '../notifications/notifications.dart';
 import '../sms/sms_scan_screen.dart';
 import '../sms/sms_tracking.dart';
@@ -16,13 +22,19 @@ import 'data/setup_prefs.dart';
 import 'widgets/setup_accounts_step.dart';
 import 'widgets/setup_all_set_step.dart';
 import 'widgets/setup_budget_step.dart';
+import 'widgets/setup_choice_step.dart';
+import 'widgets/setup_couple_steps.dart';
 import 'widgets/setup_name_step.dart';
 import 'widgets/setup_primitives.dart';
 import 'widgets/setup_tracking_step.dart';
 
 export 'widgets/setup_primitives.dart' show SetupButton, SetupStepShell;
 
-/// First-run setup: name → accounts → budget → tracking → "All set".
+/// First-run setup. After the name, you choose how you'll use TYF:
+/// - Just me: accounts → budget → tracking → "All set" (no sign-in).
+/// - With my partner, setting it up: the same, then an invite code.
+/// - With my partner, joining: the code, then tracking (accounts and
+///   budget come from the partner's space).
 /// Each step saves as soon as it's continued (or skipped) and records
 /// where the user is, so a killed app reopens on the same step.
 class SetupFlow extends ConsumerStatefulWidget {
@@ -33,7 +45,7 @@ class SetupFlow extends ConsumerStatefulWidget {
     required this.onFinished,
   });
 
-  /// 0-3 for the steps, 4 for "All set".
+  /// Position in the current path; the last one is "All set".
   final int initialStep;
 
   /// Back from step 1: return to the intro.
@@ -46,12 +58,46 @@ class SetupFlow extends ConsumerStatefulWidget {
   ConsumerState<SetupFlow> createState() => _SetupFlowState();
 }
 
-const _stepCount = 4;
+enum _Stage { name, mode, role, join, accounts, budget, tracking, invite, done }
+
+const _personal = 'personal';
+const _couple = 'couple';
+const _start = 'start';
+const _joinRole = 'join';
 
 final _inr = NumberFormat.decimalPattern('en_IN');
 
 class _SetupFlowState extends ConsumerState<SetupFlow> {
-  late int _step = widget.initialStep.clamp(0, _stepCount);
+  late int _step = widget.initialStep;
+
+  /// How TYF will be used ([_personal] or [_couple]) and, for a couple,
+  /// whether this phone is setting it up or joining.
+  String? _mode;
+  String? _role;
+
+  List<_Stage> get _path => [
+    _Stage.name,
+    _Stage.mode,
+    if (_mode == _couple) _Stage.role,
+    if (_mode == _couple && _role == _joinRole) ...[
+      _Stage.join,
+      _Stage.tracking,
+    ] else ...[
+      _Stage.accounts,
+      _Stage.budget,
+      _Stage.tracking,
+      if (_mode == _couple) _Stage.invite,
+    ],
+    _Stage.done,
+  ];
+
+  int get _stepCount => _path.length - 1;
+  _Stage get _stage => _path[_step.clamp(0, _stepCount)];
+
+  // Joining / inviting
+  final _code = TextEditingController();
+  String? _coupleError;
+  String? _inviteCode;
   bool _busy = false;
   bool _forward = true;
 
@@ -83,6 +129,9 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
   /// Refills the steps from what was saved before the app was closed.
   Future<void> _restore() async {
     final prefs = ref.read(sharedPreferencesProvider);
+    _mode = prefs?.getString(SetupKeys.mode);
+    _role = prefs?.getString(SetupKeys.role);
+    _step = _step.clamp(0, _stepCount);
     _name.text = ref.read(localProfileNameProvider) ?? '';
     final saved = prefs?.getStringList(SetupKeys.accounts);
     _picked.addAll(saved ?? const ['Cash', 'Bank account']);
@@ -110,6 +159,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
   @override
   void dispose() {
     _name.dispose();
+    _code.dispose();
     _total.dispose();
     for (final c in _balances.values) {
       c.dispose();
@@ -136,6 +186,18 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
       widget.onExit();
     } else if (_step < _stepCount) {
       _goTo(_step - 1);
+    }
+  }
+
+  /// Like [_run], but the action moves on by itself (or stays to show an
+  /// error).
+  Future<void> _runInPlace(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -200,13 +262,86 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
     }
   }
 
+  Future<void> _saveChoice(String key, String? value) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (value == null) {
+      await prefs?.remove(key);
+    } else {
+      await prefs?.setString(key, value);
+    }
+  }
+
+  /// Joins the partner's space, then fills this phone from it.
+  Future<void> _join() async {
+    final code = normalizeInviteCode(_code.text);
+    if (code.length != 8) {
+      setState(() => _coupleError = 'Enter the 8-character code.');
+      return;
+    }
+    setState(() => _coupleError = null);
+    try {
+      final ws = await ref
+          .read(coupleProvider.notifier)
+          .join(code: code, name: _name.text.trim());
+      if (ws == null) return; // sign-in cancelled
+      // A new install has nothing to merge: take the partner's data.
+      await ref.read(syncEngineProvider)?.startFresh();
+      ref.read(syncProvider.notifier).refreshLocal();
+      if (mounted) await _goTo(_step + 1);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _coupleError = e is JoinException ? e.message : friendlyError(e),
+        );
+      }
+    }
+  }
+
+  /// Creates the shared space, uploads this phone's setup, makes a code.
+  Future<void> _createInvite() async {
+    setState(() {
+      _busy = true;
+      _coupleError = null;
+    });
+    try {
+      final wasCouple = ref.read(coupleProvider).isCouple;
+      final invite = await ref
+          .read(coupleProvider.notifier)
+          .invite(name: _name.text.trim());
+      if (invite == null) return;
+      if (!wasCouple) await ref.read(syncEngineProvider)?.push(all: true);
+      if (mounted) setState(() => _inviteCode = invite.code);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _coupleError =
+              'Couldn’t create the code. ${friendlyError(e)}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Joining failed and they'd rather not wait: continue as Just me.
+  Future<void> _useAlone() async {
+    setState(() {
+      _mode = _personal;
+      _role = null;
+      _coupleError = null;
+    });
+    await _saveChoice(SetupKeys.mode, _personal);
+    await _saveChoice(SetupKeys.role, null);
+    await _goTo(_path.indexOf(_Stage.accounts));
+  }
+
   // ── Build ─────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.of(context).disableAnimations;
-    final page = switch (_step) {
-      0 => _stepShell(
+    final page = switch (_stage) {
+      _Stage.name => _stepShell(
         heading: 'What should we\ncall you?',
         hint: 'Just your first name is fine.',
         canContinue: _name.text.trim().isNotEmpty,
@@ -218,7 +353,89 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           },
         ),
       ),
-      1 => _stepShell(
+      _Stage.mode => _stepShell(
+        heading: 'How will you\nuse TYF?',
+        hint: 'You can change this later.',
+        canContinue: _mode != null,
+        onContinue: () => _run(() => _saveChoice(SetupKeys.mode, _mode)),
+        child: SetupChoiceStep(
+          selected: _mode,
+          onSelected: (v) => setState(() => _mode = v),
+          choices: const [
+            SetupChoice(
+              value: _personal,
+              title: 'Just me',
+              description: 'Private, on this phone. No account needed.',
+              icon: AppIcons.personOutlineRounded,
+              color: AppPalette.violet,
+            ),
+            SetupChoice(
+              value: _couple,
+              title: 'With my partner',
+              description:
+                  'One shared space on both your phones. Each of you signs '
+                  'in with Google.',
+              icon: AppIcons.usersRounded,
+              color: AppPalette.green,
+            ),
+          ],
+        ),
+      ),
+      _Stage.role => _stepShell(
+        heading: 'Are you starting\nor joining?',
+        hint: 'One of you sets it up; the other joins with a code.',
+        canContinue: _role != null,
+        onContinue: () => _run(() => _saveChoice(SetupKeys.role, _role)),
+        child: SetupChoiceStep(
+          selected: _role,
+          onSelected: (v) => setState(() => _role = v),
+          choices: const [
+            SetupChoice(
+              value: _start,
+              title: 'I’m setting it up',
+              description: 'You add the accounts, then invite your partner.',
+              icon: AppIcons.homeOutlined,
+              color: AppPalette.violet,
+            ),
+            SetupChoice(
+              value: _joinRole,
+              title: 'My partner invited me',
+              description: 'Enter the 8-character code they sent you.',
+              icon: AppIcons.keyOutlined,
+              color: AppPalette.green,
+            ),
+          ],
+        ),
+      ),
+      _Stage.join => _stepShell(
+        heading: 'Enter your\npartner’s code',
+        hint: 'Find it in the message they sent you.',
+        continueLabel: 'Join',
+        canContinue: normalizeInviteCode(_code.text).length == 8,
+        onContinue: () => _runInPlace(_join),
+        child: SetupJoinStep(
+          controller: _code,
+          error: _coupleError,
+          onChanged: () => setState(() => _coupleError = null),
+          onSubmit: () => _runInPlace(_join),
+          onUseAlone: _useAlone,
+        ),
+      ),
+      _Stage.invite => _stepShell(
+        heading: 'Invite your\npartner',
+        hint: 'Send them a code to join your shared space.',
+        skipLabel: 'Later',
+        onSkip: () => _run(() async {}),
+        canContinue: _inviteCode != null,
+        onContinue: () => _run(() async {}),
+        child: SetupInviteStep(
+          code: _inviteCode,
+          error: _coupleError,
+          busy: _busy,
+          onCreate: _createInvite,
+        ),
+      ),
+      _Stage.accounts => _stepShell(
         heading: 'Where do you keep\nyour money?',
         hint: 'Pick the ones you use. Add a starting balance if you like.',
         skipLabel: 'Set up later',
@@ -234,7 +451,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           onSubmit: () => _run(_saveAccounts),
         ),
       ),
-      2 => _stepShell(
+      _Stage.budget => _stepShell(
         heading: 'Set a monthly\nbudget',
         hint: 'How much do you want to spend in a month?',
         canContinue: _totalRupees > 0,
@@ -255,10 +472,10 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           },
         ),
       ),
-      3 => _stepShell(
+      _Stage.tracking => _stepShell(
         heading: 'Let TYF do the\ntracking',
         hint: 'Both are optional and can be changed later in Settings.',
-        continueLabel: 'Finish',
+        continueLabel: _path[_step + 1] == _Stage.done ? 'Finish' : 'Continue',
         onSkip: () => _run(() async {
           setState(() => _reminderOn = false);
           await _saveTracking();
@@ -268,7 +485,7 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           // only once that's done, so Back/Done returns to "All set".
           await _run(_saveTracking);
           if (context.mounted &&
-              _step == _stepCount &&
+              _stage != _Stage.tracking &&
               ref.read(smsTrackingProvider) == SmsAccess.allowed) {
             await Navigator.of(
               context,
@@ -298,7 +515,10 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
           },
         ),
       ),
-      _ => SetupAllSetStep(reminderOn: _reminderOn, onDone: widget.onFinished),
+      _Stage.done => SetupAllSetStep(
+        reminderOn: _reminderOn,
+        onDone: widget.onFinished,
+      ),
     };
 
     return PopScope(

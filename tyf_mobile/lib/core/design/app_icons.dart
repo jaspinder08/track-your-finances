@@ -108,4 +108,6 @@ abstract final class AppIcons {
   static const shareRounded = PhosphorIconsRegular.shareNetwork;
   static const syncRounded = PhosphorIconsRegular.arrowsClockwise;
   static const usersRounded = PhosphorIconsRegular.users;
+  static const homeOutlined = PhosphorIconsRegular.house;
+  static const keyOutlined = PhosphorIconsRegular.key;
 }

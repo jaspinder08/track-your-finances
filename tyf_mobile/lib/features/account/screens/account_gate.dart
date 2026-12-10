@@ -187,7 +187,7 @@ class _AccountGateState extends ConsumerState<AccountGate> {
           : _introSeen
           ? SetupFlow(
               key: const ValueKey('setup'),
-              initialStep: (prefs?.getInt(SetupKeys.step) ?? 0).clamp(0, 4),
+              initialStep: (prefs?.getInt(SetupKeys.step) ?? 0).clamp(0, 20),
               onExit: _exitSetup,
               onFinished: _finishSetup,
             )

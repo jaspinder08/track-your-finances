@@ -132,6 +132,18 @@ test('an expired invite is refused', async () => {
   await assertFails(joinBatch(as('b'), 'b').commit());
 });
 
+test('a phone clock a few minutes ahead still makes a valid invite', async () => {
+  await assertSucceeds(
+    setDoc(doc(as('a'), 'invites', 'SKEW2345'), {
+      workspaceId: WS,
+      createdBy: 'a',
+      createdAt: serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(Date.now() + 48 * 3600 * 1000 + 5 * 60 * 1000),
+      usedBy: null,
+    }),
+  );
+});
+
 test('invites cannot last longer than 48 hours', async () => {
   await assertFails(
     setDoc(doc(as('a'), 'invites', 'LONG2345'), {

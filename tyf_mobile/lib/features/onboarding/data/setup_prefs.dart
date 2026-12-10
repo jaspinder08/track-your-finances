@@ -2,9 +2,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// shared_preferences keys for the first-run setup and the Home hints.
 abstract final class SetupKeys {
-  /// 0-3: the stepper step to resume on; 4: the "All set" screen.
+  /// Position in the setup path to resume on; the last is "All set".
   /// Absent until "Get started" is tapped.
   static const step = 'setup_step';
+
+  /// "How will you use TYF?": `personal` or `couple`.
+  static const mode = 'setup_mode';
+
+  /// For a couple: `start` (setting it up) or `join`.
+  static const role = 'setup_role';
 
   static const introSeen = 'onboarding_seen';
   static const complete = 'local_setup_complete';
