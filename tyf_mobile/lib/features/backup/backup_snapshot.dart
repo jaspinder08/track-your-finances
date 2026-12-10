@@ -1,9 +1,9 @@
 import '../../database/database_helper.dart';
+import '../../database/tables/account_table.dart';
 import '../../database/tables/category_budget_table.dart';
 import '../../database/tables/entry_table.dart';
 import '../../database/tables/user_category_table.dart';
 import '../accounts/data/account_balances.dart' show adjustmentAccount;
-import '../transactions/data/transaction_options.dart';
 
 typedef BackupRow = Map<String, Object?>;
 
@@ -11,6 +11,7 @@ const backupTables = [
   EntryTable.tableName,
   CategoryBudgetTable.tableName,
   UserCategoryTable.tableName,
+  AccountTable.tableName,
 ];
 
 class BackupSnapshot {
@@ -74,12 +75,5 @@ class BackupSnapshot {
 
   int get customCategoryCount => liveRows('user_categories').length;
 
-  int get accountCount => {
-    ...accounts,
-    ...?((preferences['setup_accounts'] as List?)?.cast<String>()),
-    for (final row in liveRows('entries'))
-      for (final key in ['from_account', 'to_account'])
-        if (row[key] case final String account)
-          if (account != adjustmentAccount) account,
-  }.length;
+  int get accountCount => liveRows(AccountTable.tableName).length;
 }

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path/path.dart' as p;
@@ -80,6 +80,15 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final tempDir = await Directory.systemTemp.createTemp('tyf_v3_');
       addTearDown(() => tempDir.delete(recursive: true));
+      // The restore writes a safety copy to the app support folder.
+      const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        pathChannel,
+        (call) async => tempDir.path,
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(pathChannel, null));
       final db = DatabaseHelper.withName(p.join(tempDir.path, 'ledger.db'));
       final entries = SqliteEntryRepository(db);
       await entries.add(
@@ -139,7 +148,7 @@ void main() {
       );
       await RestoreCoordinator(repo).restore(decoded);
       final rawDb = await db.database;
-      final rows = await rawDb.query('entries', where: 'deleted = 0');
+      final rows = await rawDb.query('entries', where: 'is_deleted = 0');
       expect(rows.length, 1);
       expect(rows.single['id'], 'tx-v3-1');
 

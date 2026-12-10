@@ -36,6 +36,8 @@ abstract final class TransactionFormLogic {
     required bool recurring,
     required int repeatEvery,
     required RepeatUnit repeatUnit,
+    int? repeatTimes,
+    String? goalAccount,
   }) {
     String? clean(String s) => s.trim().isEmpty ? null : s.trim();
     final isMoneyFlow = type == EntryType.expense || type == EntryType.income;
@@ -50,9 +52,18 @@ abstract final class TransactionFormLogic {
       paymentMethod: isMoneyFlow ? paymentMethod : null,
       fromAccount: type == EntryType.transfer ? fromAccount : null,
       toAccount: type == EntryType.transfer ? toAccount : null,
-      repeat: isMoneyFlow && recurring
-          ? Repeat(every: repeatEvery, unit: repeatUnit)
+      // Income, spending and transfers can repeat (a monthly SIP is a
+      // recurring transfer into an investment account).
+      repeat: (isMoneyFlow || type == EntryType.transfer) && recurring
+          ? Repeat(
+              every: repeatEvery,
+              unit: repeatUnit,
+              times: repeatTimes != null && repeatTimes >= 2
+                  ? repeatTimes
+                  : null,
+            )
           : null,
+      goalAccount: type == EntryType.goal ? goalAccount : null,
       savedSoFarPaise: type == EntryType.goal
           ? parsePaise(savedSoFarText)
           : null,

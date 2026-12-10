@@ -146,7 +146,7 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
         : name.characters.first.toUpperCase();
     final hidden = ref.watch(hideBalanceProvider);
     final isCalendar = selectedMonth != null;
-    final balance = balancePaise ?? ref.watch(totalBalanceProvider);
+    final int balance = balancePaise ?? ref.watch(totalBalanceProvider);
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 200),

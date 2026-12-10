@@ -10,21 +10,15 @@ import '../../core/navigation/page_route.dart';
 import '../../core/utils/money.dart';
 import '../history/history_screen.dart';
 import '../transactions/data/entry_repository.dart';
-import '../transactions/data/transaction_options.dart';
 import '../transactions/screens/add_transaction_screen.dart';
+import 'data/account.dart';
 import 'data/account_balances.dart';
+import 'data/account_repository.dart';
+import 'review_old_entries_screen.dart';
+import 'widgets/account_editor.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/round_icon_button.dart';
-
-/// Each account's look: tile colour and a short description.
-const _accountStyle = <String, (Color, String)>{
-  'Cash': (AppPalette.brightBlue, 'Physical cash'),
-  'Bank account': (AppPalette.violet, 'UPI, debit card & net banking'),
-  'Savings account': (AppPalette.green, 'Money set aside'),
-  'Credit card': (AppPalette.orange, 'Card spending to pay back'),
-  'Wallet': (AppPalette.purple, 'Paytm, PhonePe & other wallets'),
-};
 
 /// Where your money is: each account's balance and the total.
 class AccountsScreen extends ConsumerWidget {
@@ -35,7 +29,9 @@ class AccountsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final balances = ref.watch(accountBalancesProvider);
-    final total = balances.values.fold(0, (s, v) => s + v);
+    final list = ref.watch(accountsProvider);
+    final total = ref.watch(totalBalanceProvider);
+    final pending = ref.watch(pendingReclassificationsProvider).length;
     final hidden = ref.watch(hideBalanceProvider);
     final balanceText = hidden
         ? '₹ • • • • •'
@@ -101,13 +97,48 @@ class AccountsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
-          for (final (i, a) in accounts.indexed) ...[
-            FadeSlideIn(
-              index: i,
-              child: _AccountTile(name: a, paise: balances[a] ?? 0),
+          if (pending > 0) ...[
+            AppCard(
+              showShadow: false,
+              onTap: () => Navigator.of(
+                context,
+              ).push(appPageRoute<void>(const ReviewOldEntriesScreen())),
+              child: Row(
+                children: [
+                  Icon(AppIcons.tuneRounded, color: scheme.primary),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Text(
+                      'Review $pending old ${pending == 1 ? 'entry' : 'entries'} '
+                      '(SIPs and card bills)',
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ),
+                  Icon(
+                    AppIcons.chevronRightRounded,
+                    size: 18,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 10),
           ],
+          for (final (i, a) in list.indexed) ...[
+            FadeSlideIn(
+              index: i,
+              child: _AccountTile(account: a, paise: balances[a.name] ?? 0),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => showAccountEditor(context, ref),
+              icon: const Icon(AppIcons.addRounded),
+              label: const Text('Add account'),
+            ),
+          ),
         ],
       ),
     );
@@ -115,16 +146,19 @@ class AccountsScreen extends ConsumerWidget {
 }
 
 class _AccountTile extends ConsumerWidget {
-  const _AccountTile({required this.name, required this.paise});
-  final String name;
+  const _AccountTile({required this.account, required this.paise});
+  final Account account;
   final int paise;
+
+  String get name => account.name;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final (color, about) = _accountStyle[name] ?? (scheme.primary, 'Account');
-    final isCard = name == 'Credit card';
+    final color = account.type.color;
+    final about = account.type.description;
+    final isCard = account.type.isLiability;
     final hidden = ref.watch(hideBalanceProvider);
     final label = hidden
         ? '₹ •••'
@@ -152,11 +186,7 @@ class _AccountTile extends ConsumerWidget {
               borderRadius: BorderRadius.circular(AppRadius.md),
               color: color.withValues(alpha: 0.12),
             ),
-            child: Icon(
-              accountIcons[name] ?? AppIcons.accountBalanceOutlined,
-              color: color,
-              size: 20,
-            ),
+            child: Icon(account.type.icon, color: color, size: 20),
           ),
           const SizedBox(width: AppSpace.md),
           Expanded(
@@ -200,6 +230,8 @@ class _AccountTile extends ConsumerWidget {
   }
 
   Future<void> _actions(BuildContext context, WidgetRef ref) async {
+    final entries = ref.read(entriesProvider).value ?? const [];
+    final inUse = paise != 0 || entries.any((e) => entryTouches(e, name));
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -218,6 +250,18 @@ class _AccountTile extends ConsumerWidget {
               subtitle: const Text('Match what your bank or wallet shows'),
               onTap: () => Navigator.pop(c, 'set'),
             ),
+            ListTile(
+              leading: const Icon(AppIcons.tuneRounded),
+              title: const Text('Edit account'),
+              subtitle: const Text('Name and type'),
+              onTap: () => Navigator.pop(c, 'edit'),
+            ),
+            if (!inUse)
+              ListTile(
+                leading: const Icon(AppIcons.deleteOutlineRounded),
+                title: const Text('Remove account'),
+                onTap: () => Navigator.pop(c, 'remove'),
+              ),
           ],
         ),
       ),
@@ -229,8 +273,14 @@ class _AccountTile extends ConsumerWidget {
       ).push(appPageRoute<void>(HistoryScreen(account: name)));
     } else if (choice == 'set') {
       await _setBalance(context, ref);
+    } else if (choice == 'edit') {
+      await showAccountEditor(context, ref, existing: account);
+    } else if (choice == 'remove') {
+      await ref.read(accountsNotifierProvider.notifier).remove(account.id);
     }
   }
+
+  bool get isLiability => account.type.isLiability;
 
   Future<void> _setBalance(BuildContext context, WidgetRef ref) async {
     final c = TextEditingController();
@@ -251,7 +301,7 @@ class _AccountTile extends ConsumerWidget {
           decoration: InputDecoration(
             prefixText: '₹ ',
             hintText: '0',
-            helperText: name == 'Credit card'
+            helperText: isLiability
                 ? 'Use a minus for what you owe, e.g. -4500'
                 : 'What it shows today',
           ),

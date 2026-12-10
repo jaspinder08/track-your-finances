@@ -27,6 +27,11 @@ abstract class EntryRepository {
 
   /// Renames a category on every entry of [type] that uses it.
   Future<void> renameCategory(EntryType type, String from, String to);
+
+  /// Renames an account on every entry that uses it (transfers, goals,
+  /// and income or expense, including old entries that only had a payment
+  /// method pointing at it).
+  Future<void> renameAccount(String from, String to);
 }
 
 /// SQLite-backed store, the app's source of truth.
@@ -141,6 +146,47 @@ class SqliteEntryRepository implements EntryRepository {
     );
   }
 
+  @override
+  Future<void> renameAccount(String from, String to) async {
+    final db = await _helper.database;
+    final now = DateTime.now().toUtc().toIso8601String();
+    const status =
+        "${EntryTable.colSyncStatus} = CASE ${EntryTable.colSyncStatus} "
+        "WHEN 'pending_create' THEN 'pending_create' ELSE 'pending_update' END";
+    await db.transaction((txn) async {
+      for (final col in [
+        EntryTable.colFromAccount,
+        EntryTable.colToAccount,
+        EntryTable.colAccount,
+        EntryTable.colGoalAccount,
+      ]) {
+        await txn.rawUpdate(
+          'UPDATE ${EntryTable.tableName} SET $col = ?, '
+          '${EntryTable.colUpdatedAt} = ?, $status WHERE $col = ?',
+          [to, now, from],
+        );
+      }
+      // Pre-v8 income/expense rows name no account: pin the ones whose
+      // payment method pointed at [from], so they follow the rename.
+      final legacy = await txn.query(
+        EntryTable.tableName,
+        columns: [EntryTable.colId, EntryTable.colPaymentMethod],
+        where:
+            '${EntryTable.colAccount} IS NULL AND '
+            "${EntryTable.colType} IN ('income', 'expense')",
+      );
+      for (final row in legacy) {
+        final method = row[EntryTable.colPaymentMethod] as String?;
+        if (accountForPaymentMethod(method) != from) continue;
+        await txn.rawUpdate(
+          'UPDATE ${EntryTable.tableName} SET ${EntryTable.colAccount} = ?, '
+          '${EntryTable.colUpdatedAt} = ?, $status WHERE ${EntryTable.colId} = ?',
+          [to, now, row[EntryTable.colId]],
+        );
+      }
+    });
+  }
+
   static Map<String, Object?> toRow(Entry e) {
     final d = e.data;
     return {
@@ -158,6 +204,9 @@ class SqliteEntryRepository implements EntryRepository {
       EntryTable.colSavedSoFarPaise: d.savedSoFarPaise,
       EntryTable.colRepeatEvery: d.repeat?.every,
       EntryTable.colRepeatUnit: d.repeat?.unit.name,
+      EntryTable.colRepeatTimes: d.repeat?.times,
+      EntryTable.colAccount: d.account,
+      EntryTable.colGoalAccount: d.goalAccount,
       EntryTable.colSeriesId: e.seriesId,
       EntryTable.colCreatedAt: e.createdAt.toIso8601String(),
       EntryTable.colUpdatedAt: e.updatedAt.toIso8601String(),
@@ -186,8 +235,14 @@ class SqliteEntryRepository implements EntryRepository {
         toAccount: r[EntryTable.colToAccount] as String?,
         savedSoFarPaise: r[EntryTable.colSavedSoFarPaise] as int?,
         repeat: every != null && unit != null
-            ? Repeat(every: every, unit: RepeatUnit.values.byName(unit))
+            ? Repeat(
+                every: every,
+                unit: RepeatUnit.values.byName(unit),
+                times: r[EntryTable.colRepeatTimes] as int?,
+              )
             : null,
+        account: r[EntryTable.colAccount] as String?,
+        goalAccount: r[EntryTable.colGoalAccount] as String?,
       ),
     );
   }
@@ -248,20 +303,42 @@ class InMemoryEntryRepository implements EntryRepository {
         createdAt: e.createdAt,
         updatedAt: e.updatedAt,
         seriesId: e.seriesId,
-        data: EntryDraft(
-          type: d.type,
-          amountPaise: d.amountPaise,
-          date: d.date,
-          name: d.name,
-          description: d.description,
-          category: to,
-          subcategory: d.subcategory,
-          paymentMethod: d.paymentMethod,
-          fromAccount: d.fromAccount,
-          toAccount: d.toAccount,
-          savedSoFarPaise: d.savedSoFarPaise,
-          repeat: d.repeat,
-        ),
+        data: d.copyWith(category: to),
+      );
+    }
+  }
+
+  @override
+  Future<void> renameAccount(String from, String to) async {
+    String? swap(String? v) => v == from ? to : v;
+    for (var i = 0; i < _items.length; i++) {
+      final e = _items[i];
+      final d = e.data;
+      final pinned =
+          (e.type == EntryType.income || e.type == EntryType.expense) &&
+          e.accountName == from;
+      final next = EntryDraft(
+        type: d.type,
+        amountPaise: d.amountPaise,
+        date: d.date,
+        name: d.name,
+        description: d.description,
+        category: d.category,
+        subcategory: d.subcategory,
+        paymentMethod: d.paymentMethod,
+        fromAccount: swap(d.fromAccount),
+        toAccount: swap(d.toAccount),
+        savedSoFarPaise: d.savedSoFarPaise,
+        repeat: d.repeat,
+        account: pinned ? to : d.account,
+        goalAccount: swap(d.goalAccount),
+      );
+      _items[i] = Entry(
+        id: e.id,
+        createdAt: e.createdAt,
+        updatedAt: e.updatedAt,
+        seriesId: e.seriesId,
+        data: next,
       );
     }
   }
@@ -389,17 +466,10 @@ Future<int> createDueRecurring(EntryRepository repo, DateTime now) async {
       after: last,
       today: today,
     )) {
+      // A copy keeps every detail (accounts too, so a monthly SIP transfer
+      // still moves money) but doesn't repeat itself.
       await repo.add(
-        EntryDraft(
-          type: d.type,
-          amountPaise: d.amountPaise,
-          date: date,
-          name: d.name,
-          description: d.description,
-          category: d.category,
-          subcategory: d.subcategory,
-          paymentMethod: d.paymentMethod,
-        ),
+        d.copyFor(date),
         seriesId: root.id,
         id: '${root.id}-${SqliteEntryRepository._day.format(date)}',
       );

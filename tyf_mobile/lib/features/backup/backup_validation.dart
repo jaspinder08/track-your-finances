@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../database/database_helper.dart';
+import '../../database/tables/account_table.dart';
 import 'backup_migration.dart';
 import 'backup_preferences.dart';
 import 'backup_snapshot.dart';
@@ -34,6 +35,7 @@ const _requiredText = {
   'entries': ['type', 'entry_date'],
   'category_budgets': ['month_key', 'category'],
   'user_categories': ['kind', 'name', 'emoji', 'subcategories'],
+  'accounts': ['name', 'type'],
 };
 
 const _optionalText = {
@@ -47,15 +49,24 @@ const _optionalText = {
     'to_account',
     'repeat_unit',
     'series_id',
+    'account',
+    'goal_account',
   ],
   'category_budgets': ['effective_from'],
   'user_categories': <String>[],
+  'accounts': ['owner'],
 };
 
 const _integer = {
-  'entries': ['amount_paise', 'saved_so_far_paise', 'repeat_every'],
+  'entries': [
+    'amount_paise',
+    'saved_so_far_paise',
+    'repeat_every',
+    'repeat_times',
+  ],
   'category_budgets': ['limit_paise', 'alert_at_80'],
   'user_categories': ['sort_order'],
+  'accounts': ['opening_balance_paise', 'sort_order'],
 };
 
 Never _invalid() =>
@@ -145,6 +156,7 @@ BackupSnapshot validateBackup(Map<String, Object?> rawPayload) {
       _invalid();
     }
   }
+  _validateAccounts(tables['accounts']!);
   return BackupSnapshot(
     id: id,
     createdAt: DateTime.parse(timestamp),
@@ -163,6 +175,7 @@ void _validateEntries(List<BackupRow> rows) {
   for (final row in rows) {
     final amount = row['amount_paise'];
     final every = row['repeat_every'] as int?;
+    final times = row['repeat_times'] as int?;
     final unit = row['repeat_unit'];
     final series = row['series_id'];
     if (!{'income', 'expense', 'transfer', 'goal'}.contains(row['type']) ||
@@ -172,7 +185,24 @@ void _validateEntries(List<BackupRow> rows) {
         (every == null
             ? unit != null
             : every < 1 || !{'day', 'week', 'month', 'year'}.contains(unit)) ||
+        (times != null && (every == null || times < 2)) ||
         (series != null && !roots.contains(series))) {
+      _invalid();
+    }
+  }
+}
+
+void _validateAccounts(List<BackupRow> rows) {
+  final names = <String>{};
+  for (final row in rows) {
+    final name = (row['name'] as String).trim();
+    if (name.isEmpty ||
+        name.length > 100 ||
+        !AccountTable.types.contains(row['type']) ||
+        row['opening_balance_paise'] is! int ||
+        row['sort_order'] is! int ||
+        // Two live accounts can't share a name: entries point at names.
+        (row['is_deleted'] == 0 && !names.add(name.toLowerCase()))) {
       _invalid();
     }
   }

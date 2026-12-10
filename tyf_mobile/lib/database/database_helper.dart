@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'tables/account_table.dart';
 import 'tables/entry_table.dart';
 import 'tables/category_budget_table.dart';
 import 'tables/user_category_table.dart';
@@ -16,7 +19,7 @@ import 'tables/user_category_table.dart';
 /// 3. Supports an in-memory override for lightning-fast unit tests.
 class DatabaseHelper {
   static const String _defaultDatabaseName = 'tyf_database.db';
-  static const int databaseVersion = 7;
+  static const int databaseVersion = 8;
   static const restoreJournal = 'backup_restore_journal';
   static const _createRestoreJournal =
       '''
@@ -58,6 +61,7 @@ class DatabaseHelper {
   Future<Database> _initDatabase() async {
     final dbPath = await getDatabasesPath();
     final fullPath = p.join(dbPath, databaseName);
+    await _copyBeforeUpgrade(fullPath);
 
     return await openDatabase(
       fullPath,
@@ -66,6 +70,28 @@ class DatabaseHelper {
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
+  }
+
+  /// Before a schema upgrade, keeps a copy of the database file (and its WAL
+  /// files) as `<name>.v<old>.bak`, so a failed migration can be recovered
+  /// by hand. Only the latest copy for each old version is kept.
+  Future<void> _copyBeforeUpgrade(String fullPath) async {
+    if (databaseName == inMemoryDatabasePath) return;
+    if (!await File(fullPath).exists()) return;
+    final int oldVersion;
+    final probe = await openReadOnlyDatabase(fullPath);
+    try {
+      oldVersion = await probe.getVersion();
+    } finally {
+      await probe.close();
+    }
+    if (oldVersion == 0 || oldVersion >= databaseVersion) return;
+    for (final suffix in ['', '-wal', '-shm']) {
+      final src = File('$fullPath$suffix');
+      if (await src.exists()) {
+        await src.copy('$fullPath.v$oldVersion.bak$suffix');
+      }
+    }
   }
 
   /// Invoked first when the database is created or opened.
@@ -92,6 +118,7 @@ class DatabaseHelper {
 
     batch.execute(_createRestoreJournal);
     await batch.commit(noResult: true);
+    await AccountTable.createWithDefaults(db);
   }
 
   /// Handles schema migrations as the app evolves across releases.
@@ -118,6 +145,20 @@ class DatabaseHelper {
       await CategoryBudgetTable.upgradeToV6(db);
     }
     if (oldVersion < 7) await db.execute(_createRestoreJournal);
+    // v8: accounts table, series that end, explicit and goal accounts.
+    if (oldVersion < 8) {
+      // Each step checks first, so a half-finished upgrade can run again.
+      final have = {
+        for (final c in await db.rawQuery(
+          'PRAGMA table_info(${EntryTable.tableName})',
+        ))
+          c['name'] as String,
+      };
+      for (final (column, sql) in EntryTable.v8Columns) {
+        if (!have.contains(column)) await db.execute(sql);
+      }
+      await AccountTable.createWithDefaults(db);
+    }
   }
 
   /// Closes the database connection.

@@ -23,7 +23,13 @@ DateTime occurrence(DateTime start, Repeat r, int n) {
   }
 }
 
+/// The last date of a series that ends, e.g. the final EMI. Null if it
+/// repeats forever.
+DateTime? lastOccurrence(DateTime start, Repeat r) =>
+    r.times == null ? null : occurrence(start, r, r.times! - 1);
+
 /// Dates after [after] and up to [today] when the series needs a copy.
+/// Stops after [Repeat.times] occurrences when the series ends.
 /// Capped so a bad rule (e.g. every day for 10 years) can't flood the DB.
 List<DateTime> dueDates({
   required DateTime start,
@@ -33,7 +39,10 @@ List<DateTime> dueDates({
   int max = 400,
 }) {
   final out = <DateTime>[];
+  final times = repeat.times;
   for (var n = 1; out.length < max; n++) {
+    // Occurrence 0 is the original, so a series of `times` ends at times-1.
+    if (times != null && n >= times) break;
     final d = occurrence(start, repeat, n);
     if (d.isAfter(today)) break;
     if (d.isAfter(after)) out.add(d);

@@ -9,6 +9,8 @@ import '../../../core/design/design.dart';
 import '../../../core/navigation/page_route.dart';
 import '../../../core/utils/money.dart';
 import '../../../core/widgets/date_sheet.dart';
+import '../../accounts/data/account.dart';
+import '../../accounts/data/account_repository.dart';
 import '../../categories/data/category_repository.dart';
 import '../data/entry.dart';
 import '../data/entry_repository.dart';
@@ -91,6 +93,12 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   bool _recurring = false;
   int _repeatEvery = 1;
   RepeatUnit _repeatUnit = RepeatUnit.month;
+
+  /// How many times the series runs in all; null repeats forever.
+  int? _repeatTimes;
+
+  /// Goal: the account its savings sit in (shown as reserved there).
+  String? _goalAccount;
   bool _showMore = false;
   bool _saving = false;
 
@@ -139,7 +147,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _recurring = true;
       _repeatEvery = d.repeat!.every;
       _repeatUnit = d.repeat!.unit;
+      _repeatTimes = d.repeat!.times;
     }
+    _goalAccount = d.goalAccount;
+  }
+
+  /// Goals start out kept in the first savings account (else the first
+  /// spendable one), so the money shows as reserved from day one.
+  String? get _defaultGoalAccount {
+    final list = ref.read(accountsProvider);
+    return (list.where((a) => a.type == AccountType.savings).firstOrNull ??
+            list.where((a) => a.type.isLiquid).firstOrNull)
+        ?.name;
   }
 
   bool _focusScheduled = false;
@@ -211,6 +230,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     recurring: _recurring,
     repeatEvery: _repeatEvery,
     repeatUnit: _repeatUnit,
+    repeatTimes: _repeatTimes,
+    goalAccount: _isGoal ? (_goalAccount ?? _defaultGoalAccount) : null,
   );
 
   /// Validates and saves. With [another], clears the form and stays open.
@@ -301,6 +322,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final accountList = ref.watch(accountsProvider);
 
     return Scaffold(
       // The page doesn't shrink for the keyboard: the Save buttons stay at
@@ -346,6 +368,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       EntryType.income => _moneyFlowCards(theme),
                       EntryType.transfer => [
                         _TransferCard(
+                          options: [for (final a in accountList) a.name],
+                          icons: {
+                            for (final a in accountList) a.name: a.type.icon,
+                          },
                           from: _fromAccount,
                           to: _toAccount,
                           color: _accent,
@@ -357,6 +383,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             _toAccount = f;
                           }),
                         ),
+                        const SizedBox(height: 12),
+                        _transferRepeatCard(theme),
                       ],
                       EntryType.goal => _goalCards(theme),
                     },
@@ -665,12 +693,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               alignment: Alignment.topCenter,
               child: !_recurring
                   ? const SizedBox(width: double.infinity)
-                  : _RepeatRow(
-                      isExpense: isExpense,
-                      every: _repeatEvery,
-                      unit: _repeatUnit,
-                      onEvery: (n) => setState(() => _repeatEvery = n),
-                      onUnit: (u) => setState(() => _repeatUnit = u),
+                  : _repeatRow(
+                      isExpense ? 'Recurring bill' : 'Recurring income',
                     ),
             ),
           ],
@@ -993,6 +1017,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   List<Widget> _goalCards(ThemeData theme) {
+    final spendable = [
+      for (final a in ref.watch(accountsProvider))
+        if (a.type.isLiquid) a,
+    ];
     final target = parsePaise(_amount.text);
     final saved = parsePaise(_savedSoFar.text) ?? 0;
     return [
@@ -1023,11 +1051,72 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               const SizedBox(height: 16),
               _GoalProgress(saved: saved, target: target, color: _accent),
             ],
+            const SizedBox(height: 16),
+            const _SectionLabel('Money kept in'),
+            _ChipRow(
+              options: [for (final a in spendable) a.name],
+              icons: {for (final a in spendable) a.name: a.type.icon},
+              selected: _goalAccount ?? _defaultGoalAccount,
+              color: _accent,
+              onSelected: (a) => setState(() => _goalAccount = a),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'The saved amount stays in this account but is shown as '
+              'reserved, so it isn\'t counted as money to spend.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
     ];
   }
+
+  Widget _repeatRow(String label) => _RepeatRow(
+    label: label,
+    every: _repeatEvery,
+    unit: _repeatUnit,
+    times: _repeatTimes,
+    onEvery: (n) => setState(() => _repeatEvery = n),
+    onUnit: (u) => setState(() => _repeatUnit = u),
+    onTimes: (n) => setState(() => _repeatTimes = n),
+  );
+
+  /// Transfers can repeat too: a monthly SIP, or a fixed amount moved to
+  /// savings every month.
+  Widget _transferRepeatCard(ThemeData theme) => AppCard(
+    showShadow: false,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Repeat',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Switch(
+              value: _recurring,
+              onChanged: (v) => setState(() => _recurring = v),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          child: !_recurring
+              ? const SizedBox(width: double.infinity)
+              : _repeatRow('Recurring transfer'),
+        ),
+      ],
+    ),
+  );
 
   /// "•••" reveals the notes card; it starts open when editing a note.
   Widget _notes(ThemeData theme) {
@@ -1427,28 +1516,35 @@ class _CategoryField extends FormField<CategoryOption> {
 /// "Every [–] N [+] [unit]" under the Repeat switch.
 class _RepeatRow extends StatelessWidget {
   const _RepeatRow({
-    required this.isExpense,
+    required this.label,
     required this.every,
     required this.unit,
+    required this.times,
     required this.onEvery,
     required this.onUnit,
+    required this.onTimes,
   });
-  final bool isExpense;
+  final String label;
   final int every;
   final RepeatUnit unit;
+
+  /// Total number of times (EMIs, a fixed number of SIPs); null = forever.
+  final int? times;
   final ValueChanged<int> onEvery;
   final ValueChanged<RepeatUnit> onUnit;
+  final ValueChanged<int?> onTimes;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final ends = times == null ? '' : ' · $times times';
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${isExpense ? 'Recurring bill' : 'Recurring income'} · repeats every ${every == 1 ? unit.one.toLowerCase() : '$every ${unit.many.toLowerCase()}'}',
+            '$label · repeats every ${every == 1 ? unit.one.toLowerCase() : '$every ${unit.many.toLowerCase()}'}$ends',
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -1491,6 +1587,51 @@ class _RepeatRow extends StatelessWidget {
                   onChanged: (u) => onUnit(u!),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text('Ends', style: theme.textTheme.bodyLarge),
+              const SizedBox(width: 12),
+              ChoiceChip(
+                label: const Text('Never'),
+                selected: times == null,
+                onSelected: (_) => onTimes(null),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('After'),
+                selected: times != null,
+                onSelected: (_) => onTimes(times ?? 12),
+              ),
+              if (times != null) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 64,
+                  child: TextFormField(
+                    key: const ValueKey('repeat-times'),
+                    initialValue: '$times',
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(3),
+                    ],
+                    decoration: const InputDecoration(isDense: true),
+                    validator: (v) {
+                      final n = int.tryParse(v ?? '');
+                      return n == null || n < 2 ? 'Min 2' : null;
+                    },
+                    onChanged: (v) {
+                      final n = int.tryParse(v);
+                      if (n != null && n >= 2) onTimes(n);
+                    },
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text('times', style: theme.textTheme.bodyLarge),
+              ],
             ],
           ),
         ],
@@ -1708,6 +1849,8 @@ class _ChipRow extends StatelessWidget {
 /// From → To account picker with a swap button between the two.
 class _TransferCard extends FormField<void> {
   _TransferCard({
+    required List<String> options,
+    required Map<String, IconData> icons,
     required String? from,
     required String? to,
     required Color color,
@@ -1738,8 +1881,8 @@ class _TransferCard extends FormField<void> {
                    children: [
                      const _SectionLabel('From'),
                      _ChipRow(
-                       options: accounts,
-                       icons: accountIcons,
+                       options: options,
+                       icons: icons,
                        selected: from,
                        color: color,
                        onSelected: onFrom,
@@ -1761,8 +1904,8 @@ class _TransferCard extends FormField<void> {
                      ),
                      const _SectionLabel('To'),
                      _ChipRow(
-                       options: accounts,
-                       icons: accountIcons,
+                       options: options,
+                       icons: icons,
                        selected: to,
                        color: color,
                        onSelected: onTo,

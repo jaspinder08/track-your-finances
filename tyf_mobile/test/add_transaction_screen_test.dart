@@ -103,7 +103,7 @@ void main() {
     await tester.tap(find.text('Category').first);
     await tester.pumpAndSettle();
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Investment'), findsOneWidget);
+    expect(find.text('Health'), findsOneWidget);
     await tester.tap(find.text('Food'));
     await tester.pumpAndSettle();
     expect(find.text('Choose a category'), findsNothing);
@@ -118,12 +118,13 @@ void main() {
     await _pickCategory(tester, 'Food');
     await _openSubcategories(tester);
     expect(find.text('Tea/Coffee'), findsWidgets);
-    await tester.tap(find.text('Milk').last);
+    // A near-top option, so it's on screen on any test window size.
+    await tester.tap(find.text('Snacks').last);
     await tester.pumpAndSettle();
-    expect(find.text('Milk'), findsOneWidget);
+    expect(find.text('Snacks'), findsOneWidget);
 
     await _pickCategory(tester, 'Travel');
-    expect(find.text('Milk'), findsNothing); // cleared on category change
+    expect(find.text('Snacks'), findsNothing); // cleared on category change
     await _openSubcategories(tester);
     expect(find.text('Petrol'), findsWidgets);
     expect(find.text('Tea/Coffee'), findsNothing);

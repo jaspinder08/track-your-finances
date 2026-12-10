@@ -69,7 +69,7 @@ void main() {
     expect(find.byType(Badge), findsOneWidget);
     expect(
       tester.widget<Badge>(find.byType(Badge)).backgroundColor,
-      Colors.red,
+      Theme.of(tester.element(find.byType(Badge))).colorScheme.error,
     );
     final container = ProviderScope.containerOf(
       tester.element(find.byType(TopBar)),

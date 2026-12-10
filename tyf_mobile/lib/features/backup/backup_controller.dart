@@ -6,6 +6,7 @@ import '../../app/shell/top_bar.dart';
 import '../../app/theme/theme_controller.dart';
 import '../../database/database_helper.dart';
 import '../account/data/account.dart';
+import '../accounts/data/account_repository.dart';
 import '../budgets/data/budget_repository.dart';
 import '../categories/data/category_repository.dart';
 import '../notifications/notifications.dart';
@@ -139,6 +140,8 @@ class BackupController extends Notifier<bool> {
         if (ref.exists(entriesProvider)) ref.read(entriesProvider.future),
         if (ref.exists(budgetsProvider)) ref.read(budgetsProvider.future),
         if (ref.exists(categoriesProvider)) ref.read(categoriesProvider.future),
+        if (ref.exists(accountsNotifierProvider))
+          ref.read(accountsNotifierProvider.future),
       ]);
     } catch (_) {
       // A read failure in the old ledger must not disable a valid restore.
@@ -164,6 +167,7 @@ class BackupController extends Notifier<bool> {
   }
 
   Future<void> _refresh() async {
+    ref.invalidate(accountsNotifierProvider);
     ref.invalidate(categoriesProvider);
     ref.invalidate(budgetsProvider);
     ref.invalidate(entriesProvider);

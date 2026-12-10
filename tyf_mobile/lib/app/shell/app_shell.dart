@@ -9,6 +9,7 @@ import '../../features/budgets/widgets/budget_sheet.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../core/navigation/page_route.dart';
 import '../../features/accounts/accounts_screen.dart';
+import '../../features/accounts/review_old_entries_screen.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/insights/insights_sheet.dart';
 import '../../features/notifications/notifications.dart';
@@ -66,7 +67,18 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _runBackgroundMaintenance();
     });
+    // After the v8 update: once entries load, offer the review of old SIPs
+    // and card bills (once per launch, until it's done or skipped).
+    ref.listenManual(pendingReclassificationsProvider, (_, next) {
+      if (_reviewOffered || next.isEmpty || !mounted) return;
+      _reviewOffered = true;
+      Navigator.of(
+        context,
+      ).push(appPageRoute<void>(const ReviewOldEntriesScreen()));
+    }, fireImmediately: true);
   }
+
+  bool _reviewOffered = false;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

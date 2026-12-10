@@ -112,8 +112,9 @@ class BackupFiles {
 
     // Clean up abandoned `.partial` files left behind by crashed writes.
     for (final entry in entries) {
-      if (entry is! File || !entry.path.endsWith('.tyfbackup.partial'))
+      if (entry is! File || !entry.path.endsWith('.tyfbackup.partial')) {
         continue;
+      }
       if (protectedName != null &&
           p.basename(entry.path) == '$protectedName.partial') {
         continue;

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../accounts/data/account_balances.dart';
+import '../../accounts/data/account_repository.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
@@ -81,10 +82,15 @@ final calendarMonthSummaryProvider = Provider<CalendarMonthSummary>((ref) {
   final asOf = isCurrentMonth
       ? today
       : DateTime(month.year, month.month + 1, 0);
-  final balancePaise = accountBalances(
+  final accountList = ref.watch(accountsProvider);
+  // Same rule as the header's balance: spending money minus card due and
+  // goal money; investments and loans aren't counted.
+  final m = summarizeMoney(
+    accountBalances(entries, asOf, list: accountList),
+    accountList,
     entries,
-    asOf,
-  ).values.fold(0, (s, v) => s + v);
+  );
+  final balancePaise = m.spendable - m.cardDue - m.reserved;
 
   final first = DateTime(month.year, month.month, 1);
   final start = first.subtract(Duration(days: first.weekday - 1));

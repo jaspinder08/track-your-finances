@@ -116,21 +116,21 @@ class BackupDiscoveryService {
         existingLiveEntryCount =
             Sqflite.firstIntValue(
               await db.rawQuery(
-                'SELECT COUNT(*) FROM entries WHERE deleted = 0',
+                'SELECT COUNT(*) FROM entries WHERE is_deleted = 0',
               ),
             ) ??
             0;
         final budgetCount =
             Sqflite.firstIntValue(
               await db.rawQuery(
-                'SELECT COUNT(*) FROM category_budgets WHERE deleted = 0',
+                'SELECT COUNT(*) FROM category_budgets WHERE is_deleted = 0',
               ),
             ) ??
             0;
         final catCount =
             Sqflite.firstIntValue(
               await db.rawQuery(
-                'SELECT COUNT(*) FROM user_categories WHERE deleted = 0',
+                'SELECT COUNT(*) FROM user_categories WHERE is_deleted = 0',
               ),
             ) ??
             0;

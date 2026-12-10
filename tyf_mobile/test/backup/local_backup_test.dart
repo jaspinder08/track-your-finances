@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -306,7 +307,7 @@ void main() {
     await helper.close();
 
     final updated = await helper.database;
-    expect(await updated.getVersion(), 7);
+    expect(await updated.getVersion(), DatabaseHelper.databaseVersion);
     expect(await updated.query(DatabaseHelper.restoreJournal), isEmpty);
     expect(
       (await repository.capture(updated, '1.0.0+1')).tables,
@@ -336,7 +337,7 @@ void main() {
       final snapshot = await repository.capture(db, '1.0.0+1');
       final payload = <String, Object?>{
         'formatVersion': 1,
-        'schemaVersion': 7,
+        'schemaVersion': DatabaseHelper.databaseVersion,
         'id': snapshot.id,
         'createdAt': snapshot.createdAt.toIso8601String(),
         'appVersion': snapshot.appVersion,
@@ -349,7 +350,10 @@ void main() {
       };
       expect(validateBackup(payload).id, snapshot.id);
       expect(
-        () => validateBackup({...payload, 'schemaVersion': 8}),
+        () => validateBackup({
+          ...payload,
+          'schemaVersion': DatabaseHelper.databaseVersion + 1,
+        }),
         throwsFormatException,
       );
       expect(
@@ -378,23 +382,42 @@ void main() {
     () async {
       await seedLedger();
       final snapshot = await repository.capture(db, '1.0.0+1');
+      // A real v6 file has no accounts table and no v8 entry columns.
+      const v8Columns = {'repeat_times', 'account', 'goal_account'};
+      final v6Tables = <String, Object?>{
+        for (final table in backupTables)
+          if (table != 'accounts')
+            table: [
+              for (final row in snapshot.tables[table]!)
+                {
+                  for (final e in row.entries)
+                    if (!v8Columns.contains(e.key)) e.key: e.value,
+                },
+            ],
+      };
       final v6Payload = <String, Object?>{
         'formatVersion': 1,
         'schemaVersion': 6,
         'id': snapshot.id,
         'createdAt': snapshot.createdAt.toUtc().toIso8601String(),
         'appVersion': snapshot.appVersion,
-        'tables': snapshot.tables,
+        'tables': v6Tables,
         'recordCounts': {
-          for (final table in backupTables)
-            table: snapshot.tables[table]!.length,
+          for (final e in v6Tables.entries) e.key: (e.value as List).length,
         },
         'preferences': snapshot.preferences,
       };
       final migrated = validateBackup(v6Payload);
       expect(migrated.sourceSchemaVersion, 6);
       expect(migrated.wasMigrated, isTrue);
-      expect(migrated.tables, snapshot.tables);
+      for (final table in backupTables) {
+        if (table == 'accounts') continue;
+        expect(migrated.tables[table], snapshot.tables[table], reason: table);
+      }
+      // The migration adds the default accounts the file's entries use.
+      expect([
+        for (final a in migrated.tables['accounts']!) a['name'],
+      ], containsAll(['Cash', 'Bank account', 'Savings account']));
 
       expect(
         () => validateBackup({...v6Payload, 'schemaVersion': 5}),
@@ -451,6 +474,15 @@ void main() {
         'tyf-safety-test',
       );
       addTearDown(() => supportDir.delete(recursive: true));
+      // BackupFiles keeps safety copies in the app support folder.
+      const pathChannel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        pathChannel,
+        (call) async => supportDir.path,
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(pathChannel, null));
 
       // Create 5 safety files and 1 stale partial inside restore_safety.
       final safetyDir = Directory(p.join(supportDir.path, 'restore_safety'));

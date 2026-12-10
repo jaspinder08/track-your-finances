@@ -31,6 +31,8 @@ class CategoryOption {
 }
 
 /// Default categories, seeded into the user's list on first launch.
+/// No Investment category and no card-bill subcategory: since v8 both are
+/// transfers (into an investment account, or onto the credit card).
 /// Screens read the user's list from `categoriesProvider` instead.
 const expenseCategories = [
   CategoryOption('Home', '🏠', [
@@ -90,26 +92,7 @@ const expenseCategories = [
     'Jewellery',
     'Gifts',
   ]),
-  CategoryOption('Bills', '🧾', [
-    'Internet',
-    'Mobile',
-    'Credit Card',
-    'EMI',
-    'Subscription',
-  ]),
-  CategoryOption('Investment', '📈', [
-    'SIP',
-    'Mutual Fund',
-    'Stocks',
-    'Gold',
-    'PPF',
-    'NPS',
-    'Fixed Deposit',
-    'Recurring Deposit',
-    'Crypto',
-    'Savings',
-    'Emergency Fund',
-  ]),
+  CategoryOption('Bills', '🧾', ['Internet', 'Mobile', 'EMI', 'Subscription']),
   CategoryOption('Health', '💊', [
     'Doctor',
     'Medicines',
@@ -166,6 +149,17 @@ const paymentMethods = [
   'Wallet',
 ];
 
+/// Which default account a payment method draws from (or pays into). Used
+/// for entries saved before v8, which have no explicit account.
+String accountForPaymentMethod(String? paymentMethod) =>
+    switch (paymentMethod) {
+      'Cash' => 'Cash',
+      'Credit card' => 'Credit card',
+      'Wallet' => 'Wallet',
+      _ => 'Bank account', // UPI, debit card, net banking, or not set
+    };
+
+/// The five default account names (the accounts table starts with these).
 const accounts = [
   'Cash',
   'Bank account',
