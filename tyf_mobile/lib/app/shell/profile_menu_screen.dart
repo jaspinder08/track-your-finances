@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/couple/couple_screen.dart';
+import '../../features/transactions/screens/recently_deleted_screen.dart';
+
 import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
 import '../../core/navigation/page_route.dart';
@@ -88,10 +91,22 @@ class _ProfileMenuScreenState extends ConsumerState<ProfileMenuScreen> {
               title: 'Your data',
               children: [
                 item(
+                  AppIcons.usersRounded,
+                  'Share with partner',
+                  'Track money together on both your phones',
+                  () => _open(const CoupleScreen()),
+                ),
+                item(
                   AppIcons.databaseOutlined,
                   'Backup & Restore',
                   'Google Drive, backup files and restore',
                   () => _open(const BackupSettingsScreen()),
+                ),
+                item(
+                  AppIcons.deleteOutlineRounded,
+                  'Recently deleted',
+                  'Bring back entries deleted in the last 30 days',
+                  () => _open(const RecentlyDeletedScreen()),
                 ),
                 item(
                   AppIcons.downloadRounded,

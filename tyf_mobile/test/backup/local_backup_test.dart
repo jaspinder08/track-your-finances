@@ -383,7 +383,13 @@ void main() {
       await seedLedger();
       final snapshot = await repository.capture(db, '1.0.0+1');
       // A real v6 file has no accounts table and no v8 entry columns.
-      const v8Columns = {'repeat_times', 'account', 'goal_account'};
+      const v8Columns = {
+        'repeat_times',
+        'account',
+        'goal_account',
+        'created_by',
+        'updated_by',
+      };
       final v6Tables = <String, Object?>{
         for (final table in backupTables)
           if (table != 'accounts')

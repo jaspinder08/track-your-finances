@@ -94,6 +94,21 @@ class LiveGoogleAuthClient implements GoogleAuthClient {
     );
   }
 
+  /// The Google account already used on this phone (e.g. for Drive
+  /// backups), without showing the account picker. Null if there isn't one.
+  Future<({String email, String? displayName, String? idToken})?>
+  signInQuietly() async {
+    await _ensureInit();
+    final acc = await GoogleSignIn.instance.attemptLightweightAuthentication();
+    if (acc == null) return null;
+    _account = acc;
+    return (
+      email: acc.email,
+      displayName: acc.displayName,
+      idToken: acc.authentication.idToken,
+    );
+  }
+
   @override
   Future<String?> authorizeDriveAccessToken({
     bool promptIfNeeded = true,

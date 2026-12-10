@@ -1,0 +1,101 @@
+rules_version = '2';
+
+// TYF Couple Mode. One workspace holds at most two people. Everything in
+// a workspace is visible to and editable by both members, and nobody else.
+// Joining needs a one-time invite code, checked here (no Cloud Functions,
+// so it stays on the free plan).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function members(wid) {
+      return get(/databases/$(database)/documents/workspaces/$(wid)).data.members;
+    }
+    function isMember(wid) { return signedIn() && me() in members(wid); }
+
+    match /workspaces/{wid} {
+      allow get: if signedIn() && me() in resource.data.members;
+      allow list: if false;
+
+      // Start a workspace with only yourself in it.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['members', 'names', 'createdBy', 'createdAt', 'joinCode'])
+        && request.resource.data.members == [me()]
+        && request.resource.data.names.keys().hasOnly([me()])
+        && request.resource.data.createdBy == me()
+        && request.resource.data.joinCode == null;
+
+      allow update: if signedIn() && (isJoin() || isLeave() || isRename());
+
+      // Last member leaving removes it.
+      allow delete: if signedIn() && resource.data.members == [me()];
+
+      // Join: add only yourself, to a workspace of one, in the same write
+      // that marks a valid invite for this workspace as used by you.
+      function isJoin() {
+        let after = request.resource.data;
+        let invite = getAfter(
+          /databases/$(database)/documents/invites/$(after.joinCode)).data;
+        return !(me() in resource.data.members)
+          && resource.data.members.size() == 1
+          && after.members == resource.data.members.concat([me()])
+          && after.diff(resource.data).affectedKeys()
+               .hasOnly(['members', 'names', 'joinCode'])
+          && after.names.keys().hasOnly(after.members)
+          && invite.workspaceId == wid
+          && invite.usedBy == me();
+      }
+
+      // Leave: remove only yourself (and your name).
+      function isLeave() {
+        let after = request.resource.data;
+        return me() in resource.data.members
+          && after.members == resource.data.members.removeAll([me()])
+          && after.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+          && !(me() in after.names.keys());
+      }
+
+      // Change your own display name.
+      function isRename() {
+        let after = request.resource.data;
+        return me() in resource.data.members
+          && after.diff(resource.data).affectedKeys().hasOnly(['names'])
+          && after.names.diff(resource.data.names).affectedKeys().hasOnly([me()]);
+      }
+
+      // Shared records (entries, accounts, budgets, categories). Both
+      // members read and write all of them.
+      match /records/{rid} {
+        allow read, write: if isMember(wid);
+      }
+    }
+
+    match /invites/{code} {
+      // Knowing the code is what lets you look it up.
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && isMember(request.resource.data.workspaceId)
+        && members(request.resource.data.workspaceId).size() < 2
+        && request.resource.data.keys().hasOnly(
+             ['workspaceId', 'createdBy', 'createdAt', 'expiresAt', 'usedBy'])
+        && request.resource.data.createdBy == me()
+        && request.resource.data.usedBy == null
+        && request.resource.data.expiresAt <= request.time + duration.value(48, 'h')
+        && code.size() == 8;
+
+      // Use it once, before it expires, for yourself only.
+      allow update: if signedIn()
+        && resource.data.usedBy == null
+        && resource.data.expiresAt > request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['usedBy', 'usedAt'])
+        && request.resource.data.usedBy == me();
+
+      allow delete: if isMember(resource.data.workspaceId);
+    }
+  }
+}

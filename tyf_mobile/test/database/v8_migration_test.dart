@@ -14,7 +14,9 @@ String get _v7Entries => EntryTable.createTableQuery
       (line) =>
           !line.contains(EntryTable.colRepeatTimes) &&
           !RegExp(r'^\s*account TEXT').hasMatch(line) &&
-          !line.contains(EntryTable.colGoalAccount),
+          !line.contains(EntryTable.colGoalAccount) &&
+          !line.contains(EntryTable.colCreatedBy) &&
+          !line.contains(EntryTable.colUpdatedBy),
     )
     .join('\n');
 

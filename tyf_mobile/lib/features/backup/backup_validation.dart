@@ -51,6 +51,8 @@ const _optionalText = {
     'series_id',
     'account',
     'goal_account',
+    'created_by',
+    'updated_by',
   ],
   'category_budgets': ['effective_from'],
   'user_categories': <String>[],

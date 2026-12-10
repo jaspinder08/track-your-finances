@@ -81,7 +81,14 @@ Map<String, Object?> _migrateV7ToV8(Map<String, Object?> payload) {
   final entries = [
     for (final row in rawTables['entries'] as List)
       if (row is Map<String, Object?>)
-        {...row, 'repeat_times': null, 'account': null, 'goal_account': null}
+        {
+          ...row,
+          'repeat_times': null,
+          'account': null,
+          'goal_account': null,
+          'created_by': null,
+          'updated_by': null,
+        }
       else
         row,
   ];

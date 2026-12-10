@@ -13,6 +13,8 @@ import 'core/navigation/page_route.dart';
 import 'database/database_helper.dart';
 import 'features/backup/backup_controller.dart';
 import 'features/backup/restore_coordinator.dart';
+import 'features/couple/data/couple_auth.dart';
+import 'features/couple/data/couple_controller.dart';
 import 'features/notifications/notifications.dart';
 import 'features/onboarding/data/setup_prefs.dart';
 import 'features/sms/sms_scan_screen.dart';
@@ -23,6 +25,15 @@ Future<void> main() async {
   Intl.defaultLocale = 'en_IN';
   await initializeDateFormatting('en_IN');
   final prefs = await SharedPreferences.getInstance();
+  // Couple Mode needs Firebase before the first sync; Personal Mode never
+  // starts it. Offline is fine: Firebase starts without a network.
+  if (prefs.getString(kCoupleWorkspaceId) != null) {
+    try {
+      await FirebaseCoupleAuth.ensureInitialized();
+    } catch (error) {
+      debugPrint('Firebase did not start: $error');
+    }
+  }
   try {
     await RestoreCoordinator.recoverPending(DatabaseHelper.instance, prefs);
   } catch (_) {

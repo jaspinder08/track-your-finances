@@ -30,6 +30,8 @@ class EntryTable {
   static const String colRepeatTimes = 'repeat_times';
   static const String colAccount = 'account';
   static const String colGoalAccount = 'goal_account';
+  static const String colCreatedBy = 'created_by';
+  static const String colUpdatedBy = 'updated_by';
   static const String colSeriesId = 'series_id';
   static const String colIsDeleted = 'is_deleted';
   static const String colSyncStatus = 'sync_status';
@@ -56,6 +58,8 @@ class EntryTable {
       $colRepeatTimes INTEGER CHECK($colRepeatTimes IS NULL OR $colRepeatTimes >= 2),
       $colAccount TEXT,
       $colGoalAccount TEXT,
+      $colCreatedBy TEXT,
+      $colUpdatedBy TEXT,
       $colSeriesId TEXT,
       $colIsDeleted INTEGER NOT NULL DEFAULT 0 CHECK($colIsDeleted IN (0, 1)),
       $colSyncStatus TEXT NOT NULL DEFAULT 'pending_create' CHECK($colSyncStatus IN ('synced', 'pending_create', 'pending_update', 'pending_delete')),
@@ -69,11 +73,14 @@ class EntryTable {
       'ALTER TABLE $tableName ADD COLUMN $colSeriesId TEXT;';
 
   /// v8: series that end (EMIs), an explicit account on income/expense,
-  /// and the account a goal's savings sit in.
+  /// the account a goal's savings sit in, and (Couple Mode) which member
+  /// added and last changed the entry.
   static const v8Columns = [
     (colRepeatTimes, 'ALTER TABLE $tableName ADD COLUMN $colRepeatTimes INTEGER;'),
     (colAccount, 'ALTER TABLE $tableName ADD COLUMN $colAccount TEXT;'),
     (colGoalAccount, 'ALTER TABLE $tableName ADD COLUMN $colGoalAccount TEXT;'),
+    (colCreatedBy, 'ALTER TABLE $tableName ADD COLUMN $colCreatedBy TEXT;'),
+    (colUpdatedBy, 'ALTER TABLE $tableName ADD COLUMN $colUpdatedBy TEXT;'),
   ];
 
   static const String createIndexDate =

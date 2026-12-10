@@ -105,4 +105,7 @@ abstract final class AppIcons {
   static const verifiedUserOutlined = PhosphorIconsRegular.shieldCheck;
   static const visibilityOffOutlined = PhosphorIconsRegular.eyeSlash;
   static const visibilityOutlined = PhosphorIconsRegular.eye;
+  static const shareRounded = PhosphorIconsRegular.shareNetwork;
+  static const syncRounded = PhosphorIconsRegular.arrowsClockwise;
+  static const usersRounded = PhosphorIconsRegular.users;
 }

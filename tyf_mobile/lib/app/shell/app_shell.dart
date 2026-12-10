@@ -19,6 +19,7 @@ import '../../features/analytics/analytics_screen.dart';
 import '../../features/analytics/forecast_screen.dart';
 import '../../features/account/data/google_account_service.dart';
 import '../../features/backup/backup_controller.dart';
+import '../../features/couple/data/sync_service.dart';
 import '../../features/transactions/screens/add_transaction_screen.dart';
 import 'profile_menu_screen.dart';
 import '../../features/sms/data/pending_sms.dart';
@@ -66,6 +67,8 @@ class _AppShellState extends ConsumerState<AppShell>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _runBackgroundMaintenance();
+      // Starts syncing in Couple Mode; does nothing in Personal Mode.
+      if (mounted) ref.read(syncProvider.notifier).requestSync();
     });
     // After the v8 update: once entries load, offer the review of old SIPs
     // and card bills (once per launch, until it's done or skipped).
@@ -84,6 +87,8 @@ class _AppShellState extends ConsumerState<AppShell>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       ref.invalidate(pendingSmsCountProvider);
+      // Couple Mode: catch up with the partner's changes.
+      ref.read(syncProvider.notifier).requestSync();
       _runBackgroundMaintenance();
     }
   }

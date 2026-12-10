@@ -1,0 +1,156 @@
+// Security rules for Couple Mode, run against the Firestore emulator.
+// Run: cd firestore-tests && npm install && npm test   (needs Java 11+)
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, test } from 'node:test';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  Timestamp,
+  arrayUnion,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+
+let env;
+const WS = 'ws1';
+const hours = (h) => Timestamp.fromMillis(Date.now() + h * 3600 * 1000);
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-tyf',
+    firestore: { rules: readFileSync('../firestore.rules', 'utf8') },
+  });
+});
+after(() => env.cleanup());
+beforeEach(async () => {
+  await env.clearFirestore();
+  // A workspace of one (Aman) with an unused invite.
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'workspaces', WS), {
+      members: ['a'],
+      names: { a: 'Aman' },
+      createdBy: 'a',
+      createdAt: serverTimestamp(),
+      joinCode: null,
+    });
+    await setDoc(doc(db, 'invites', 'ABCD2345'), {
+      workspaceId: WS,
+      createdBy: 'a',
+      createdAt: serverTimestamp(),
+      expiresAt: hours(48),
+      usedBy: null,
+    });
+    await setDoc(doc(db, 'workspaces', WS, 'records', 'r1'), { x: 1 });
+  });
+});
+
+const as = (uid) => env.authenticatedContext(uid).firestore();
+
+function joinBatch(db, uid, code = 'ABCD2345') {
+  return writeBatch(db)
+    .update(doc(db, 'invites', code), { usedBy: uid, usedAt: serverTimestamp() })
+    .update(doc(db, 'workspaces', WS), {
+      members: arrayUnion(uid),
+      [`names.${uid}`]: uid.toUpperCase(),
+      joinCode: code,
+    });
+}
+
+test('strangers and signed-out users see nothing', async () => {
+  await assertFails(getDoc(doc(as('z'), 'workspaces', WS)));
+  await assertFails(getDoc(doc(as('z'), 'workspaces', WS, 'records', 'r1')));
+  await assertFails(
+    getDoc(doc(env.unauthenticatedContext().firestore(), 'invites', 'ABCD2345')),
+  );
+});
+
+test('a member reads and writes shared records', async () => {
+  await assertSucceeds(getDoc(doc(as('a'), 'workspaces', WS, 'records', 'r1')));
+  await assertSucceeds(setDoc(doc(as('a'), 'workspaces', WS, 'records', 'r2'), { y: 2 }));
+});
+
+test('a partner joins with a valid invite, then sees the records', async () => {
+  await assertSucceeds(joinBatch(as('b'), 'b').commit());
+  await assertSucceeds(getDoc(doc(as('b'), 'workspaces', WS, 'records', 'r1')));
+});
+
+test('joining without using the invite in the same write is refused', async () => {
+  const db = as('b');
+  await assertFails(
+    updateDoc(doc(db, 'workspaces', WS), {
+      members: arrayUnion('b'),
+      'names.b': 'B',
+      joinCode: 'ABCD2345',
+    }),
+  );
+});
+
+test('a used invite cannot let a third person in', async () => {
+  await assertSucceeds(joinBatch(as('b'), 'b').commit());
+  await assertFails(joinBatch(as('c'), 'c').commit());
+});
+
+test('a workspace of two refuses even a fresh invite', async () => {
+  await assertSucceeds(joinBatch(as('b'), 'b').commit());
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), 'invites', 'WXYZ6789'), {
+      workspaceId: WS,
+      createdBy: 'a',
+      createdAt: serverTimestamp(),
+      expiresAt: hours(48),
+      usedBy: null,
+    }),
+  );
+  await assertFails(joinBatch(as('c'), 'c', 'WXYZ6789').commit());
+});
+
+test('members cannot create invites once the workspace is full', async () => {
+  await assertSucceeds(joinBatch(as('b'), 'b').commit());
+  await assertFails(
+    setDoc(doc(as('a'), 'invites', 'QRST2345'), {
+      workspaceId: WS,
+      createdBy: 'a',
+      createdAt: serverTimestamp(),
+      expiresAt: hours(24),
+      usedBy: null,
+    }),
+  );
+});
+
+test('an expired invite is refused', async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    updateDoc(doc(ctx.firestore(), 'invites', 'ABCD2345'), { expiresAt: hours(-1) }),
+  );
+  await assertFails(joinBatch(as('b'), 'b').commit());
+});
+
+test('invites cannot last longer than 48 hours', async () => {
+  await assertFails(
+    setDoc(doc(as('a'), 'invites', 'LONG2345'), {
+      workspaceId: WS,
+      createdBy: 'a',
+      createdAt: serverTimestamp(),
+      expiresAt: hours(24 * 30),
+      usedBy: null,
+    }),
+  );
+});
+
+test('you can leave, but cannot remove your partner', async () => {
+  await assertSucceeds(joinBatch(as('b'), 'b').commit());
+  await assertFails(
+    updateDoc(doc(as('a'), 'workspaces', WS), { members: ['a'], names: { a: 'Aman' } }),
+  );
+  await assertSucceeds(
+    updateDoc(doc(as('b'), 'workspaces', WS), { members: ['a'], names: { a: 'Aman' } }),
+  );
+  await assertFails(getDoc(doc(as('b'), 'workspaces', WS, 'records', 'r1')));
+});
