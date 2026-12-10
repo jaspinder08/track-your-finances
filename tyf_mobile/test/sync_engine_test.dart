@@ -151,4 +151,37 @@ void main() {
     final report = await a.engine.sync();
     expect(report.pushed, 0);
   });
+
+  test('share from today keeps older entries on this phone', () async {
+    final old = await a.entries.add(
+      EntryDraft(
+        type: EntryType.expense,
+        amountPaise: 100,
+        date: DateTime(2026, 1, 1),
+      ),
+    );
+    final recent = await a.entries.add(
+      EntryDraft(
+        type: EntryType.expense,
+        amountPaise: 200,
+        date: DateTime(2026, 12, 10),
+      ),
+    );
+    final engine = SyncEngine(
+      helper: a.helper,
+      store: store,
+      uid: 'a',
+      readCursor: () => null,
+      writeCursor: (_) async {},
+      shareFrom: DateTime(2026, 12, 10),
+    );
+    await engine.push(all: true);
+    final ids = {for (final r in store.all) r.id};
+    expect(ids, contains(recent.id));
+    expect(ids, isNot(contains(old.id)));
+    // Later edits to the old entry stay private too.
+    await a.entries.update(old, old.data.copyWith(category: 'Food'));
+    await engine.push();
+    expect({for (final r in store.all) r.id}, isNot(contains(old.id)));
+  });
 }

@@ -167,7 +167,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New budget'), findsNothing);
-    expect(find.text('Category Budgets'), findsOneWidget);
+    expect(find.text('Budgeted Categories'), findsOneWidget);
     expect(find.text('₹4,500 of ₹5,000'), findsOneWidget);
     expect(find.text('Almost there'), findsOneWidget); // 90% used
     expect(find.text('₹500'), findsWidgets); // left
@@ -226,6 +226,11 @@ void main() {
     expect(find.text('Net Savings'), findsWidgets);
     expect(find.text('₹30,000'), findsWidgets);
     expect(find.text('Spending by Category'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Income vs Expense'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Income vs Expense'), findsOneWidget);
 
     await tester.ensureVisible(find.byTooltip('See Home entries'));
@@ -378,9 +383,12 @@ void main() {
     await tester.scrollUntilVisible(find.text('Pets'), 300, scrollable: list);
     expect(find.text('Pets'), findsOneWidget);
 
-    // The add sheet now offers the new category.
-    await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    // The add sheet now offers the new category. Categories opens from
+    // Profile, so go back until the main screen's + is showing.
+    while (find.byTooltip('Add transaction').evaluate().isEmpty) {
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pumpAndSettle();
+    }
     await tester.tap(find.byTooltip('Add transaction'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Category').first);

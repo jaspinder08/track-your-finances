@@ -264,4 +264,28 @@ void main() {
       );
     });
   });
+
+  test('balances from a start date skip older entries', () {
+    final old = Entry(
+      id: 'old',
+      data: EntryDraft(
+        type: EntryType.expense,
+        amountPaise: 500,
+        date: DateTime(2026, 11, 1),
+        paymentMethod: 'Cash',
+      ),
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    final opened = [
+      Account.defaults.first.copyWith(openingBalancePaise: 1000),
+    ];
+    final now = DateTime(2026, 12, 10);
+    expect(accountBalances([old], now, list: opened)['Cash'], 500);
+    expect(
+      accountBalances([old], now, list: opened, from: DateTime(2026, 12, 10))[
+        'Cash'],
+      1000,
+    );
+  });
 }

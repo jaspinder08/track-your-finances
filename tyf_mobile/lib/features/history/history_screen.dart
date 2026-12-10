@@ -6,6 +6,7 @@ import '../../app/theme/app_theme.dart';
 import '../../core/design/design.dart';
 import '../../core/utils/money.dart';
 import '../accounts/data/account_balances.dart';
+import '../analytics/widgets/analytics_money_cards.dart' show MemberSwitch;
 import '../couple/data/members.dart';
 import '../transactions/screens/add_transaction_screen.dart';
 import '../categories/data/category_repository.dart';
@@ -31,7 +32,8 @@ class HistoryFilter {
   });
   final String query;
 
-  /// Couple Mode: only entries this member recorded.
+  /// Couple Mode: only this member's money (their accounts, plus joint
+  /// entries they recorded).
   final String? member;
   final Members members;
   final EntryType? type;
@@ -55,7 +57,7 @@ class HistoryFilter {
   bool matches(Entry e) {
     if (e.isDeleted || e.type == EntryType.goal) return false;
     if (type != null && e.type != type) return false;
-    if (member != null && !members.isBy(e.createdBy, member!)) return false;
+    if (member != null && !members.belongs(e, member!)) return false;
     if (category != null && e.data.category != category) return false;
     if (account != null && !entryTouches(e, account!)) return false;
     if (paymentMethod != null &&
@@ -340,24 +342,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  for (final (label, id) in [
-                    ('Everyone', null),
-                    ('Mine', members.me),
-                    (
-                      members.names[members.partner] ?? 'Partner',
-                      members.partner,
-                    ),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _filter.member == id,
-                      onSelected: (_) =>
-                          _set(member: id, clearMember: id == null),
-                    ),
-                ],
+              child: MemberSwitch(
+                value: _filter.member,
+                onChanged: (id) => _set(member: id, clearMember: id == null),
               ),
             ),
           ),

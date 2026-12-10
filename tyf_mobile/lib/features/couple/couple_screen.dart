@@ -9,6 +9,7 @@ import '../../core/utils/errors.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../account/data/account.dart';
 import '../backup/backup_controller.dart';
+import '../transactions/data/entry_repository.dart';
 import 'data/couple_controller.dart';
 import 'data/sync_service.dart';
 import 'data/workspace.dart';
@@ -179,8 +180,46 @@ Future<bool> _explainSignIn(
   return ok == true;
 }
 
+/// Before the first invite: share everything so far, or only from today.
+/// Null if cancelled. Not asked when there's nothing recorded yet.
+Future<bool?> _askShareHistory(BuildContext context, WidgetRef ref) async {
+  final entries = ref.read(entriesProvider).value ?? const [];
+  if (entries.isEmpty) return true;
+  return showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: const Text('What should your partner see?'),
+      content: const Text(
+        'All history shares every entry you’ve recorded so far.\n\n'
+        'From today keeps your older entries on this phone only. Your '
+        'account balances carry over, so both of you see the same totals.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(d),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(d, false),
+          child: const Text('From today'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(d, true),
+          child: const Text('All history'),
+        ),
+      ],
+    ),
+  );
+}
+
 Future<void> _invite(BuildContext context, WidgetRef ref) async {
   final wasCouple = ref.read(coupleProvider).isCouple;
+  var shareHistory = true;
+  if (!wasCouple) {
+    final choice = await _askShareHistory(context, ref);
+    if (choice == null || !context.mounted) return;
+    shareHistory = choice;
+  }
   if (ref.read(coupleAuthProvider).uid == null &&
       !await _explainSignIn(context, joining: false)) {
     return;
@@ -189,7 +228,7 @@ Future<void> _invite(BuildContext context, WidgetRef ref) async {
   try {
     final invite = await ref
         .read(coupleProvider.notifier)
-        .invite(name: _myName(ref));
+        .invite(name: _myName(ref), shareHistory: shareHistory);
     if (invite == null || !context.mounted) return;
     // A new workspace starts with everything on this phone.
     if (!wasCouple) {

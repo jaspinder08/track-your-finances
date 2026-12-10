@@ -56,7 +56,9 @@ class AppButton extends StatelessWidget {
             children: [
               Icon(icon, size: 18),
               const SizedBox(width: AppSpace.sm),
-              Text(label),
+              // Long labels on narrow screens end in "…" instead of
+              // overflowing the button.
+              Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           );
 

@@ -131,8 +131,13 @@ final accountsNotifierProvider =
 
 /// The household's accounts, or the defaults while loading (or if loading
 /// fails), so screens and balances always have a list to show.
-final accountsProvider = Provider<List<Account>>(
-  (ref) => ref.watch(accountsNotifierProvider).value ?? Account.defaults,
+///
+/// A selection of the notifier rather than a provider of its own: a
+/// derived provider that first loads while a screen is covered gets
+/// refreshed mid-frame when that screen comes back, which Riverpod reports
+/// as an error.
+final accountsProvider = accountsNotifierProvider.select(
+  (s) => s.value ?? Account.defaults,
 );
 
 class AccountsNotifier extends AsyncNotifier<List<Account>> {

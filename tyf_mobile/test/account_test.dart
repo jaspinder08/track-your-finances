@@ -113,6 +113,12 @@ void main() {
 
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
+    // Tests have no file storage, so the backup check can't finish and
+    // offers to start fresh.
+    if (find.text('Continue as new').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Continue as new'));
+      await tester.pumpAndSettle();
+    }
 
     await tester.enterText(find.byType(TextField), 'Jassi');
     await tester.pump();

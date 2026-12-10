@@ -12,8 +12,16 @@ import '../data/analytics_data.dart';
 /// a compact savings-rate indicator (without forcing negative/zero-income
 /// into a circular ring), and connected Income & Expenses sub-tiles.
 class AnalyticsFinancialSummaryCard extends StatelessWidget {
-  const AnalyticsFinancialSummaryCard({super.key, required this.data});
+  const AnalyticsFinancialSummaryCard({
+    super.key,
+    required this.data,
+    this.investedPaise = 0,
+  });
   final AnalyticsData data;
+
+  /// Moved into investment accounts in the period (SIPs). A transfer, so
+  /// it's shown as a note under the totals, not as spending.
+  final int investedPaise;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +180,14 @@ class AnalyticsFinancialSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (investedPaise > 0) ...[
+            const SizedBox(height: AppSpace.md),
+            Text(
+              '${Money.format(investedPaise)} moved into investments, not '
+              'counted as spending',
+              style: theme.textTheme.labelSmall?.copyWith(color: dim),
+            ),
+          ],
         ],
       ),
     );

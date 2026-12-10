@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/theme_controller.dart';
 import '../../../core/utils/errors.dart';
 import '../../../database/database_helper.dart';
+import '../../accounts/data/account_balances.dart';
 import '../../accounts/data/account_repository.dart';
 import '../../budgets/data/budget_repository.dart';
 import '../../categories/data/category_repository.dart';
@@ -36,6 +37,7 @@ final syncEngineProvider = Provider<SyncEngine?>((ref) {
     helper: DatabaseHelper.instance,
     store: store,
     uid: s.uid!,
+    shareFrom: balancesFrom(prefs),
     readCursor: () => prefs?.getInt(key),
     writeCursor: (c) async {
       if (c == null) {

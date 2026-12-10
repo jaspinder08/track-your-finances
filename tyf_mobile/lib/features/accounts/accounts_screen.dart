@@ -33,6 +33,7 @@ class AccountsScreen extends ConsumerWidget {
     final list = ref.watch(accountsProvider);
     final total = ref.watch(totalBalanceProvider);
     final pending = ref.watch(pendingReclassificationsProvider).length;
+    final members = ref.watch(membersProvider);
     final hidden = ref.watch(hideBalanceProvider);
     final balanceText = hidden
         ? '₹ • • • • •'
@@ -123,6 +124,11 @@ class AccountsScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 10),
+          ],
+          // Couple Mode: whose money is where.
+          if (members.shared) ...[
+            _OwnerTotals(list: list, balances: balances, members: members),
             const SizedBox(height: 10),
           ],
           for (final (i, a) in list.indexed) ...[
@@ -339,5 +345,72 @@ class _AccountTile extends ConsumerWidget {
       DateTime.now(),
     );
     if (draft != null) await ref.read(entriesProvider.notifier).add(draft);
+  }
+}
+
+/// Yours / partner's / joint balances, from each account's "Belongs to".
+class _OwnerTotals extends ConsumerWidget {
+  const _OwnerTotals({
+    required this.list,
+    required this.balances,
+    required this.members,
+  });
+  final List<Account> list;
+  final Map<String, int> balances;
+  final Members members;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final hidden = ref.watch(hideBalanceProvider);
+    int sum(bool Function(Account) test) => list
+        .where(test)
+        .fold(0, (s, a) => s + (balances[a.name] ?? 0));
+    final cols = [
+      ('Yours', sum((a) => a.owner == members.me)),
+      (
+        members.names[members.partner] ?? 'Partner',
+        sum((a) => a.owner != null && a.owner != members.me),
+      ),
+      ('Joint', sum((a) => a.owner == null)),
+    ];
+    return AppCard(
+      radius: AppTheme.radius,
+      showShadow: false,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          for (final (label, paise) in cols)
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    hidden
+                        ? '₹ •••'
+                        : '${paise < 0 ? '−' : ''}${Money.format(paise.abs())}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

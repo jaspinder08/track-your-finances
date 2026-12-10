@@ -2,17 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../budgets/data/budget_repository.dart';
 import '../transactions/data/entry_repository.dart';
+import '../../app/theme/theme_controller.dart';
+import '../accounts/data/account_balances.dart';
+import '../accounts/data/account_repository.dart';
+import 'services/cash_flow_forecast.dart';
 import 'services/forecast_engine.dart';
 import 'services/historical_comparison_engine.dart';
 import 'widgets/analytics_forecast_cards.dart';
+import 'widgets/forecast_year_cards.dart';
 
-/// Dedicated Forecast page showing current-month spending projections,
-/// daily budget allowance, spending pace, and upcoming commitments.
-/// Does not display historical reporting-period controls.
+/// Forecast: the next 12 months (money left each month, a typical month,
+/// changes ahead, payments due, "Can we afford it?"), then this month's
+/// spending projection, daily allowance and pace.
 class ForecastScreen extends ConsumerWidget {
   const ForecastScreen({super.key, this.onConfigureBudget});
 
@@ -42,6 +48,12 @@ class ForecastScreen extends ConsumerWidget {
               allBudgets,
               now: now,
             );
+            final year = CashFlowForecast.compute(
+              entries: entries,
+              accounts: ref.watch(accountsProvider),
+              now: now,
+              balancesFrom: balancesFrom(ref.watch(sharedPreferencesProvider)),
+            );
             final forecast = ForecastEngine.compute(
               entries: entries,
               budgets: allBudgets,
@@ -64,8 +76,28 @@ class ForecastScreen extends ConsumerWidget {
                   MediaQuery.paddingOf(context).bottom + AppSpace.xl,
                 ),
                 children: [
+                  FadeSlideIn(child: YearForecastCard(forecast: year)),
+                  const SizedBox(height: AppSpace.md),
+                  AppButton(
+                    label: 'Can we afford it?',
+                    icon: AppIcons.walletRounded,
+                    variant: AppButtonVariant.tonal,
+                    onPressed: () => showAffordSheet(context, year),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  FadeSlideIn(index: 1, child: Next30DaysCard(forecast: year)),
+                  const SizedBox(height: AppSpace.md),
+                  FadeSlideIn(index: 2, child: TypicalMonthCard(forecast: year)),
+                  if (year.events.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.md),
+                    FadeSlideIn(
+                      index: 3,
+                      child: ChangesAheadCard(forecast: year),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpace.xl),
                   Text(
-                    'Current period · ${DateFormat('MMMM yyyy').format(now)}',
+                    'This month · ${DateFormat('MMMM yyyy').format(now)}',
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -95,11 +127,7 @@ class ForecastScreen extends ConsumerWidget {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: AppSpace.md),
-                  FadeSlideIn(
-                    index: 3,
-                    child: UpcomingCommitmentsCard(forecast: forecast),
-                  ),
+
                 ],
               ),
             );

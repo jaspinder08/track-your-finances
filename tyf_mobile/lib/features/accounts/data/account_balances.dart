@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../app/theme/theme_controller.dart';
 
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
@@ -21,6 +24,7 @@ Map<String, int> accountBalances(
   List<Entry> entries,
   DateTime now, {
   List<Account>? list,
+  DateTime? from,
 }) {
   final end = DateTime(now.year, now.month, now.day + 1);
   final out = {
@@ -33,6 +37,9 @@ Map<String, int> accountBalances(
 
   for (final e in entries) {
     if (e.isDeleted || !e.date.isBefore(end)) continue;
+    // Sharing started "from today": older entries are already counted in
+    // the opening balances, and only this phone has them.
+    if (from != null && e.date.isBefore(from)) continue;
     final d = e.data;
     switch (e.type) {
       case EntryType.income:
@@ -57,11 +64,22 @@ bool entryTouches(Entry e, String account) => switch (e.type) {
   EntryType.goal => e.data.goalAccount == account,
 };
 
+/// Set when sharing started "from today": balances count entries from this
+/// day on, on top of opening balances taken on that day.
+const kBalancesFrom = 'balances_from';
+
+/// [kBalancesFrom] as a date, or null.
+DateTime? balancesFrom(SharedPreferences? prefs) {
+  final raw = prefs?.getString(kBalancesFrom);
+  return raw == null ? null : DateTime.tryParse(raw);
+}
+
 final accountBalancesProvider = Provider<Map<String, int>>(
   (ref) => accountBalances(
     ref.watch(entriesProvider).value ?? const [],
     DateTime.now(),
     list: ref.watch(accountsProvider),
+    from: balancesFrom(ref.watch(sharedPreferencesProvider)),
   ),
 );
 
@@ -142,13 +160,24 @@ MoneySummary summarizeMoney(
   );
 }
 
-final moneySummaryProvider = Provider<MoneySummary>(
-  (ref) => summarizeMoney(
-    ref.watch(accountBalancesProvider),
-    ref.watch(accountsProvider),
-    ref.watch(entriesProvider).value ?? const [],
-  ),
-);
+/// Reads entries and accounts directly (not through
+/// [accountBalancesProvider]): a provider that watches both a source and
+/// another provider built on that source makes Riverpod refresh it during
+/// a frame, which it reports as an error.
+final moneySummaryProvider = Provider<MoneySummary>((ref) {
+  final entries = ref.watch(entriesProvider).value ?? const <Entry>[];
+  final list = ref.watch(accountsProvider);
+  return summarizeMoney(
+    accountBalances(
+      entries,
+      DateTime.now(),
+      list: list,
+      from: balancesFrom(ref.watch(sharedPreferencesProvider)),
+    ),
+    list,
+    entries,
+  );
+});
 
 /// The header's balance pill and the Accounts page total: spending money
 /// (cash, bank, savings, wallet and card balances), minus goal money. With

@@ -5,8 +5,10 @@ import 'package:intl/intl.dart';
 
 import '../../../core/design/app_icons.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../app/theme/theme_controller.dart';
 import '../../accounts/data/account_balances.dart';
 import '../../accounts/data/account_repository.dart';
+import '../../couple/data/members.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
@@ -33,6 +35,36 @@ class SelectedMonthNotifier extends Notifier<DateTime> {
 final selectedMonthProvider = NotifierProvider<SelectedMonthNotifier, DateTime>(
   SelectedMonthNotifier.new,
 );
+
+/// Couple Mode: whose entries the calendar shows (a member id, or null for
+/// everyone).
+class CalendarMemberNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? member) => state = member;
+}
+
+final calendarMemberProvider =
+    NotifierProvider<CalendarMemberNotifier, String?>(
+      CalendarMemberNotifier.new,
+    );
+
+/// [byDay] with only [member]'s entries (all of them when null or not
+/// sharing).
+Map<DateTime, List<Entry>> entriesOfMember(
+  Map<DateTime, List<Entry>> byDay,
+  Members members,
+  String? member,
+) {
+  if (member == null || !members.shared) return byDay;
+  return {
+    for (final d in byDay.entries)
+      d.key: [
+        for (final e in d.value)
+          if (members.belongs(e, member)) e,
+      ],
+  };
+}
 
 /// Precomputed monthly presentation data for [CalendarScreen].
 @immutable
@@ -75,7 +107,11 @@ int computeActivityStreak(Map<DateTime, List<Entry>> byDay, DateTime today) {
 final calendarMonthSummaryProvider = Provider<CalendarMonthSummary>((ref) {
   final month = ref.watch(selectedMonthProvider);
   final entries = ref.watch(entriesProvider).value ?? const <Entry>[];
-  final byDay = ref.watch(entriesByDayProvider);
+  final byDay = entriesOfMember(
+    ref.watch(entriesByDayProvider),
+    ref.watch(membersProvider),
+    ref.watch(calendarMemberProvider),
+  );
   final today = DateUtils.dateOnly(DateTime.now());
 
   final isCurrentMonth = month.year == today.year && month.month == today.month;
@@ -86,7 +122,12 @@ final calendarMonthSummaryProvider = Provider<CalendarMonthSummary>((ref) {
   // Same rule as the header's balance: spending money minus card due and
   // goal money; investments and loans aren't counted.
   final m = summarizeMoney(
-    accountBalances(entries, asOf, list: accountList),
+    accountBalances(
+      entries,
+      asOf,
+      list: accountList,
+      from: balancesFrom(ref.watch(sharedPreferencesProvider)),
+    ),
     accountList,
     entries,
   );
@@ -152,7 +193,13 @@ class DaySummary {
 }
 
 final daySummaryProvider = Provider.family<DaySummary, DateTime>((ref, day) {
-  final entries = ref.watch(entriesByDayProvider)[day] ?? const <Entry>[];
+  final entries =
+      entriesOfMember(
+        ref.watch(entriesByDayProvider),
+        ref.watch(membersProvider),
+        ref.watch(calendarMemberProvider),
+      )[day] ??
+      const <Entry>[];
   final spent = entries
       .where((e) => e.type == EntryType.expense)
       .fold(0, (s, e) => s + e.amountPaise);

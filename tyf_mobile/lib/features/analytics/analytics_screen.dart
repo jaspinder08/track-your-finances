@@ -15,6 +15,9 @@ import 'services/historical_comparison_engine.dart';
 import 'widgets/analytics_breakdown_cards.dart';
 import 'widgets/analytics_chart_cards.dart';
 import 'widgets/analytics_history_cards.dart';
+import 'widgets/analytics_money_cards.dart';
+import '../accounts/data/account_repository.dart';
+import '../couple/data/members.dart';
 import 'widgets/analytics_period_header.dart';
 import 'widgets/analytics_summary_cards.dart';
 
@@ -34,6 +37,9 @@ class AnalyticsScreen extends ConsumerStatefulWidget {
 
 class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   var _period = AnalyticsPeriod.monthly;
+
+  /// Couple Mode filter: a member id, or null for everyone.
+  String? _member;
   late DateTime _selectedMonth = DateTime(
     DateTime.now().year,
     DateTime.now().month,
@@ -127,7 +133,16 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           ),
         ],
       ),
-      data: (entries) {
+      data: (all) {
+        // Couple Mode: Everyone, Mine or the partner's entries.
+        final members = ref.watch(membersProvider);
+        final member = members.shared ? _member : null;
+        final entries = member == null
+            ? all
+            : [
+                for (final e in all)
+                  if (members.belongs(e, member)) e,
+              ];
         final years = AnalyticsData.availableYears(entries);
         final data = AnalyticsData.compute(
           entries,
@@ -194,9 +209,34 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               ),
               sliver: SliverList.list(
                 children: [
+                  if (members.shared) ...[
+                    MemberSwitch(
+                      value: member,
+                      onChanged: (m) => setState(() => _member = m),
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                  ],
                   // 3. Financial summary
-                  FadeSlideIn(child: AnalyticsFinancialSummaryCard(data: data)),
+                  FadeSlideIn(
+                    child: AnalyticsFinancialSummaryCard(
+                      data: data,
+                      investedPaise: investedBetween(
+                        entries,
+                        ref.watch(accountsProvider),
+                        data.rangeStart,
+                        data.effectiveEndInclusive,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpace.md),
+                  // Balances as of today (household-wide).
+                  const NetWorthPanel(),
+                  if (member == null)
+                    WhoSpentCard(
+                      entries: all,
+                      start: data.rangeStart,
+                      end: data.effectiveEndInclusive,
+                    ),
 
                   // 4. Interactive historical financial graph
                   FadeSlideIn(

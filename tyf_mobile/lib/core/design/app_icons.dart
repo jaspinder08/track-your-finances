@@ -110,4 +110,5 @@ abstract final class AppIcons {
   static const usersRounded = PhosphorIconsRegular.users;
   static const homeOutlined = PhosphorIconsRegular.house;
   static const keyOutlined = PhosphorIconsRegular.key;
+  static const walletRounded = PhosphorIconsRegular.wallet;
 }

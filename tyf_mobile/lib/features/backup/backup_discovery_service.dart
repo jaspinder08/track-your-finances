@@ -127,15 +127,9 @@ class BackupDiscoveryService {
               ),
             ) ??
             0;
-        final catCount =
-            Sqflite.firstIntValue(
-              await db.rawQuery(
-                'SELECT COUNT(*) FROM user_categories WHERE is_deleted = 0',
-              ),
-            ) ??
-            0;
-        hasExistingLiveData =
-            existingLiveEntryCount > 0 || budgetCount > 0 || catCount > 0;
+        // Categories aren't counted: TYF fills in the default list on
+        // first launch, so a brand-new install would look like it had data.
+        hasExistingLiveData = existingLiveEntryCount > 0 || budgetCount > 0;
       } catch (_) {
         // Database may not have tables yet on a brand-new install before init.
       }

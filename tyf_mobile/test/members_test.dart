@@ -37,4 +37,29 @@ void main() {
     expect(ids('a'), ['1', '3']);
     expect(ids('b'), ['2']);
   });
+
+  test('Mine means money from my accounts; joint counts for the recorder', () {
+    const m = Members(
+      me: 'a',
+      names: {'a': 'Aman', 'b': 'Bani'},
+      owners: {'HDFC': 'a', 'SBI': 'b', 'Joint': null},
+    );
+    Entry paid(String account, String by) => Entry(
+      id: '$account-$by',
+      data: EntryDraft(
+        type: EntryType.expense,
+        amountPaise: 100,
+        date: DateTime(2026, 12, 1),
+        account: account,
+      ),
+      createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+      createdBy: by,
+    );
+    // Bani recorded it, but it came out of my account: mine.
+    expect(m.belongs(paid('HDFC', 'b'), 'a'), isTrue);
+    expect(m.belongs(paid('SBI', 'a'), 'a'), isFalse);
+    expect(m.belongs(paid('Joint', 'a'), 'a'), isTrue);
+    expect(m.belongs(paid('Joint', 'b'), 'a'), isFalse);
+  });
 }

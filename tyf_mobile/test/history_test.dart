@@ -78,10 +78,12 @@ void main() {
     () async {
       final repo = InMemoryEntryRepository();
       final c = ProviderContainer(
-        accountRepositoryProvider.overrideWithValue(
-          InMemoryAccountRepository(),
-        ),
-        overrides: [entryRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
+          entryRepositoryProvider.overrideWithValue(repo),
+        ],
       );
       addTearDown(c.dispose);
       final n = c.read(entriesProvider.notifier);

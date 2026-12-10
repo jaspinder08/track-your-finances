@@ -62,7 +62,12 @@ class SyncEngine {
     required this.uid,
     required this.readCursor,
     required this.writeCursor,
+    this.shareFrom,
   });
+
+  /// Entries dated before this day stay on this phone ("Share from
+  /// today"). Null shares everything.
+  final DateTime? shareFrom;
 
   final DatabaseHelper helper;
   final RecordStore store;
@@ -96,9 +101,16 @@ class SyncEngine {
     final db = await helper.database;
     final out = <SyncRecord>[];
     for (final t in tables) {
+      final from = t == EntryTable.tableName && shareFrom != null
+          ? _day(shareFrom!)
+          : null;
       final rows = await db.query(
         t,
-        where: all ? null : "$_status != 'synced'",
+        where: [
+          if (!all) "$_status != 'synced'",
+          if (from != null) '${EntryTable.colEntryDate} >= ?',
+        ].join(' AND ').ifEmptyNull,
+        whereArgs: from == null ? null : [from],
       );
       for (final r in rows) {
         final row = Map<String, Object?>.of(r)..remove(_status);
@@ -273,6 +285,11 @@ class SyncEngine {
   static bool _same(Map<String, Object?> local, Map<String, Object?> remote) =>
       remote.entries.every((e) => local[e.key] == e.value);
 
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-'
+      '${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
   /// To the millisecond, which is what the cloud keeps.
   static DateTime _time(Object? iso) => DateTime.fromMillisecondsSinceEpoch(
     (iso is String ? DateTime.tryParse(iso) : null)?.millisecondsSinceEpoch ??
@@ -305,4 +322,8 @@ class InMemoryRecordStore implements RecordStore {
     ];
     return (out, _clock);
   }
+}
+
+extension on String {
+  String? get ifEmptyNull => isEmpty ? null : this;
 }

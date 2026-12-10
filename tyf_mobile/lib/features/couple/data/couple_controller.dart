@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme_controller.dart';
 import '../../account/data/google_account_service.dart';
+import '../../accounts/data/account_balances.dart';
+import '../../accounts/data/account_repository.dart';
+import '../../transactions/data/entry_repository.dart';
 import 'couple_auth.dart';
 import 'workspace.dart';
 import 'workspace_remote.dart';
@@ -90,7 +93,12 @@ class CoupleController extends Notifier<CoupleState> {
 
   /// Makes your workspace (if you don't have one) and an invite code for
   /// your partner. Null if sign-in was cancelled.
-  Future<Invite?> invite({required String name}) => _busy(() async {
+  ///
+  /// [shareHistory] false ("Share from today"): entries before today stay
+  /// on this phone. Each account's opening balance moves to today so
+  /// balances still add up on both phones.
+  Future<Invite?> invite({required String name, bool shareHistory = true}) =>
+      _busy(() async {
     final uid = await _signIn();
     if (uid == null) return null;
     var ws = state.isCouple
@@ -98,10 +106,38 @@ class CoupleController extends Notifier<CoupleState> {
         : null;
     if (ws == null) {
       ws = await _remote.create(uid: uid, name: name);
+      if (!shareHistory) await _startBalancesToday();
       await _save(ws.id, uid);
     }
     return _remote.createInvite(workspace: ws, uid: uid);
   });
+
+  /// Opening balance of every account := its balance at the end of
+  /// yesterday; from then on only entries from today count.
+  Future<void> _startBalancesToday() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final entries = await ref.read(entriesProvider.future);
+    final accounts = await ref.read(accountsNotifierProvider.future);
+    final before = accountBalances(
+      entries,
+      today.subtract(const Duration(days: 1)),
+      list: accounts,
+      from: balancesFrom(prefs),
+    );
+    final notifier = ref.read(accountsNotifierProvider.notifier);
+    for (final a in accounts) {
+      final opening = before[a.name] ?? a.openingBalancePaise;
+      if (opening != a.openingBalancePaise) {
+        await notifier.save(a.copyWith(openingBalancePaise: opening));
+      }
+    }
+    await prefs?.setString(
+      kBalancesFrom,
+      today.toIso8601String().substring(0, 10),
+    );
+  }
 
   /// Joins your partner's workspace with their code. Null if sign-in was
   /// cancelled; throws [JoinException] with a reason otherwise.

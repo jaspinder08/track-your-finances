@@ -11,6 +11,10 @@ import '../../../core/utils/money.dart';
 import '../../transactions/data/entry.dart';
 import '../../transactions/data/entry_repository.dart';
 import '../../transactions/data/transaction_options.dart';
+import '../../accounts/data/account_repository.dart';
+import '../../analytics/services/cash_flow_forecast.dart';
+import '../../analytics/widgets/analytics_money_cards.dart' show MemberSwitch;
+import '../../couple/data/members.dart';
 import '../data/calendar_month_provider.dart';
 import '../widgets/day_entries_sheet.dart';
 import '../../../core/design/palette.dart';
@@ -42,7 +46,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final scheme = theme.colorScheme;
     final light = scheme.isLight;
     final summary = ref.watch(calendarMonthSummaryProvider);
-    final byDay = ref.watch(entriesByDayProvider);
+    final members = ref.watch(membersProvider);
+    final member = ref.watch(calendarMemberProvider);
+    final byDay = entriesOfMember(
+      ref.watch(entriesByDayProvider),
+      members,
+      member,
+    );
 
     final month = summary.month;
     final today = summary.today;
@@ -50,6 +60,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final days = summary.days;
     final maxDayExpense = summary.maxDayExpense;
     final rows = (days.length / 7).ceil();
+
+    // Repeating payments still to come on the visible days.
+    final plannedOut = <DateTime, int>{};
+    for (final p in CashFlowForecast.plannedItems(
+      entries: ref.watch(entriesProvider).value ?? const <Entry>[],
+      accounts: ref.watch(accountsProvider),
+      after: today,
+      before: days.last.add(const Duration(days: 1)),
+    )) {
+      if (p.paise >= 0) continue;
+      final d = DateUtils.dateOnly(p.date);
+      plannedOut[d] = (plannedOut[d] ?? 0) - p.paise;
+    }
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -85,6 +108,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 setState(() => _heatmapOn = !_heatmapOn);
               },
             ),
+            if (members.shared) ...[
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: MemberSwitch(
+                  value: member,
+                  onChanged: ref.read(calendarMemberProvider.notifier).set,
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [
@@ -146,6 +179,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         hasTransfer: entries.any(
                           (e) => e.type == EntryType.transfer,
                         ),
+                        planned: plannedOut[day] ?? 0,
                         onTap: () {
                           HapticFeedback.selectionClick();
                           _open(context, day);
@@ -341,7 +375,11 @@ class _DayCell extends StatelessWidget {
     required this.filter,
     required this.hasTransfer,
     required this.onTap,
+    this.planned = 0,
   });
+
+  /// Repeating payments due this (future) day, e.g. an EMI.
+  final int planned;
   final DateTime day;
   final bool inMonth;
   final bool isToday;
@@ -407,7 +445,8 @@ class _DayCell extends StatelessWidget {
       if (showExpense) 'spent ${Money.format(expense)}',
       if (showIncome) 'earned ${Money.format(income)}',
       if (showTransfer) 'has a transfer',
-      if (!active) 'nothing added',
+      if (planned > 0) 'planned payments ${Money.format(planned)}',
+      if (!active && planned == 0) 'nothing added',
     ].join(', ');
 
     return Semantics(
@@ -465,6 +504,33 @@ class _DayCell extends StatelessWidget {
                   ],
                 ],
               ),
+              if (!active && planned > 0 && filter != _CalendarFilter.income)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          AppIcons.eventRounded,
+                          size: 10,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '−${Money.compact(planned)}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            fontStyle: FontStyle.italic,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               if (active) ...[
                 const SizedBox(height: 2),
                 Flexible(
