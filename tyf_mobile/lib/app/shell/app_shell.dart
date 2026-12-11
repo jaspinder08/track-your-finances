@@ -3,9 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/motion.dart';
+import '../../core/features.dart';
 
-import '../../features/budgets/screens/budgets_screen.dart';
-import '../../features/budgets/widgets/budget_sheet.dart';
 import '../../features/calendar/screens/calendar_screen.dart';
 import '../../core/navigation/page_route.dart';
 import '../../features/accounts/accounts_screen.dart';
@@ -122,23 +121,23 @@ class _AppShellState extends ConsumerState<AppShell>
     super.dispose();
   }
 
+  /// Calendar · Transactions · (+) · Analytics · More. Budgets live in
+  /// Analytics; accounts, goals, sharing and settings in More.
+  static const _analytics = 2;
+  static const _more = 3;
   static const _items = [
     NavItem(
       AppIcons.calendarMonthOutlined,
       AppIcons.calendarMonthOutlined,
       'Calendar',
     ),
-    NavItem(AppIcons.insightsOutlined, AppIcons.insightsOutlined, 'Analytics'),
-    NavItem(
-      AppIcons.pieChartOutlineRounded,
-      AppIcons.pieChartOutlineRounded,
-      'Budgets',
-    ),
     NavItem(
       AppIcons.receiptLongOutlined,
       AppIcons.receiptLongOutlined,
       'Transactions',
     ),
+    NavItem(AppIcons.insightsOutlined, AppIcons.insightsOutlined, 'Analytics'),
+    NavItem(AppIcons.moreHorizRounded, AppIcons.moreHorizRounded, 'More'),
   ];
 
   @override
@@ -146,33 +145,33 @@ class _AppShellState extends ConsumerState<AppShell>
     ref.watch(budgetAlertsProvider); // notifies on budget thresholds
     final showAddHint = ref.watch(addHintProvider);
     final topBar = TopBar(
-      compact: (_index != 1 && _index != 2) && _scrolled[_index],
+      compact: _index != _analytics && _scrolled[_index],
       onScanSms: () async {
         await Navigator.of(
           context,
         ).push(appPageRoute<void>(const SmsScanScreen()));
         if (mounted) ref.invalidate(pendingSmsCountProvider);
       },
-      onProfile: () => Navigator.of(
-        context,
-      ).push(appPageRoute<void>(const ProfileMenuScreen())),
+      onProfile: () => _go(_more),
       onBalance: () => Navigator.of(
         context,
       ).push(appPageRoute<void>(const AccountsScreen())),
       onReports: () => showInsightsSheet(
         context,
-        onOpenReports: () => _go(1),
-        onOpenForecast: () => Navigator.of(context).push(
-          appPageRoute<void>(ForecastScreen(onConfigureBudget: () => _go(2))),
-        ),
-        onOpenBudgets: () => _go(2),
+        onOpenReports: () => _go(_analytics),
+        onOpenForecast: kForecastEnabled
+            ? () => Navigator.of(
+                context,
+              ).push(appPageRoute<void>(const ForecastScreen()))
+            : null,
+        onOpenBudgets: () => _go(_analytics),
       ),
     );
     final pages = [
       const CalendarScreen(),
-      AnalyticsScreen(header: topBar, onOpenBudgets: () => _go(2)),
-      BudgetsScreen(header: topBar),
       const HistoryScreen(asTab: true),
+      AnalyticsScreen(header: topBar),
+      const ProfileMenuScreen(asTab: true),
     ];
     final scaffold = Scaffold(
       extendBody: true, // content scrolls behind the floating nav bar
@@ -180,7 +179,7 @@ class _AppShellState extends ConsumerState<AppShell>
         bottom: false,
         child: Column(
           children: [
-            if (_index != 1 && _index != 2) topBar,
+            if (_index != _analytics) topBar,
             Expanded(
               child: FadeTransition(
                 opacity: CurvedAnimation(
@@ -230,14 +229,9 @@ class _AppShellState extends ConsumerState<AppShell>
         items: _items,
         currentIndex: _index,
         onTap: _go,
-        // + matches the tab: Budgets sets a budget, others add an entry.
         onAdd: () {
           if (showAddHint) ref.read(addHintProvider.notifier).dismiss();
-          if (_index == 2) {
-            showBudgetSheet(context);
-          } else {
-            showAddTransactionScreen(context);
-          }
+          showAddTransactionScreen(context);
         },
       ),
     );

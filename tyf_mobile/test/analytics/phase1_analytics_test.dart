@@ -299,7 +299,7 @@ void main() {
 
   group('Widget tests', () {
     testWidgets(
-      'AnalyticsScreen renders unified view & navigates to ForecastScreen',
+      'AnalyticsScreen switches between Spending and Forecast',
       (tester) async {
         final now = DateTime.now();
         final entries = [
@@ -329,7 +329,10 @@ void main() {
                 (ref) => const CategorySet(expense: [], income: []),
               ),
             ],
-            child: const MaterialApp(home: Scaffold(body: AnalyticsScreen())),
+            child: const MaterialApp(
+              // Off in MVP 1 (kForecastEnabled); built for Pro.
+              home: Scaffold(body: AnalyticsScreen(showForecast: true)),
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -342,22 +345,29 @@ void main() {
         await tester.tap(find.text('Forecast'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(ForecastScreen), findsOneWidget);
-        // The 12-month view comes first; this month's cards follow.
+        // Forecast: this month, the next 12 months, coming up, afford.
+        expect(find.byType(ForecastView), findsOneWidget);
+        expect(find.text('Net Savings'), findsNothing);
+        expect(find.text('This month'), findsOneWidget);
         expect(find.text('Next 12 months'), findsOneWidget);
-        final list = find.byType(Scrollable).last;
-        for (final title in [
-          'End-of-Month Forecast',
-          'Daily Budget Allowance',
-          'Spending Pace',
-        ]) {
-          await tester.scrollUntilVisible(
-            find.text(title),
-            200,
-            scrollable: list,
-          );
-          expect(find.text(title), findsOneWidget);
-        }
+        final list = find.byType(Scrollable).first;
+        await tester.scrollUntilVisible(
+          find.text('Can we afford it?'),
+          200,
+          scrollable: list,
+        );
+        expect(find.text('Can we afford it?'), findsOneWidget);
+
+        // And back to Spending.
+        final spending = find.descendant(
+          of: find.byType(SegmentedButton<bool>),
+          matching: find.text('Spending'),
+        );
+        await tester.scrollUntilVisible(spending, -200, scrollable: list);
+        await tester.tap(spending);
+        await tester.pumpAndSettle();
+        expect(find.text('Net Savings'), findsOneWidget);
+        expect(find.byType(ForecastView), findsNothing);
       },
     );
 

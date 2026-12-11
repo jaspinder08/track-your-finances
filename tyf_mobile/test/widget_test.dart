@@ -37,11 +37,13 @@ void main() {
     expect(find.text('₹0'), findsWidgets);
     expect(find.text('Mon'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Budgets').first);
+    // Calendar · Transactions · Analytics · More; budgets live in Analytics.
+    expect(find.byTooltip('Budgets'), findsNothing);
+    await tester.tap(find.byTooltip('More').first);
     await tester.pumpAndSettle();
-    expect(find.text('No budget for this month'), findsOneWidget);
+    expect(find.text('Savings goals'), findsOneWidget);
 
-    // On other tabs + adds an entry.
+    // + always adds an entry.
     await tester.tap(find.byTooltip('Calendar').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add transaction'));
@@ -112,7 +114,7 @@ void main() {
     expect(find.text('−₹300'), findsWidgets); // list, net, cell
   });
 
-  testWidgets('+ on Budgets sets a budget and the card tracks spending', (
+  testWidgets('Analytics sets a budget and the card tracks spending', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -143,11 +145,20 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Budgets').first);
+    await tester.tap(find.byTooltip('Analytics').first);
     await tester.pumpAndSettle();
-    expect(find.text('No budget for this month'), findsOneWidget);
+    final budgets = find.text('Set budgets');
+    await tester.scrollUntilVisible(
+      budgets,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No budgets yet'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Add transaction'));
+    await tester.tap(budgets);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Category budget'));
     await tester.pumpAndSettle();
     expect(find.text('New budget'), findsOneWidget);
 
@@ -167,15 +178,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New budget'), findsNothing);
-    expect(find.text('Budgeted Categories'), findsOneWidget);
-    // The Food row: spent and limit.
-    expect(find.text('out of ₹5,000'), findsOneWidget);
-    expect(find.text('₹4,500'), findsWidgets);
+    // The Food row: ₹4,500 spent of ₹5,000.
+    expect(find.text('90%'), findsOneWidget);
 
-    // Tap the row, then edit it.
-    await tester.tap(find.text('out of ₹5,000'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit category budget'));
+    // Tap the row to edit it.
+    await tester.tap(find.text('90%'));
     await tester.pumpAndSettle();
     expect(find.text('Edit budget'), findsOneWidget);
     expect(find.text('Remove budget'), findsOneWidget);
@@ -227,6 +234,8 @@ void main() {
 
     expect(find.text('Net Savings'), findsWidgets);
     expect(find.text('₹30,000'), findsWidgets);
+    // MVP 1: spending only, no Forecast switch.
+    expect(find.byType(SegmentedButton<bool>), findsNothing);
     expect(find.text('Spending by Category'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Income vs Expense'),
@@ -278,7 +287,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Goals live on their own page, opened from Profile & Settings.
+    // Goals live on their own page, opened from the More tab.
     await tester.tap(find.byTooltip('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Savings goals'));
@@ -344,7 +353,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // Categories lives in Profile & Settings (and Budgets › Manage).
+    // Categories lives in the More tab.
     await tester.tap(find.byTooltip('Profile').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Categories'));

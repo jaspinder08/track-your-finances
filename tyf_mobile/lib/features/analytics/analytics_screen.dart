@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
-import '../../core/navigation/page_route.dart';
+import '../../core/features.dart';
 import '../budgets/data/budget_repository.dart';
+import '../budgets/widgets/monthly_budget_sheet.dart';
+import '../budgets/widgets/budget_sheet.dart';
 import '../calendar/data/calendar_month_provider.dart';
 import '../categories/data/category_repository.dart';
 import '../transactions/data/entry_repository.dart';
@@ -22,12 +24,19 @@ import 'widgets/analytics_summary_cards.dart';
 /// Analytics tab: collapsing TopBar, title + Forecast action, compact pinned
 /// reporting-period selector, and unified historical + current analysis.
 class AnalyticsScreen extends ConsumerStatefulWidget {
-  const AnalyticsScreen({super.key, this.header, this.onOpenBudgets});
+  const AnalyticsScreen({
+    super.key,
+    this.header,
+    this.showForecast = kForecastEnabled,
+  });
+
+  /// Shows the Spending | Forecast switch (off in MVP 1; see
+  /// [kForecastEnabled]).
+  final bool showForecast;
 
   /// Optional scrollable top bar (provided by `AppShell` so it collapses
   /// naturally above the pinned period selector).
   final Widget? header;
-  final VoidCallback? onOpenBudgets;
 
   @override
   ConsumerState<AnalyticsScreen> createState() => _AnalyticsScreenState();
@@ -95,12 +104,43 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     }
   }
 
-  void _openForecast() {
-    Navigator.of(context).push(
-      appPageRoute<void>(
-        ForecastScreen(onConfigureBudget: widget.onOpenBudgets),
+  /// Spending (looking back) or Forecast (are we okay?).
+  bool _forecast = false;
+
+  /// Sets the monthly total or a category budget for the month shown.
+  Future<void> _editBudgets() async {
+    ref.read(budgetSelectedMonthProvider.notifier).setMonth(_selectedMonth);
+    final choice = await showAppSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(AppIcons.walletRounded),
+              title: const Text('Monthly budget'),
+              subtitle: const Text('One limit for all spending'),
+              onTap: () => Navigator.pop(c, 'month'),
+            ),
+            ListTile(
+              leading: const Icon(AppIcons.pieChartOutlineRounded),
+              title: const Text('Category budget'),
+              subtitle: const Text('A limit for one category'),
+              onTap: () => Navigator.pop(c, 'category'),
+            ),
+          ],
+        ),
       ),
     );
+    if (!mounted || choice == null) return;
+    if (choice == 'month') {
+      await showMonthlyBudgetSheet(
+        context,
+        overview: ref.read(budgetOverviewProvider),
+      );
+    } else {
+      await showBudgetSheet(context);
+    }
   }
 
   @override
@@ -151,7 +191,17 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             _selectedMonth.year == _currentMonth.year &&
             _selectedMonth.month == _currentMonth.month;
 
-        // Budgets are shown on the Budgets tab via "See budgets".
+        // This month's budgets, with what's been spent against them.
+        final resolved = resolveMonthBudgets(allBudgets, _selectedMonth);
+        final spent = {for (final c in data.categories) c.name: c.paise};
+        final budgetProgress = [
+          for (final b in resolved.categories)
+            BudgetProgress(
+              b,
+              spent[b.category] ?? 0,
+              cats.expense.where((o) => o.name == b.category).firstOrNull,
+            ),
+        ]..sort((a, b) => b.ratio.compareTo(a.ratio));
 
         final history = HistoricalComparisonEngine.buildMonthlyHistory(
           entries,
@@ -162,107 +212,132 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
           slivers: [
             if (widget.header != null) SliverToBoxAdapter(child: widget.header),
             SliverToBoxAdapter(
-              child: _AnalyticsTitleHeader(onOpenForecast: _openForecast),
-            ),
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: AnalyticsPeriodHeaderDelegate(
-                value: _period,
-                rangeLabel: data.rangeLabel,
-                isCurrentMonth: isCurrentMonth,
-                onChanged: (p) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _period = p);
-                  if (p == AnalyticsPeriod.custom && _customRange == null) {
-                    _pickCustomRange();
-                  }
-                },
-                onPrevMonth: () => _shiftMonth(-1),
-                onNextMonth: isCurrentMonth ? null : () => _shiftMonth(1),
-                onPickMonth: _pickMonth,
-                onPickYear: () => _pickYear(years),
-                onPickCustom: _pickCustomRange,
+              child: _AnalyticsTitleHeader(
+                forecast: _forecast,
+                onChanged: widget.showForecast
+                    ? (f) => setState(() => _forecast = f)
+                    : null,
               ),
             ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(
-                AppSpace.lg,
-                AppSpace.sm,
-                AppSpace.lg,
-                MediaQuery.paddingOf(context).bottom + 112,
+            if (_forecast)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpace.lg,
+                  AppSpace.sm,
+                  AppSpace.lg,
+                  MediaQuery.paddingOf(context).bottom + 112,
+                ),
+                sliver: const SliverToBoxAdapter(child: ForecastView()),
               ),
-              sliver: SliverList.list(
-                children: [
-                  if (members.shared) ...[
-                    MemberSwitch(
-                      value: member,
-                      onChanged: (m) => setState(() => _member = m),
-                    ),
-                    const SizedBox(height: AppSpace.sm),
-                  ],
-                  // 1. Summary: money in, money out, saved & invested, vs last month
-                  FadeSlideIn(
-                    index: 0,
-                    child: AnalyticsFinancialSummaryCard(
-                      data: data,
-                      savedPaise: savedBetween(
-                        entries,
-                        data.rangeStart,
-                        data.effectiveEndInclusive,
+            if (!_forecast)
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: AnalyticsPeriodHeaderDelegate(
+                  value: _period,
+                  rangeLabel: data.rangeLabel,
+                  isCurrentMonth: isCurrentMonth,
+                  onChanged: (p) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _period = p);
+                    if (p == AnalyticsPeriod.custom && _customRange == null) {
+                      _pickCustomRange();
+                    }
+                  },
+                  onPrevMonth: () => _shiftMonth(-1),
+                  onNextMonth: isCurrentMonth ? null : () => _shiftMonth(1),
+                  onPickMonth: _pickMonth,
+                  onPickYear: () => _pickYear(years),
+                  onPickCustom: _pickCustomRange,
+                ),
+              ),
+            if (!_forecast)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpace.lg,
+                  AppSpace.sm,
+                  AppSpace.lg,
+                  MediaQuery.paddingOf(context).bottom + 112,
+                ),
+                sliver: SliverList.list(
+                  children: [
+                    if (members.shared) ...[
+                      MemberSwitch(
+                        value: member,
+                        onChanged: (m) => setState(() => _member = m),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 2. Spending by category (tap to drill in)
-                  FadeSlideIn(
-                    index: 1,
-                    child: AnalyticsSpendingByCategory(
-                      data: data,
-                      showAll: _allCategories,
-                      onToggleAll: () =>
-                          setState(() => _allCategories = !_allCategories),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 3. Monthly history (single trend chart)
-                  FadeSlideIn(
-                    index: 2,
-                    child: MonthlyHistoryGraphCard(
-                      allHistory: history,
-                      selectedMonth: _selectedMonth,
-                      onSelectMonth: (m) => setState(() {
-                        _selectedMonth = DateTime(m.year, m.month);
-                        _period = AnalyticsPeriod.monthly;
-                      }),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 4. Who spent (Couple Mode only)
-                  if (member == null)
-                    WhoSpentCard(
-                      entries: all,
-                      start: data.rangeStart,
-                      end: data.effectiveEndInclusive,
-                    ),
-
-                  if (widget.onOpenBudgets != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: widget.onOpenBudgets,
-                        icon: const Icon(
-                          AppIcons.pieChartOutlineRounded,
-                          size: 18,
+                      const SizedBox(height: AppSpace.sm),
+                    ],
+                    // 1. Summary: money in, money out, saved & invested, vs last month
+                    FadeSlideIn(
+                      index: 0,
+                      child: AnalyticsFinancialSummaryCard(
+                        data: data,
+                        savedPaise: savedBetween(
+                          entries,
+                          data.rangeStart,
+                          data.effectiveEndInclusive,
                         ),
-                        label: const Text('See budgets'),
                       ),
                     ),
-                ],
+                    const SizedBox(height: AppSpace.md),
+
+                    // 2. Spending by category (tap to drill in)
+                    FadeSlideIn(
+                      index: 1,
+                      child: AnalyticsSpendingByCategory(
+                        data: data,
+                        showAll: _allCategories,
+                        onToggleAll: () =>
+                            setState(() => _allCategories = !_allCategories),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+
+                    // 3. Budgets for the month (set and edit here)
+                    if (_period == AnalyticsPeriod.monthly) ...[
+                      FadeSlideIn(
+                        index: 2,
+                        child: AnalyticsBudgetVsActual(
+                          budgets: budgetProgress,
+                          overallLimitPaise: resolved.overall?.limitPaise,
+                          actualExpensePaise: data.expense,
+                          onConfigureBudget: _editBudgets,
+                          onEditBudget: (c) {
+                            ref
+                                .read(budgetSelectedMonthProvider.notifier)
+                                .setMonth(_selectedMonth);
+                            showBudgetSheet(context, category: c);
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.md),
+                    ],
+
+                    // 4. Monthly history (single trend chart)
+                    FadeSlideIn(
+                      index: 2,
+                      child: MonthlyHistoryGraphCard(
+                        allHistory: history,
+                        selectedMonth: _selectedMonth,
+                        onSelectMonth: (m) => setState(() {
+                          _selectedMonth = DateTime(m.year, m.month);
+                          _period = AnalyticsPeriod.monthly;
+                        }),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+
+                    // 5. Who spent (Couple Mode only)
+                    if (member == null)
+                      WhoSpentCard(
+                        entries: all,
+                        start: data.rangeStart,
+                        end: data.effectiveEndInclusive,
+                      ),
+
+                  ],
+                ),
               ),
-            ),
           ],
         );
       },
@@ -270,48 +345,43 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   }
 }
 
+/// "Analytics" with the Spending | Forecast switch.
 class _AnalyticsTitleHeader extends StatelessWidget {
-  const _AnalyticsTitleHeader({required this.onOpenForecast});
-  final VoidCallback onOpenForecast;
+  const _AnalyticsTitleHeader({
+    required this.forecast,
+    required this.onChanged,
+  });
+  final bool forecast;
+
+  /// Null hides the Spending | Forecast switch.
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.lg, 4, AppSpace.lg, 4),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(AppSpace.lg, 4, AppSpace.lg, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(
-              'Analytics',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+          Text(
+            'Analytics',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
             ),
           ),
-          FilledButton.tonalIcon(
-            onPressed: onOpenForecast,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.hero),
-              ),
+          if (onChanged != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('Spending')),
+                ButtonSegment(value: true, label: Text('Forecast')),
+              ],
+              selected: {forecast},
+              onSelectionChanged: (s) => onChanged!(s.first),
             ),
-            icon: Icon(
-              AppIcons.showChartRounded,
-              size: 16,
-              color: scheme.primary,
-            ),
-            label: Text(
-              'Forecast',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          ],
         ],
       ),
     );

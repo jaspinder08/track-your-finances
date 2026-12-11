@@ -135,7 +135,7 @@ class _SetupAllSetStepState extends ConsumerState<SetupAllSetStep> {
                                 ? (hasRecurring
                                       ? 'Repeats monthly · Set categories anytime'
                                       : 'This month only · Set categories anytime')
-                                : 'Set one any time in Budgets',
+                                : 'Set one any time in Analytics',
                           ),
                           _divider(scheme),
                           SetupSummaryRow(

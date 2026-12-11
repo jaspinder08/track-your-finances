@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -241,12 +240,16 @@ class AnalyticsBudgetVsActual extends StatelessWidget {
     this.overallLimitPaise,
     this.actualExpensePaise = 0,
     this.onConfigureBudget,
+    this.onEditBudget,
   });
 
   final List<BudgetProgress> budgets;
   final int? overallLimitPaise;
   final int actualExpensePaise;
   final VoidCallback? onConfigureBudget;
+
+  /// Opens one category's budget to change or remove it.
+  final ValueChanged<String>? onEditBudget;
 
   @override
   Widget build(BuildContext context) {
@@ -261,21 +264,21 @@ class AnalyticsBudgetVsActual extends StatelessWidget {
 
     return AnalyticsPanel(
       icon: AppIcons.trackChangesRounded,
-      title: 'Budget vs Actual',
+      title: 'Budgets',
       trailing: onConfigureBudget != null
           ? TextButton(
               onPressed: onConfigureBudget,
               style: TextButton.styleFrom(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
               ),
-              child: const Text('Budgets'),
+              child: const Text('Set budgets'),
             )
           : null,
       child: !hasAny
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
               child: Text(
-                'No budgets set yet. Add a monthly limit on the Budgets tab to track progress.',
+                'No budgets yet. Set a monthly limit to see how spending is going.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -314,9 +317,14 @@ class AnalyticsBudgetVsActual extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                 ],
-                for (var i = 0; i < math.min(5, budgets.length); i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  _BudgetRow(item: budgets[i]),
+                for (var i = 0; i < budgets.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 4),
+                  _BudgetRow(
+                    item: budgets[i],
+                    onTap: onEditBudget == null
+                        ? null
+                        : () => onEditBudget!(budgets[i].budget.category),
+                  ),
                 ],
               ],
             ),
@@ -424,8 +432,9 @@ class _OverallBudgetSummaryRow extends StatelessWidget {
 }
 
 class _BudgetRow extends StatelessWidget {
-  const _BudgetRow({required this.item});
+  const _BudgetRow({required this.item, this.onTap});
   final BudgetProgress item;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -434,7 +443,7 @@ class _BudgetRow extends StatelessWidget {
     final overColor = FinanceColors.expenseOf(context);
     final pct = (item.ratio * 100).round();
 
-    return Column(
+    final row = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
@@ -484,6 +493,21 @@ class _BudgetRow extends StatelessWidget {
           ),
         ],
       ],
+    );
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Semantics(
+            button: onTap != null,
+            label: onTap != null ? 'Edit ${item.budget.category} budget' : null,
+            child: row,
+          ),
+        ),
+      ),
     );
   }
 }

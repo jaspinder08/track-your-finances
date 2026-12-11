@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/features.dart';
 import '../../../core/utils/money.dart';
 import '../../analytics/services/financial_calculations.dart';
 import '../../analytics/services/forecast_engine.dart';
@@ -232,7 +233,7 @@ class InsightsEngine {
               'At your current pace, month-end spending is projected at ${Money.format(forecast.projectedMonthEndPaise)} (${Money.format(-forecast.projectedBudgetDeltaPaise!)} over budget).',
           severity: InsightSeverity.warning,
           priority: 89,
-          actionLabel: 'View forecast',
+          actionLabel: _forecastLabel,
           actionTarget: InsightActionTarget.forecast,
         ),
       );
@@ -248,7 +249,7 @@ class InsightsEngine {
               'You have used $pct% of your monthly budget with $mPct% of the month elapsed.',
           severity: InsightSeverity.warning,
           priority: 80,
-          actionLabel: 'View forecast',
+          actionLabel: _forecastLabel,
           actionTarget: InsightActionTarget.forecast,
         ),
       );
@@ -265,7 +266,7 @@ class InsightsEngine {
               '${forecast.upcomingCommitments.length} scheduled ${forecast.upcomingCommitments.length == 1 ? 'bill remains' : 'bills remain'} this month.',
           severity: InsightSeverity.observation,
           priority: 72,
-          actionLabel: 'View forecast',
+          actionLabel: _forecastLabel,
           actionTarget: InsightActionTarget.forecast,
         ),
       );
@@ -400,3 +401,7 @@ class InsightsEngine {
     return sorted;
   }
 }
+
+/// Where a pace or budget insight leads: the Forecast when it's on,
+/// otherwise this month's spending in Analytics.
+const _forecastLabel = kForecastEnabled ? 'View forecast' : 'See spending';

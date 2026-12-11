@@ -17,9 +17,8 @@ import 'services/historical_comparison_engine.dart';
 import 'widgets/analytics_panel.dart';
 import 'widgets/forecast_year_cards.dart';
 
-/// Forecast: the next 12 months (money left each month, a typical month,
-/// changes ahead, payments due, "Can we afford it?"), then this month's
-/// spending projection, daily allowance and pace.
+/// Forecast as its own page (from the Insights sheet). The Analytics tab
+/// shows the same [ForecastView] under its Forecast switch.
 class ForecastScreen extends ConsumerWidget {
   const ForecastScreen({super.key, this.onConfigureBudget});
 
@@ -27,11 +26,7 @@ class ForecastScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now();
     final entriesAsync = ref.watch(entriesProvider);
-    final allBudgets =
-        ref.watch(budgetsProvider).value ?? const <CategoryBudget>[];
-
     return Scaffold(
       appBar: const InnerAppBar(title: Text('Forecast')),
       body: AppBackground(
@@ -41,76 +36,92 @@ class ForecastScreen extends ConsumerWidget {
             title: 'Couldn\'t load the forecast',
             onRetry: () => ref.invalidate(entriesProvider),
           ),
-          data: (entries) {
-            final history = HistoricalComparisonEngine.buildMonthlyHistory(
-              entries,
-              allBudgets,
-              now: now,
-            );
-            final year = CashFlowForecast.compute(
-              entries: entries,
-              accounts: ref.watch(accountsProvider),
-              now: now,
-              balancesFrom: balancesFrom(ref.watch(sharedPreferencesProvider)),
-            );
-            final forecast = ForecastEngine.compute(
-              entries: entries,
-              budgets: allBudgets,
-              history: history,
-              now: now,
-            );
-
-            return SafeArea(
-              top: false,
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpace.lg,
-                  AppSpace.md,
-                  AppSpace.lg,
-                  MediaQuery.paddingOf(context).bottom + AppSpace.xl,
-                ),
-                children: [
-                  // 1. This month: single plain-English sentence
-                  FadeSlideIn(
-                    index: 0,
-                    child: _ThisMonthSummaryCard(forecast: forecast, now: now),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 2. Next 12 months + "How is this worked out?"
-                  FadeSlideIn(index: 1, child: YearForecastCard(forecast: year)),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => showAppSheet<void>(
-                        context: context,
-                        builder: (_) => Padding(
-                          padding: const EdgeInsets.all(AppSpace.lg),
-                          child: TypicalMonthCard(forecast: year),
-                        ),
-                      ),
-                      child: const Text('How is this worked out?'),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-
-                  // 3. Coming up
-                  FadeSlideIn(index: 2, child: Next30DaysCard(forecast: year)),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 4. Can we afford it?
-                  AppButton(
-                    label: 'Can we afford it?',
-                    icon: AppIcons.walletRounded,
-                    variant: AppButtonVariant.tonal,
-                    onPressed: () => showAffordSheet(context, year),
-                  ),
-                ],
+          data: (_) => SafeArea(
+            top: false,
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                AppSpace.md,
+                AppSpace.lg,
+                MediaQuery.paddingOf(context).bottom + AppSpace.xl,
               ),
-            );
-          },
+              children: const [ForecastView()],
+            ),
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// "Are we okay?": this month in one sentence, the next 12 months, what's
+/// coming up, and "Can we afford it?". A column, so it can sit in any
+/// scrolling page.
+class ForecastView extends ConsumerWidget {
+  const ForecastView({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = DateTime.now();
+    final entries = ref.watch(entriesProvider).value ?? const [];
+    final allBudgets =
+        ref.watch(budgetsProvider).value ?? const <CategoryBudget>[];
+    final history = HistoricalComparisonEngine.buildMonthlyHistory(
+      entries,
+      allBudgets,
+      now: now,
+    );
+    final year = CashFlowForecast.compute(
+      entries: entries,
+      accounts: ref.watch(accountsProvider),
+      now: now,
+      balancesFrom: balancesFrom(ref.watch(sharedPreferencesProvider)),
+    );
+    final forecast = ForecastEngine.compute(
+      entries: entries,
+      budgets: allBudgets,
+      history: history,
+      now: now,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. This month: single plain-English sentence
+        FadeSlideIn(
+          index: 0,
+          child: _ThisMonthSummaryCard(forecast: forecast, now: now),
+        ),
+        const SizedBox(height: AppSpace.md),
+
+        // 2. Next 12 months + "How is this worked out?"
+        FadeSlideIn(index: 1, child: YearForecastCard(forecast: year)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => showAppSheet<void>(
+              context: context,
+              builder: (_) => Padding(
+                padding: const EdgeInsets.all(AppSpace.lg),
+                child: TypicalMonthCard(forecast: year),
+              ),
+            ),
+            child: const Text('How is this worked out?'),
+          ),
+        ),
+        const SizedBox(height: AppSpace.sm),
+
+        // 3. Coming up
+        FadeSlideIn(index: 2, child: Next30DaysCard(forecast: year)),
+        const SizedBox(height: AppSpace.md),
+
+        // 4. Can we afford it?
+        AppButton(
+          label: 'Can we afford it?',
+          icon: AppIcons.walletRounded,
+          variant: AppButtonVariant.tonal,
+          onPressed: () => showAffordSheet(context, year),
+        ),
+      ],
     );
   }
 }
