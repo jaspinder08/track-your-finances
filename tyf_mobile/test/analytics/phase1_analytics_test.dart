@@ -343,9 +343,21 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(ForecastScreen), findsOneWidget);
-        expect(find.text('End-of-Month Forecast'), findsOneWidget);
-        expect(find.text('Daily Budget Allowance'), findsOneWidget);
-        expect(find.text('Spending Pace'), findsOneWidget);
+        // The 12-month view comes first; this month's cards follow.
+        expect(find.text('Next 12 months'), findsOneWidget);
+        final list = find.byType(Scrollable).last;
+        for (final title in [
+          'End-of-Month Forecast',
+          'Daily Budget Allowance',
+          'Spending Pace',
+        ]) {
+          await tester.scrollUntilVisible(
+            find.text(title),
+            200,
+            scrollable: list,
+          );
+          expect(find.text(title), findsOneWidget);
+        }
       },
     );
 

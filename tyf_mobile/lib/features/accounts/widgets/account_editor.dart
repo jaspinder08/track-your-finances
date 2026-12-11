@@ -119,16 +119,16 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
                 // investment account can keep its type.
                 for (final t in AccountType.values)
                   if (t != AccountType.investment || t == widget.existing?.type)
-                  DropdownMenuItem(
-                    value: t,
-                    child: Row(
-                      children: [
-                        Icon(t.icon, size: 18, color: t.color),
-                        const SizedBox(width: 10),
-                        Text(t.label),
-                      ],
+                    DropdownMenuItem(
+                      value: t,
+                      child: Row(
+                        children: [
+                          Icon(t.icon, size: 18, color: t.color),
+                          const SizedBox(width: 10),
+                          Text(t.label),
+                        ],
+                      ),
                     ),
-                  ),
               ],
               onChanged: (t) => setState(() => _type = t ?? _type),
             ),

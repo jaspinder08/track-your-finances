@@ -202,16 +202,19 @@ void main() {
 
   group('review of old entries', () {
     final d = DateTime(2025, 6, 1);
-    EntryDraft bill(String? sub, {String? name, String method = 'Net banking'}) =>
-        EntryDraft(
-          type: EntryType.expense,
-          amountPaise: r(9000),
-          date: d,
-          category: 'Bills',
-          subcategory: sub,
-          name: name,
-          paymentMethod: method,
-        );
+    EntryDraft bill(
+      String? sub, {
+      String? name,
+      String method = 'Net banking',
+    }) => EntryDraft(
+      type: EntryType.expense,
+      amountPaise: r(9000),
+      date: d,
+      category: 'Bills',
+      subcategory: sub,
+      name: name,
+      paymentMethod: method,
+    );
     final entries = [
       _e('bill', bill('Credit Card')),
       // Filed under Bills › EMI but named as a card bill (as in the sheet).
@@ -280,14 +283,16 @@ void main() {
       createdAt: DateTime.utc(2026),
       updatedAt: DateTime.utc(2026),
     );
-    final opened = [
-      Account.defaults.first.copyWith(openingBalancePaise: 1000),
-    ];
+    final opened = [Account.defaults.first.copyWith(openingBalancePaise: 1000)];
     final now = DateTime(2026, 12, 10);
     expect(accountBalances([old], now, list: opened)['Cash'], 500);
     expect(
-      accountBalances([old], now, list: opened, from: DateTime(2026, 12, 10))[
-        'Cash'],
+      accountBalances(
+        [old],
+        now,
+        list: opened,
+        from: DateTime(2026, 12, 10),
+      )['Cash'],
       1000,
     );
   });

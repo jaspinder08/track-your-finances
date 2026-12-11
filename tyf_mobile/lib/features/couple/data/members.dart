@@ -37,8 +37,7 @@ class Members {
   /// account they own. On a joint account, or one with no owner set, it
   /// counts for whoever recorded it.
   bool belongs(Entry e, String member) {
-    final account =
-        e.accountName ?? e.data.fromAccount ?? e.data.goalAccount;
+    final account = e.accountName ?? e.data.fromAccount ?? e.data.goalAccount;
     final owner = owners[account];
     if (owner != null) return owner == member;
     return isBy(e.createdBy, member);

@@ -168,12 +168,14 @@ void main() {
 
     expect(find.text('New budget'), findsNothing);
     expect(find.text('Budgeted Categories'), findsOneWidget);
-    expect(find.text('₹4,500 of ₹5,000'), findsOneWidget);
-    expect(find.text('Almost there'), findsOneWidget); // 90% used
-    expect(find.text('₹500'), findsWidgets); // left
+    // The Food row: spent and limit.
+    expect(find.text('out of ₹5,000'), findsOneWidget);
+    expect(find.text('₹4,500'), findsWidgets);
 
-    // Tap the card to edit it.
-    await tester.tap(find.text('₹4,500 of ₹5,000'));
+    // Tap the row, then edit it.
+    await tester.tap(find.text('out of ₹5,000'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit category budget'));
     await tester.pumpAndSettle();
     expect(find.text('Edit budget'), findsOneWidget);
     expect(find.text('Remove budget'), findsOneWidget);
@@ -233,7 +235,12 @@ void main() {
     );
     expect(find.text('Income vs Expense'), findsOneWidget);
 
-    await tester.ensureVisible(find.byTooltip('See Home entries'));
+    // Back up to the category list (scrolled past it above).
+    await tester.scrollUntilVisible(
+      find.byTooltip('See Home entries'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('See Home entries'));
@@ -299,7 +306,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Goal reached'), findsOneWidget);
-    expect(find.text('🎉 Trip to Goa reached!'), findsWidgets);
+    // No snackbar (house rule): the goal moves to the Reached section.
+    expect(find.text('Reached 🎉'), findsOneWidget);
   });
 
   testWidgets('Categories: add, rename (entries follow), use in add sheet', (

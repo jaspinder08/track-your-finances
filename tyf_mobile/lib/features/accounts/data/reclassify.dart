@@ -27,7 +27,10 @@ class Reclassification {
 /// Category and subcategory that old builds used for card bill payments.
 const _billsCategory = 'Bills';
 const _cardBillSubcategory = 'Credit Card';
-final _cardBillWords = RegExp(r'credit\s*card\s*(bill|payment)', caseSensitive: false);
+final _cardBillWords = RegExp(
+  r'credit\s*card\s*(bill|payment)',
+  caseSensitive: false,
+);
 
 /// A card bill paid as an expense: under Bills › Credit Card, or any Bills
 /// entry named like one (e.g. Bills › EMI "Credit card bill").
@@ -35,9 +38,10 @@ bool isOldCardBill(EntryDraft d) =>
     d.type == EntryType.expense &&
     d.category == _billsCategory &&
     (d.subcategory == _cardBillSubcategory ||
-        [d.name, d.description].any(
-          (t) => t != null && _cardBillWords.hasMatch(t),
-        ));
+        [
+          d.name,
+          d.description,
+        ].any((t) => t != null && _cardBillWords.hasMatch(t)));
 
 /// Suggested changes for [entries], given the household's [accounts]:
 /// card bills paid as spending become transfers onto the first credit card

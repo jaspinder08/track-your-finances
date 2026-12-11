@@ -188,7 +188,10 @@ class CashFlowForecast {
     DateTime? balancesFrom,
   }) {
     final today = DateTime(now.year, now.month, now.day);
-    final live = [for (final e in entries) if (!e.isDeleted) e];
+    final live = [
+      for (final e in entries)
+        if (!e.isDeleted) e,
+    ];
     final summary = summarizeMoney(
       accountBalances(live, now, list: accounts, from: balancesFrom),
       accounts,
@@ -199,7 +202,8 @@ class CashFlowForecast {
     // Everyday spending: one-off expenses in the last 3 full months.
     final thisMonth = DateTime(today.year, today.month);
     final past = [
-      for (var i = 1; i <= 3; i++) DateTime(thisMonth.year, thisMonth.month - i),
+      for (var i = 1; i <= 3; i++)
+        DateTime(thisMonth.year, thisMonth.month - i),
     ];
     bool oneOff(Entry e) => e.seriesId == null && e.data.repeat == null;
     int spentIn(DateTime m, {DateTime? upTo}) => live
@@ -218,9 +222,10 @@ class CashFlowForecast {
     final counted = [
       for (final m in past)
         if (firstEntry != null &&
-            !DateTime(m.year, m.month + 1).isBefore(
-              DateTime(firstEntry.year, firstEntry.month + 1),
-            ))
+            !DateTime(
+              m.year,
+              m.month + 1,
+            ).isBefore(DateTime(firstEntry.year, firstEntry.month + 1)))
           m,
     ];
     final everydayAvg = counted.isEmpty
@@ -319,7 +324,9 @@ class CashFlowForecast {
       if (g.isDone) continue;
       final target = DateTime(g.targetDate.year, g.targetDate.month);
       if (!target.isBefore(thisMonth) && target.isBefore(end)) {
-        events.add(ForecastEvent(month: target, label: '${g.name} goal reached'));
+        events.add(
+          ForecastEvent(month: target, label: '${g.name} goal reached'),
+        );
       }
     }
     events.sort((a, b) => a.month.compareTo(b.month));

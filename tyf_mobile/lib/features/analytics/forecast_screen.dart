@@ -87,7 +87,10 @@ class ForecastScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpace.md),
                   FadeSlideIn(index: 1, child: Next30DaysCard(forecast: year)),
                   const SizedBox(height: AppSpace.md),
-                  FadeSlideIn(index: 2, child: TypicalMonthCard(forecast: year)),
+                  FadeSlideIn(
+                    index: 2,
+                    child: TypicalMonthCard(forecast: year),
+                  ),
                   if (year.events.isNotEmpty) ...[
                     const SizedBox(height: AppSpace.md),
                     FadeSlideIn(
@@ -127,7 +130,6 @@ class ForecastScreen extends ConsumerWidget {
                           : null,
                     ),
                   ),
-
                 ],
               ),
             );

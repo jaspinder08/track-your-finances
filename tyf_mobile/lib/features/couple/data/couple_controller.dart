@@ -99,18 +99,20 @@ class CoupleController extends Notifier<CoupleState> {
   /// balances still add up on both phones.
   Future<Invite?> invite({required String name, bool shareHistory = true}) =>
       _busy(() async {
-    final uid = await _signIn();
-    if (uid == null) return null;
-    var ws = state.isCouple
-        ? await _remote.watch(workspaceId: state.workspaceId!, uid: uid).first
-        : null;
-    if (ws == null) {
-      ws = await _remote.create(uid: uid, name: name);
-      if (!shareHistory) await _startBalancesToday();
-      await _save(ws.id, uid);
-    }
-    return _remote.createInvite(workspace: ws, uid: uid);
-  });
+        final uid = await _signIn();
+        if (uid == null) return null;
+        var ws = state.isCouple
+            ? await _remote
+                  .watch(workspaceId: state.workspaceId!, uid: uid)
+                  .first
+            : null;
+        if (ws == null) {
+          ws = await _remote.create(uid: uid, name: name);
+          if (!shareHistory) await _startBalancesToday();
+          await _save(ws.id, uid);
+        }
+        return _remote.createInvite(workspace: ws, uid: uid);
+      });
 
   /// Opening balance of every account := its balance at the end of
   /// yesterday; from then on only entries from today count.

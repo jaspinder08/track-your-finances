@@ -6,11 +6,9 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/design/app_icons.dart';
 import '../../../core/design/design.dart';
 import '../../../core/utils/money.dart';
-import '../../accounts/data/account.dart';
 import '../../accounts/data/account_balances.dart';
 import '../../couple/data/members.dart';
 import '../../transactions/data/entry.dart';
-import '../../transactions/data/transaction_options.dart';
 import 'analytics_panel.dart';
 
 /// Money put aside under the savings category between [start] and [end]
@@ -113,62 +111,65 @@ class NetWorthPanel extends ConsumerWidget {
     String amount(int paise) => hidden
         ? '₹ •••'
         : '${paise < 0 ? '−' : ''}${Money.format(paise.abs())}';
-    Widget metricTile(String label, int paise, Color dotColor, {Color? valueColor}) =>
-        Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpace.sm + 4,
-            vertical: AppSpace.sm + 2,
-          ),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: scheme.cardBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    Widget metricTile(
+      String label,
+      int paise,
+      Color dotColor, {
+      Color? valueColor,
+    }) => Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.sm + 4,
+        vertical: AppSpace.sm + 2,
+      ),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: scheme.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: dotColor,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                amount(paise),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: valueColor ?? scheme.onSurface,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
           ),
-        );
+          const SizedBox(height: 4),
+          Text(
+            amount(paise),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: valueColor ?? scheme.onSurface,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
 
     final tiles = <Widget>[
       if (m.invested != 0)
         metricTile('Invested', m.invested, FinanceColors.incomeOf(context)),
-      if (m.reserved != 0)
-        metricTile('Goals', m.reserved, scheme.primary),
+      if (m.reserved != 0) metricTile('Goals', m.reserved, scheme.primary),
       if (owed != 0)
         metricTile(
           'Owed',
@@ -246,40 +247,43 @@ class WhoSpentCard extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.md),
       child: AnalyticsPanel(
-      icon: AppIcons.usersRounded,
-      title: 'Who spent',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              height: 12,
-              child: Row(
-                children: [
-                  if (mine > 0)
-                    Expanded(flex: mine, child: ColoredBox(color: you)),
-                  if (theirs > 0)
-                    Expanded(
-                      flex: theirs,
-                      child: const ColoredBox(color: them),
-                    ),
-                ],
+        icon: AppIcons.usersRounded,
+        title: 'Who spent',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: SizedBox(
+                height: 12,
+                child: Row(
+                  children: [
+                    if (mine > 0)
+                      Expanded(
+                        flex: mine,
+                        child: ColoredBox(color: you),
+                      ),
+                    if (theirs > 0)
+                      Expanded(
+                        flex: theirs,
+                        child: const ColoredBox(color: them),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: AppSpace.sm),
-          Wrap(
-            spacing: AppSpace.lg,
-            runSpacing: 4,
-            children: [
-              legend(you, 'You', mine),
-              legend(them, partner, theirs),
-            ],
-          ),
-        ],
+            const SizedBox(height: AppSpace.sm),
+            Wrap(
+              spacing: AppSpace.lg,
+              runSpacing: 4,
+              children: [
+                legend(you, 'You', mine),
+                legend(them, partner, theirs),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 }

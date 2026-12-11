@@ -183,9 +183,24 @@ final moneySummaryProvider = Provider<MoneySummary>((ref) {
 /// (cash, bank, savings, wallet and card balances), minus goal money. With
 /// only the default accounts and no linked goals this is the plain sum of
 /// all balances, as before v8.
+///
+/// Worked out from entries and accounts directly, not from
+/// [moneySummaryProvider]: a chain of derived providers under a covered
+/// screen gets rebuilt mid-frame when the screen comes back.
 final totalBalanceProvider = Provider<int>((ref) {
-  final m = ref.watch(moneySummaryProvider);
-  return m.spendable - m.cardDue - m.reserved;
+  final entries = ref.watch(entriesProvider).value ?? const <Entry>[];
+  final list = ref.watch(accountsProvider);
+  final m = summarizeMoney(
+    accountBalances(
+      entries,
+      DateTime.now(),
+      list: list,
+      from: balancesFrom(ref.watch(sharedPreferencesProvider)),
+    ),
+    list,
+    entries,
+  );
+  return m.available;
 });
 
 /// A transfer from/to [adjustmentAccount] that makes [account] read

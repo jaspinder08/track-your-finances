@@ -97,10 +97,7 @@ class YearForecastCard extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
                             Container(
-                              height: math.max(
-                                4,
-                                96 * m.endPaise.abs() / top,
-                              ),
+                              height: math.max(4, 96 * m.endPaise.abs() / top),
                               decoration: BoxDecoration(
                                 color: m == tight || m.endPaise < 0
                                     ? low
@@ -201,10 +198,7 @@ class TypicalMonthCard extends StatelessWidget {
         children: [
           row('Income', t.income),
           row('Bills and EMIs', -t.fixed),
-          row(
-            'Everyday spending (recent average)',
-            -t.everyday,
-          ),
+          row('Everyday spending (recent average)', -t.everyday),
           if (t.invested > 0) row('Saved and invested', -t.invested),
           if (t.goals > 0) row('Put aside for goals', -t.goals),
           const Divider(),
@@ -323,13 +317,11 @@ class Next30DaysCard extends StatelessWidget {
 }
 
 /// "Can we afford it?": an amount and a month, answered from [forecast].
-Future<void> showAffordSheet(
-  BuildContext context,
-  CashFlowForecast forecast,
-) => showAppSheet<void>(
-  context: context,
-  builder: (_) => _AffordSheet(forecast: forecast),
-);
+Future<void> showAffordSheet(BuildContext context, CashFlowForecast forecast) =>
+    showAppSheet<void>(
+      context: context,
+      builder: (_) => _AffordSheet(forecast: forecast),
+    );
 
 class _AffordSheet extends StatefulWidget {
   const _AffordSheet({required this.forecast});

@@ -364,9 +364,8 @@ class _OwnerTotals extends ConsumerWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final hidden = ref.watch(hideBalanceProvider);
-    int sum(bool Function(Account) test) => list
-        .where(test)
-        .fold(0, (s, a) => s + (balances[a.name] ?? 0));
+    int sum(bool Function(Account) test) =>
+        list.where(test).fold(0, (s, a) => s + (balances[a.name] ?? 0));
     final cols = [
       ('Yours', sum((a) => a.owner == members.me)),
       (

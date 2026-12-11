@@ -71,10 +71,7 @@ void main() {
 
   test('the calendar filter keeps one member’s entries per day', () {
     final byDay = {day: entries};
-    expect(
-      entriesOfMember(byDay, members, 'b')[day]!.map((e) => e.id),
-      ['b'],
-    );
+    expect(entriesOfMember(byDay, members, 'b')[day]!.map((e) => e.id), ['b']);
     expect(entriesOfMember(byDay, members, null)[day], hasLength(5));
     expect(entriesOfMember(byDay, const Members(), 'b')[day], hasLength(5));
   });
