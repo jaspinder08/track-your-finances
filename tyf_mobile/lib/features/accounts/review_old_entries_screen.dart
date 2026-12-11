@@ -10,7 +10,6 @@ import '../backup/backup_controller.dart';
 import '../categories/data/category_repository.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
-import 'data/account.dart';
 import 'data/account_repository.dart';
 import 'data/reclassify.dart';
 
@@ -109,16 +108,6 @@ class _ReviewOldEntriesScreenState
 
   Future<void> _apply() async {
     final chosen = _items.where((r) => _accepted.contains(r.entry.id));
-    final accounts = ref.read(accountsNotifierProvider.notifier);
-    final needsInvestment = chosen.any(
-      (r) => r.draft.toAccount == defaultInvestmentAccount,
-    );
-    if (needsInvestment && !accounts.nameTaken(defaultInvestmentAccount)) {
-      await accounts.add(
-        name: defaultInvestmentAccount,
-        type: AccountType.investment,
-      );
-    }
     final repo = ref.read(entryRepositoryProvider);
     for (final r in chosen) {
       await repo.update(r.entry, r.draft);
@@ -127,16 +116,15 @@ class _ReviewOldEntriesScreenState
     await _tidyCategories();
   }
 
-  /// Takes Investment and Bills › Credit Card out of the expense list, so
-  /// new SIPs and card bills are added as transfers. Past entries keep
-  /// their names.
+  /// Takes Bills › Credit Card out of the expense list, so new card bills
+  /// are added as transfers. Past entries keep their names.
   Future<void> _tidyCategories() async {
     final cats = ref.read(categoriesProvider.notifier);
-    final expense = ref.read(categorySetProvider).expense;
-    if (expense.any((c) => c.name == 'Investment')) {
-      await cats.remove(CategoryKind.expense, 'Investment');
-    }
-    final bills = expense.where((c) => c.name == 'Bills').firstOrNull;
+    final bills = ref
+        .read(categorySetProvider)
+        .expense
+        .where((c) => c.name == 'Bills')
+        .firstOrNull;
     if (bills != null && bills.subcategories.contains('Credit Card')) {
       await cats.replace(
         CategoryKind.expense,
@@ -160,8 +148,7 @@ class _ReviewOldEntriesScreenState
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
           Text(
-            'TYF now records SIPs and investments as money moved into an '
-            'investment account, and card bill payments as money moved onto '
+            'TYF now records credit card bill payments as money moved onto '
             'the card. Card purchases already count as spending, so the '
             'bill no longer counts twice. These entries would change. '
             'Untick any you want to keep as they are.',
@@ -186,7 +173,7 @@ class _ReviewOldEntriesScreenState
               ),
               subtitle: Text(
                 '${date.format(r.entry.date)} · '
-                '${r.reason == ReclassifyReason.investment ? 'Investment' : 'Card bill'}: '
+                'Card bill: '
                 'transfer ${r.draft.fromAccount} → ${r.draft.toAccount}',
               ),
             ),

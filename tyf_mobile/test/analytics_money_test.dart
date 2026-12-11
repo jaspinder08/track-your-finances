@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tyf_mobile/features/accounts/data/account.dart';
 import 'package:tyf_mobile/features/analytics/widgets/analytics_money_cards.dart';
 import 'package:tyf_mobile/features/calendar/data/calendar_month_provider.dart';
 import 'package:tyf_mobile/features/couple/data/members.dart';
@@ -16,10 +15,6 @@ Entry _e(String id, EntryDraft d, {String? by}) => Entry(
 
 void main() {
   final day = DateTime(2026, 12, 5);
-  final accounts = [
-    ...Account.defaults,
-    const Account(id: 'mf', name: 'Mutual funds', type: AccountType.investment),
-  ];
   EntryDraft spend(int paise) =>
       EntryDraft(type: EntryType.expense, amountPaise: paise, date: day);
   final entries = [
@@ -51,12 +46,23 @@ void main() {
   final start = DateTime(2026, 12);
   final end = DateTime(2026, 12, 31);
 
-  test('invested counts only transfers into investment accounts', () {
-    expect(investedBetween(entries, accounts, start, end), 2000);
-    expect(
-      investedBetween(entries, accounts, DateTime(2027), DateTime(2027, 1, 31)),
-      0,
-    );
+  test('saved counts only the savings category', () {
+    final withSip = [
+      ...entries,
+      _e(
+        'sipExpense',
+        EntryDraft(
+          type: EntryType.expense,
+          amountPaise: 3000,
+          date: day,
+          category: savingsCategory,
+        ),
+      ),
+    ];
+    expect(savedBetween(withSip, start, end), 3000);
+    expect(savedBetween(withSip, DateTime(2027), DateTime(2027, 1, 31)), 0);
+    // Saving isn't counted in who spent.
+    expect(spendingByMember(withSip, members, start, end), (400, 700));
   });
 
   test('who spent splits expenses by who recorded them', () {

@@ -30,9 +30,18 @@ class CategoryOption {
   int get hashCode => name.hashCode;
 }
 
+/// Money put aside (SIP, stocks, FD, gold, emergency fund...). Recorded as
+/// an expense from an account, but it's saving, not spending: it's left out
+/// of spending totals and shown as "Saved". "Investment" is the name older
+/// installs used.
+const savingsCategory = 'Savings & Investments';
+
+bool isSavingsCategory(String? category) =>
+    category == savingsCategory || category == 'Investment';
+
 /// Default categories, seeded into the user's list on first launch.
-/// No Investment category and no card-bill subcategory: since v8 both are
-/// transfers (into an investment account, or onto the credit card).
+/// No card-bill subcategory: paying the card is a transfer onto the card.
+/// Investments go under [savingsCategory].
 /// Screens read the user's list from `categoriesProvider` instead.
 const expenseCategories = [
   CategoryOption('Home', '🏠', [
@@ -93,6 +102,18 @@ const expenseCategories = [
     'Gifts',
   ]),
   CategoryOption('Bills', '🧾', ['Internet', 'Mobile', 'EMI', 'Subscription']),
+  CategoryOption(savingsCategory, '🏦', [
+    'SIP',
+    'Mutual Fund',
+    'Stocks',
+    'Fixed Deposit',
+    'Recurring Deposit',
+    'Gold',
+    'PPF',
+    'NPS',
+    'Emergency Fund',
+    'Savings',
+  ]),
   CategoryOption('Health', '💊', [
     'Doctor',
     'Medicines',

@@ -13,26 +13,15 @@ import '../../transactions/data/entry.dart';
 import '../../transactions/data/transaction_options.dart';
 import 'analytics_panel.dart';
 
-/// Money moved into investment accounts between [start] and [end]
-/// (inclusive), e.g. SIPs. Transfers, so never counted as spending.
-int investedBetween(
-  List<Entry> entries,
-  List<Account> accounts,
-  DateTime start,
-  DateTime end,
-) {
-  final invest = {
-    for (final a in accounts)
-      if (a.type == AccountType.investment) a.name,
-  };
+/// Money put aside under the savings category between [start] and [end]
+/// (inclusive): SIPs, FDs and the like. Saving, not spending.
+int savedBetween(List<Entry> entries, DateTime start, DateTime end) {
   final last = DateTime(end.year, end.month, end.day + 1);
   return entries
       .where(
         (e) =>
             !e.isDeleted &&
-            e.type == EntryType.transfer &&
-            invest.contains(e.data.toAccount) &&
-            !invest.contains(e.data.fromAccount) &&
+            e.isSaving &&
             !e.date.isBefore(start) &&
             e.date.isBefore(last),
       )
@@ -49,7 +38,7 @@ int investedBetween(
   var mine = 0, theirs = 0;
   final last = DateTime(end.year, end.month, end.day + 1);
   for (final e in entries) {
-    if (e.isDeleted || e.type != EntryType.expense) continue;
+    if (e.isDeleted || !e.isSpending) continue;
     if (e.date.isBefore(start) || !e.date.isBefore(last)) continue;
     if (members.belongs(e, members.me!)) {
       mine += e.amountPaise;

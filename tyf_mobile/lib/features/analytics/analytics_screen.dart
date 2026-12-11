@@ -16,7 +16,6 @@ import 'widgets/analytics_breakdown_cards.dart';
 import 'widgets/analytics_chart_cards.dart';
 import 'widgets/analytics_history_cards.dart';
 import 'widgets/analytics_money_cards.dart';
-import '../accounts/data/account_repository.dart';
 import '../couple/data/members.dart';
 import 'widgets/analytics_period_header.dart';
 import 'widgets/analytics_summary_cards.dart';
@@ -220,9 +219,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   FadeSlideIn(
                     child: AnalyticsFinancialSummaryCard(
                       data: data,
-                      investedPaise: investedBetween(
+                      savedPaise: savedBetween(
                         entries,
-                        ref.watch(accountsProvider),
                         data.rangeStart,
                         data.effectiveEndInclusive,
                       ),

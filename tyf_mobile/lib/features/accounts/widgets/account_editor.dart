@@ -115,7 +115,10 @@ class _AccountEditorState extends ConsumerState<_AccountEditor> {
               value: _type,
               decoration: const InputDecoration(labelText: 'Type'),
               items: [
+                // Investments aren't tracked in this version; an older
+                // investment account can keep its type.
                 for (final t in AccountType.values)
+                  if (t != AccountType.investment || t == widget.existing?.type)
                   DropdownMenuItem(
                     value: t,
                     child: Row(

@@ -15,13 +15,13 @@ class AnalyticsFinancialSummaryCard extends StatelessWidget {
   const AnalyticsFinancialSummaryCard({
     super.key,
     required this.data,
-    this.investedPaise = 0,
+    this.savedPaise = 0,
   });
   final AnalyticsData data;
 
-  /// Moved into investment accounts in the period (SIPs). A transfer, so
-  /// it's shown as a note under the totals, not as spending.
-  final int investedPaise;
+  /// Put aside under the savings category in the period (SIPs, FDs...).
+  /// Saving, so it's shown as a note under the totals, not as spending.
+  final int savedPaise;
 
   @override
   Widget build(BuildContext context) {
@@ -180,11 +180,11 @@ class AnalyticsFinancialSummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          if (investedPaise > 0) ...[
+          if (savedPaise > 0) ...[
             const SizedBox(height: AppSpace.md),
             Text(
-              '${Money.format(investedPaise)} moved into investments, not '
-              'counted as spending',
+              '${Money.format(savedPaise)} saved and invested, not counted '
+              'as spending',
               style: theme.textTheme.labelSmall?.copyWith(color: dim),
             ),
           ],

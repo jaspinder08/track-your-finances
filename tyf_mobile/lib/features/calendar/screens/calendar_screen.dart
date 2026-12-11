@@ -160,8 +160,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     itemBuilder: (context, i) {
                       final day = days[i];
                       final entries = byDay[day] ?? const <Entry>[];
+                      // Money saved shows like a transfer, not as spending.
                       int total(EntryType t) => entries
-                          .where((e) => e.type == t)
+                          .where((e) => e.type == t && !e.isSaving)
                           .fold(0, (s, e) => s + e.amountPaise);
                       final expense = total(EntryType.expense);
                       return _DayCell(
@@ -177,7 +178,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                         heatmapOn: _heatmapOn,
                         filter: _filter,
                         hasTransfer: entries.any(
-                          (e) => e.type == EntryType.transfer,
+                          (e) => e.type == EntryType.transfer || e.isSaving,
                         ),
                         planned: plannedOut[day] ?? 0,
                         onTap: () {

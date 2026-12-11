@@ -674,5 +674,5 @@ class _TxCard extends ConsumerWidget {
 
 /// Total spent on a day (expenses only).
 int _daySpend(List<Entry> entries) => entries
-    .where((e) => e.type == EntryType.expense)
+    .where((e) => e.isSpending)
     .fold(0, (sum, e) => sum + e.amountPaise);

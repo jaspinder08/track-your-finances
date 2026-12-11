@@ -605,7 +605,11 @@ BudgetOverview computeBudgetOverview({
   final limit = overallLimit > 0 ? overallLimit : allocated;
   final unallocated = limit - allocated;
 
-  final totalSpent = spend.values.fold(0, (s, v) => s + v);
+  // Money put aside isn't spending, so it doesn't use up the monthly
+  // budget (a budget on the savings category still tracks it).
+  final totalSpent = spend.entries
+      .where((e) => !isSavingsCategory(e.key))
+      .fold(0, (s, e) => s + e.value);
   final budgetedNames = {for (final c in resolved.categories) c.category};
   final budgetedSpent = spend.entries
       .where((e) => budgetedNames.contains(e.key))
@@ -684,7 +688,9 @@ final unbudgetedSpendProvider = Provider<List<MapEntry<String, int>>>((ref) {
   final progress = ref.watch(budgetProgressProvider);
   final spend = ref.watch(monthSpendProvider);
   final budgeted = {for (final p in progress) p.budget.category};
-  return spend.entries.where((e) => !budgeted.contains(e.key)).toList()
+  return spend.entries
+      .where((e) => !budgeted.contains(e.key) && !isSavingsCategory(e.key))
+      .toList()
     ..sort((a, b) => b.value.compareTo(a.value));
 });
 

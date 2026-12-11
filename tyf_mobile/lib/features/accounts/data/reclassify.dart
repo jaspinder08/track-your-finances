@@ -4,12 +4,8 @@ import 'account.dart';
 
 /// Why an old entry should change under the v8 money model.
 enum ReclassifyReason {
-  /// Spending filed under Investment (a SIP, PPF, FD...): money moved into
-  /// an investment, not spent.
-  investment,
-
-  /// Spending filed under Bills › Credit Card: paying the card bill moves
-  /// money to the card. The purchases were already counted as spending.
+  /// A credit card bill payment filed as spending: paying the bill moves
+  /// money onto the card. The purchases were already counted as spending.
   cardBill,
 }
 
@@ -28,65 +24,46 @@ class Reclassification {
   final EntryDraft draft;
 }
 
-/// Name of the investment account created when there isn't one yet.
-const defaultInvestmentAccount = 'Investments';
-
 /// Category and subcategory that old builds used for card bill payments.
 const _billsCategory = 'Bills';
 const _cardBillSubcategory = 'Credit Card';
-const _investmentCategory = 'Investment';
+final _cardBillWords = RegExp(r'credit\s*card\s*(bill|payment)', caseSensitive: false);
 
-bool isOldInvestment(EntryDraft d) =>
-    d.type == EntryType.expense && d.category == _investmentCategory;
-
+/// A card bill paid as an expense: under Bills › Credit Card, or any Bills
+/// entry named like one (e.g. Bills › EMI "Credit card bill").
 bool isOldCardBill(EntryDraft d) =>
     d.type == EntryType.expense &&
     d.category == _billsCategory &&
-    d.subcategory == _cardBillSubcategory;
+    (d.subcategory == _cardBillSubcategory ||
+        [d.name, d.description].any(
+          (t) => t != null && _cardBillWords.hasMatch(t),
+        ));
 
-/// Suggested changes for [entries], given the household's [accounts].
-/// Investment spending goes to the first investment account (or
-/// [defaultInvestmentAccount], which the review creates on accept); card
-/// bills go to the first credit card account. A card bill is skipped when
-/// there's no card account, or when it was paid from the card itself.
+/// Suggested changes for [entries], given the household's [accounts]:
+/// card bills paid as spending become transfers onto the first credit card
+/// account. Skipped when there's no card account, or when the bill was paid
+/// from the card itself.
 List<Reclassification> findReclassifications(
   List<Entry> entries,
   List<Account> accounts,
 ) {
-  final investment =
-      accounts
-          .where((a) => a.type == AccountType.investment)
-          .firstOrNull
-          ?.name ??
-      defaultInvestmentAccount;
   final card = accounts
       .where((a) => a.type == AccountType.creditCard)
       .firstOrNull
       ?.name;
-
+  if (card == null) return const [];
   final out = <Reclassification>[];
   for (final e in entries) {
     if (e.isDeleted) continue;
-    final d = e.data;
     final from = e.accountName;
-    if (from == null) continue;
-    if (isOldInvestment(d)) {
-      out.add(
-        Reclassification(
-          entry: e,
-          reason: ReclassifyReason.investment,
-          draft: _asTransfer(d, from: from, to: investment),
-        ),
-      );
-    } else if (isOldCardBill(d) && card != null && from != card) {
-      out.add(
-        Reclassification(
-          entry: e,
-          reason: ReclassifyReason.cardBill,
-          draft: _asTransfer(d, from: from, to: card),
-        ),
-      );
-    }
+    if (from == null || from == card || !isOldCardBill(e.data)) continue;
+    out.add(
+      Reclassification(
+        entry: e,
+        reason: ReclassifyReason.cardBill,
+        draft: _asTransfer(e.data, from: from, to: card),
+      ),
+    );
   }
   out.sort((a, b) => b.entry.date.compareTo(a.entry.date));
   return out;

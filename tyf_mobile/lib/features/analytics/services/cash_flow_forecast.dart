@@ -53,7 +53,8 @@ class ForecastMonth {
   /// Day-to-day spending, from the recent average.
   final int everyday;
 
-  /// Repeating transfers into investment accounts (SIPs).
+  /// Repeating money put aside: SIPs and the like (savings category, or a
+  /// transfer into an investment account).
   final int invested;
 
   /// Put aside for goals this month.
@@ -204,7 +205,7 @@ class CashFlowForecast {
     int spentIn(DateTime m, {DateTime? upTo}) => live
         .where(
           (e) =>
-              e.type == EntryType.expense &&
+              e.isSpending &&
               oneOff(e) &&
               e.date.year == m.year &&
               e.date.month == m.month &&
@@ -361,7 +362,12 @@ class CashFlowForecast {
         if (!date.isAfter(after)) continue;
         final (paise, kind) = switch (root.type) {
           EntryType.income => (d.amountPaise, PlannedKind.income),
-          EntryType.expense => (-d.amountPaise, PlannedKind.bill),
+          EntryType.expense => (
+            -d.amountPaise,
+            isSavingsCategory(d.category)
+                ? PlannedKind.investment
+                : PlannedKind.bill,
+          ),
           EntryType.transfer => _transfer(d, liquid, typeOf),
           EntryType.goal => (0, PlannedKind.other),
         };

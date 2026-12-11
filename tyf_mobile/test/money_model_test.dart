@@ -202,7 +202,22 @@ void main() {
 
   group('review of old entries', () {
     final d = DateTime(2025, 6, 1);
+    EntryDraft bill(String? sub, {String? name, String method = 'Net banking'}) =>
+        EntryDraft(
+          type: EntryType.expense,
+          amountPaise: r(9000),
+          date: d,
+          category: 'Bills',
+          subcategory: sub,
+          name: name,
+          paymentMethod: method,
+        );
     final entries = [
+      _e('bill', bill('Credit Card')),
+      // Filed under Bills › EMI but named as a card bill (as in the sheet).
+      _e('named', bill('EMI', name: 'Credit card bill')),
+      _e('emi', bill('EMI', name: 'Car EMI')),
+      _e('fromCard', bill('Credit Card', method: 'Credit card')),
       _e(
         'sip',
         EntryDraft(
@@ -212,57 +227,45 @@ void main() {
           category: 'Investment',
           subcategory: 'SIP',
           paymentMethod: 'UPI',
-          repeat: const Repeat(every: 1, unit: RepeatUnit.month),
-        ),
-      ),
-      _e(
-        'bill',
-        EntryDraft(
-          type: EntryType.expense,
-          amountPaise: r(9000),
-          date: d,
-          category: 'Bills',
-          subcategory: 'Credit Card',
-          paymentMethod: 'Net banking',
-        ),
-      ),
-      _e(
-        'food',
-        EntryDraft(
-          type: EntryType.expense,
-          amountPaise: r(300),
-          date: d,
-          category: 'Food',
-          paymentMethod: 'UPI',
         ),
       ),
     ];
 
-    test('suggests SIPs and card bills as transfers, nothing else', () {
+    test('suggests card bills as transfers onto the card, nothing else', () {
       final found = findReclassifications(entries, Account.defaults);
-      expect(found, hasLength(2));
-      final sip = found.firstWhere((r) => r.entry.id == 'sip');
-      expect(sip.reason, ReclassifyReason.investment);
-      expect(sip.draft.type, EntryType.transfer);
-      expect(sip.draft.fromAccount, 'Bank account');
-      expect(sip.draft.toAccount, defaultInvestmentAccount);
-      expect(sip.draft.name, 'SIP');
-      expect(sip.draft.repeat?.every, 1);
-      final bill = found.firstWhere((r) => r.entry.id == 'bill');
-      expect(bill.draft.toAccount, 'Credit card');
-      expect(bill.draft.amountPaise, r(9000));
+      expect(found.map((r) => r.entry.id), unorderedEquals(['bill', 'named']));
+      final b = found.firstWhere((r) => r.entry.id == 'bill');
+      expect(b.reason, ReclassifyReason.cardBill);
+      expect(b.draft.type, EntryType.transfer);
+      expect(b.draft.fromAccount, 'Bank account');
+      expect(b.draft.toAccount, 'Credit card');
+      expect(b.draft.amountPaise, r(9000));
     });
 
-    test('uses an existing investment account', () {
-      final found = findReclassifications(entries, [
-        ...Account.defaults,
-        const Account(id: 'z', name: 'Zerodha', type: AccountType.investment),
-      ]);
-      expect(
-        found.firstWhere((r) => r.entry.id == 'sip').draft.toAccount,
-        'Zerodha',
-      );
+    test('no card account, nothing to suggest', () {
+      final noCard = [
+        for (final a in Account.defaults)
+          if (a.type != AccountType.creditCard) a,
+      ];
+      expect(findReclassifications(entries, noCard), isEmpty);
     });
+  });
+
+  test('savings category is saving, not spending', () {
+    Entry saved(String cat) => _e(
+      cat,
+      EntryDraft(
+        type: EntryType.expense,
+        amountPaise: 100,
+        date: DateTime(2026),
+        category: cat,
+      ),
+    );
+    expect(saved(savingsCategory).isSaving, isTrue);
+    expect(saved('Investment').isSaving, isTrue); // older installs' name
+    expect(saved('Food').isSaving, isFalse);
+    expect(saved('Food').isSpending, isTrue);
+    expect(saved(savingsCategory).isSpending, isFalse);
   });
 
   test('balances from a start date skip older entries', () {

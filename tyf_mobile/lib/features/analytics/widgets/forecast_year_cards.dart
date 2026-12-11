@@ -205,7 +205,7 @@ class TypicalMonthCard extends StatelessWidget {
             'Everyday spending (recent average)',
             -t.everyday,
           ),
-          if (t.invested > 0) row('Into investments', -t.invested),
+          if (t.invested > 0) row('Saved and invested', -t.invested),
           if (t.goals > 0) row('Put aside for goals', -t.goals),
           const Divider(),
           row('Left each month', t.net, bold: true),

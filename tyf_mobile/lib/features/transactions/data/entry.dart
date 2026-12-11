@@ -145,6 +145,14 @@ class Entry {
     EntryType.transfer || EntryType.goal => 0,
   };
 
+  /// Money put aside under [savingsCategory]: out of an account, but saved
+  /// rather than spent.
+  bool get isSaving =>
+      type == EntryType.expense && isSavingsCategory(data.category);
+
+  /// An expense that's real spending (not saving).
+  bool get isSpending => type == EntryType.expense && !isSaving;
+
   /// Income or expense: the account the money moved in or out of. Entries
   /// from before v8 fall back to their payment method's default account.
   String? get accountName => switch (type) {

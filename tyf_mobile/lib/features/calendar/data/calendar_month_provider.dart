@@ -149,7 +149,7 @@ final calendarMonthSummaryProvider = Provider<CalendarMonthSummary>((ref) {
     var dayExpense = 0;
     for (final x in e.value) {
       if (x.type == EntryType.income) monthIncome += x.amountPaise;
-      if (x.type == EntryType.expense) {
+      if (x.isSpending) {
         dayExpense += x.amountPaise;
         final cat = x.data.category ?? 'Other';
         categorySpend[cat] = (categorySpend[cat] ?? 0) + x.amountPaise;
@@ -201,7 +201,7 @@ final daySummaryProvider = Provider.family<DaySummary, DateTime>((ref, day) {
       )[day] ??
       const <Entry>[];
   final spent = entries
-      .where((e) => e.type == EntryType.expense)
+      .where((e) => e.isSpending)
       .fold(0, (s, e) => s + e.amountPaise);
   final income = entries
       .where((e) => e.type == EntryType.income)

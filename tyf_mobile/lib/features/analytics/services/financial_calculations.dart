@@ -17,6 +17,8 @@ class FinancialCalculations {
   static bool isActualCashflow(Entry e, {DateTime? now}) {
     if (e.isDeleted) return false;
     if (e.type != EntryType.income && e.type != EntryType.expense) return false;
+    // Saving isn't spending: like a transfer, it's left out of cash flow.
+    if (e.isSaving) return false;
     final cutoff = endOfDay(now ?? DateTime.now());
     return !e.date.isAfter(cutoff);
   }
