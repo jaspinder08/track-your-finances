@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/theme_controller.dart';
 import '../../account/data/google_account_service.dart';
+import '../../accounts/data/account.dart';
 import '../../accounts/data/account_balances.dart';
 import '../../accounts/data/account_repository.dart';
 import '../../transactions/data/entry_repository.dart';
@@ -109,10 +110,41 @@ class CoupleController extends Notifier<CoupleState> {
         if (ws == null) {
           ws = await _remote.create(uid: uid, name: name);
           if (!shareHistory) await _startBalancesToday();
+          await _claimAccounts(uid);
           await _save(ws.id, uid);
         }
         return _remote.createInvite(workspace: ws, uid: uid);
       });
+
+  /// After joining with "start fresh": the joiner's own Bank account and
+  /// Cash (named with [suffix]), so their spending isn't recorded in their
+  /// partner's accounts. Skipped for a kind they already own.
+  Future<void> addOwnAccounts(String suffix) async {
+    final uid = state.uid;
+    if (uid == null) return;
+    final notifier = ref.read(accountsNotifierProvider.notifier);
+    final mine = await ref.read(accountsNotifierProvider.future);
+    for (final (name, type) in [
+      ('Bank account', AccountType.bank),
+      ('Cash', AccountType.cash),
+    ]) {
+      if (mine.any((a) => a.owner == uid && a.type == type)) continue;
+      var label = '$name ($suffix)';
+      for (var n = 2; notifier.nameTaken(label); n++) {
+        label = '$name ($suffix $n)';
+      }
+      await notifier.add(name: label, type: type, owner: uid);
+    }
+  }
+
+  /// Before sharing starts, every account belongs to whoever set it up;
+  /// only accounts marked Joint later are shared money.
+  Future<void> _claimAccounts(String uid) async {
+    final notifier = ref.read(accountsNotifierProvider.notifier);
+    for (final a in await ref.read(accountsNotifierProvider.future)) {
+      if (a.owner == null) await notifier.save(a.copyWith(owner: uid));
+    }
+  }
 
   /// Opening balance of every account := its balance at the end of
   /// yesterday; from then on only entries from today count.

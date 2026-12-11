@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../database/database_helper.dart';
 import '../../../database/tables/account_table.dart';
 import '../../../database/tables/category_budget_table.dart';
 import '../../../database/tables/entry_table.dart';
 import '../../../database/tables/user_category_table.dart';
+import '../../transactions/data/entry_repository.dart';
 
 /// One row of a shared table as stored in the cloud.
 @immutable
@@ -84,6 +86,7 @@ class SyncEngine {
   ];
 
   static const _status = 'sync_status';
+  static const _uuid = Uuid();
 
   var _reupload = 0;
 
@@ -231,10 +234,15 @@ class SyncEngine {
   }
 
   /// Joining and choosing "merge": all your entries are added to the
-  /// workspace. Accounts, budgets and categories that the workspace
-  /// already has under the same name are taken from the workspace, so
-  /// nothing is doubled; entries point at those names, so they still match.
-  Future<SyncReport> merge() async {
+  /// workspace.
+  /// - Your accounts stay yours (owner = you). One with the same name as an
+  ///   account already in the workspace (every phone starts with "Bank
+  ///   account", "Cash"...) is renamed, e.g. "Bank account ([suffix])", and
+  ///   its entries follow, so two people's money is never combined.
+  /// - Budgets and categories the workspace already has under the same name
+  ///   are taken from the workspace, so nothing is doubled.
+  Future<SyncReport> merge({required String suffix}) async {
+    await _keepAccountsApart(suffix);
     final pulledFirst = await _dropCollisions();
     final pushed = await push(all: true);
     final pulled = await pull(fromStart: true);
@@ -253,7 +261,8 @@ class SyncEngine {
     var dropped = 0;
     await db.transaction((txn) async {
       for (final t in tables) {
-        if (t == EntryTable.tableName) continue;
+        // Accounts are kept apart (above), never merged by name.
+        if (t == EntryTable.tableName || t == AccountTable.tableName) continue;
         for (final row in await txn.query(t)) {
           final key = _naturalKey(t, row);
           if (key == null || remoteIds.contains('$t|${row['id']}')) continue;
@@ -265,6 +274,70 @@ class SyncEngine {
       }
     });
     return dropped;
+  }
+
+  Future<void> _keepAccountsApart(String suffix) async {
+    final (records, _) = await store.changesSince(null);
+    final remote = [
+      for (final r in records)
+        if (r.table == AccountTable.tableName && !r.deleted) r,
+    ];
+    final remoteIds = {for (final r in remote) r.id};
+    final taken = {
+      for (final r in remote)
+        (r.row[AccountTable.colName] as String).trim().toLowerCase(),
+    };
+    final db = await helper.database;
+    final now = DateTime.now().toUtc().toIso8601String();
+    final entries = SqliteEntryRepository(helper);
+    for (final row in await db.query(
+      AccountTable.tableName,
+      where: '${AccountTable.colIsDeleted} = 0',
+    )) {
+      final id = row[AccountTable.colId] as String;
+      final name = row[AccountTable.colName] as String;
+      final clash =
+          remoteIds.contains(id) || taken.contains(name.trim().toLowerCase());
+      if (!clash) {
+        // Not in the workspace yet: it's simply yours.
+        if (row[AccountTable.colOwner] == null) {
+          await db.update(
+            AccountTable.tableName,
+            {
+              AccountTable.colOwner: uid,
+              AccountTable.colUpdatedAt: now,
+              _status: 'pending_update',
+            },
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+        continue;
+      }
+      final base = name.trim();
+      var next = '$base ($suffix)';
+      for (var n = 2; taken.contains(next.toLowerCase()); n++) {
+        next = '$base ($suffix $n)';
+      }
+      taken.add(next.toLowerCase());
+      await entries.renameAccount(name, next);
+      await db.transaction((txn) async {
+        await txn.delete(
+          AccountTable.tableName,
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        await txn.insert(AccountTable.tableName, {
+          ...row,
+          AccountTable.colId: _uuid.v4(),
+          AccountTable.colName: next,
+          AccountTable.colOwner: uid,
+          AccountTable.colCreatedAt: now,
+          AccountTable.colUpdatedAt: now,
+          _status: 'pending_create',
+        });
+      });
+    }
   }
 
   /// What makes two rows "the same thing" in settings tables.

@@ -119,28 +119,33 @@ void main() {
     expect((await b.live()).containsKey(e.id), isTrue);
   });
 
-  test('merge keeps both phones\' entries without doubling accounts', () async {
+  test('merge keeps both phones\' entries and both people\'s accounts apart', () async {
     final mine = await a.spend(100, name: 'Mine');
     await a.accounts.add(
       const Account(id: 'a-hdfc', name: 'HDFC', type: AccountType.bank),
     );
     await a.engine.push(all: true);
 
+    // B paid by UPI: an old entry that only knew the default "Bank account".
     final theirs = await b.spend(200, name: 'Theirs');
     await b.accounts.add(
       const Account(id: 'b-hdfc', name: 'hdfc ', type: AccountType.bank),
     );
-    await b.engine.merge();
+    await b.engine.merge(suffix: 'Bani');
     await a.engine.sync();
 
     for (final phone in [a, b]) {
       final live = await phone.live();
       expect(live.keys, containsAll([mine.id, theirs.id]));
-      final names = [
-        for (final acc in await phone.accounts.load()) acc.name.toLowerCase(),
-      ];
-      expect(names.where((n) => n.trim() == 'hdfc'), hasLength(1));
-      expect(names.where((n) => n == 'cash'), hasLength(1));
+      // B's entry now points at B's own, renamed bank account.
+      expect(live[theirs.id]!.accountName, 'Bank account (Bani)');
+      expect(live[mine.id]!.accountName, 'Bank account');
+      final accounts = await phone.accounts.load();
+      final names = [for (final acc in accounts) acc.name];
+      expect(names, containsAll(['HDFC', 'hdfc (Bani)', 'Bank account (Bani)']));
+      expect(names.where((n) => n == 'Bank account'), hasLength(1));
+      final bani = accounts.firstWhere((x) => x.name == 'Bank account (Bani)');
+      expect(bani.owner, 'b');
     }
   });
 

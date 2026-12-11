@@ -5,6 +5,10 @@ import 'package:flutter_sms_inbox/flutter_sms_inbox.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../accounts/data/account.dart';
+import '../accounts/data/account_repository.dart';
+import '../couple/data/members.dart';
+
 import '../../app/theme/app_theme.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
@@ -121,6 +125,12 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
           name: t.party,
           category: t.type == EntryType.income ? 'Other' : null,
           paymentMethod: t.paymentMethod,
+          // Couple Mode: into this person's own account for that method.
+          account: accountForMethod(
+            t.paymentMethod,
+            ref.read(accountsProvider),
+            ref.read(membersProvider).me,
+          ),
           description: 'From SMS',
         ),
       );

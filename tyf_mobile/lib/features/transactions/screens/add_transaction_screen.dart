@@ -11,6 +11,7 @@ import '../../../core/utils/money.dart';
 import '../../../core/widgets/date_sheet.dart';
 import '../../accounts/data/account.dart';
 import '../../accounts/data/account_repository.dart';
+import '../../couple/data/members.dart';
 import '../../categories/data/category_repository.dart';
 import '../data/entry.dart';
 import '../data/entry_repository.dart';
@@ -232,7 +233,23 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     repeatUnit: _repeatUnit,
     repeatTimes: _repeatTimes,
     goalAccount: _isGoal ? (_goalAccount ?? _defaultGoalAccount) : null,
+    account: _moneyAccount,
   );
+
+  /// Income/expense: an edited entry keeps its account while the payment
+  /// method is unchanged; otherwise (Couple Mode) the entry goes into my
+  /// own account for that method.
+  String? get _moneyAccount {
+    final old = widget.editing?.data;
+    if (old?.account != null && old!.paymentMethod == _paymentMethod) {
+      return old.account;
+    }
+    return accountForMethod(
+      _paymentMethod,
+      ref.read(accountsProvider),
+      ref.read(membersProvider).me,
+    );
+  }
 
   /// Validates and saves. With [another], clears the form and stays open.
   bool _done = false;
@@ -322,7 +339,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    final accountList = ref.watch(accountsProvider);
+    final accountList = mineFirst(
+      ref.watch(accountsProvider),
+      ref.watch(membersProvider).me,
+    );
 
     return Scaffold(
       // The page doesn't shrink for the keyboard: the Save buttons stay at
@@ -1018,7 +1038,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   List<Widget> _goalCards(ThemeData theme) {
     final spendable = [
-      for (final a in ref.watch(accountsProvider))
+      for (final a in mineFirst(
+        ref.watch(accountsProvider),
+        ref.watch(membersProvider).me,
+      ))
         if (a.type.isLiquid) a,
     ];
     final target = parsePaise(_amount.text);

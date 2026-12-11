@@ -152,3 +152,42 @@ class Account {
   int get hashCode =>
       Object.hash(id, name, type, owner, openingBalancePaise, sortOrder);
 }
+
+/// The kind of account a payment method draws from.
+AccountType accountTypeForMethod(String? paymentMethod) =>
+    switch (paymentMethod) {
+      'Cash' => AccountType.cash,
+      'Credit card' => AccountType.creditCard,
+      'Wallet' => AccountType.wallet,
+      _ => AccountType.bank, // UPI, debit card, net banking
+    };
+
+/// Couple Mode: the account [me] pays from with [paymentMethod] — my own
+/// account of that kind, else a joint one. Null in Personal Mode or when
+/// there's none, so the entry falls back to the default account.
+String? accountForMethod(
+  String? paymentMethod,
+  List<Account> accounts,
+  String? me,
+) {
+  if (me == null) return null;
+  final type = accountTypeForMethod(paymentMethod);
+  final ofType = accounts.where((a) => a.type == type);
+  return (ofType.where((a) => a.owner == me).firstOrNull ??
+          ofType.where((a) => a.owner == null).firstOrNull)
+      ?.name;
+}
+
+/// Couple Mode: my accounts first, then joint ones, then my partner's.
+List<Account> mineFirst(List<Account> accounts, String? me) {
+  if (me == null) return accounts;
+  int rank(Account a) => a.owner == me
+      ? 0
+      : a.owner == null
+      ? 1
+      : 2;
+  return [...accounts]..sort((a, b) {
+    final r = rank(a).compareTo(rank(b));
+    return r != 0 ? r : a.sortOrder.compareTo(b.sortOrder);
+  });
+}

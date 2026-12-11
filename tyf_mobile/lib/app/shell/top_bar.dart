@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/utils/money.dart';
 import '../../features/account/data/account.dart';
+import '../../features/couple/data/members.dart';
 import '../../features/sms/data/pending_sms.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_controller.dart';
@@ -144,6 +145,13 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
     final initial = name == null || name.isEmpty
         ? 'Y'
         : name.characters.first.toUpperCase();
+    final members = ref.watch(membersProvider);
+    final partnerName = members.partner == null
+        ? null
+        : members.names[members.partner]?.trim();
+    final partnerInitial = partnerName == null || partnerName.isEmpty
+        ? 'P'
+        : partnerName.characters.first.toUpperCase();
     final hidden = ref.watch(hideBalanceProvider);
     final isCalendar = selectedMonth != null;
     final int balance = balancePaise ?? ref.watch(totalBalanceProvider);
@@ -162,27 +170,64 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
                 child: Semantics(
                   button: true,
                   label: 'Open profile',
-                  child: Material(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.14),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: onProfile,
-                      child: SizedBox.square(
-                        dimension: 42,
-                        child: Center(
-                          child: Text(
-                            initial,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w800,
+                  child: members.shared
+                      ? InkWell(
+                          borderRadius: BorderRadius.circular(21),
+                          onTap: onProfile,
+                          child: SizedBox(
+                            width: 58,
+                            height: 42,
+                            child: Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [
+                                ClipPath(
+                                  clipper: const _CrescentClipper(offsetX: 22),
+                                  child: _AvatarDot(
+                                    initial: initial,
+                                    color: theme.colorScheme.primary,
+                                    bg: theme.colorScheme.primary.withValues(
+                                      alpha: 0.14,
+                                    ),
+                                    theme: theme,
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 22,
+                                  child: _AvatarDot(
+                                    initial: partnerInitial,
+                                    color: theme.colorScheme.secondary,
+                                    bg: theme.colorScheme.secondary
+                                        .withValues(alpha: 0.18),
+                                    theme: theme,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : Material(
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.14,
+                          ),
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: onProfile,
+                            child: SizedBox.square(
+                              dimension: 42,
+                              child: Center(
+                                child: Text(
+                                  initial,
+                                  style: theme.textTheme.titleLarge?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
                 ),
               ),
               const Spacer(),
@@ -313,6 +358,59 @@ class TopBar extends ConsumerWidget implements PreferredSizeWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _CrescentClipper extends CustomClipper<Path> {
+  const _CrescentClipper({required this.offsetX});
+  final double offsetX;
+
+  @override
+  Path getClip(Size size) {
+    final base = Path()..addOval(Offset.zero & size);
+    final gap = 3.0;
+    final cut = Path()
+      ..addOval(
+        Rect.fromCircle(
+          center: Offset(offsetX + size.width / 2, size.height / 2),
+          radius: size.width / 2 + gap,
+        ),
+      );
+    return Path.combine(PathOperation.difference, base, cut);
+  }
+
+  @override
+  bool shouldReclip(_CrescentClipper old) => old.offsetX != offsetX;
+}
+
+class _AvatarDot extends StatelessWidget {
+  const _AvatarDot({
+    required this.initial,
+    required this.color,
+    required this.bg,
+    required this.theme,
+  });
+
+  final String initial;
+  final Color color;
+  final Color bg;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w800,
+        ),
       ),
     );
   }

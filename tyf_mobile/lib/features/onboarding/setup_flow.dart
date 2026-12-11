@@ -287,6 +287,9 @@ class _SetupFlowState extends ConsumerState<SetupFlow> {
       // A new install has nothing to merge: take the partner's data.
       await ref.read(syncEngineProvider)?.startFresh();
       ref.read(syncProvider.notifier).refreshLocal();
+      await ref
+          .read(coupleProvider.notifier)
+          .addOwnAccounts(_name.text.trim());
       if (mounted) await _goTo(_step + 1);
     } catch (e) {
       if (mounted) {

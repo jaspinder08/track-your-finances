@@ -296,4 +296,26 @@ void main() {
       1000,
     );
   });
+
+  test('Couple Mode: a payment method uses my own account of that kind', () {
+    const list = [
+      Account(id: '1', name: 'Bank account', type: AccountType.bank, owner: 'a'),
+      Account(
+        id: '2',
+        name: 'Bank account (Bani)',
+        type: AccountType.bank,
+        owner: 'b',
+      ),
+      Account(id: '3', name: 'Joint cash', type: AccountType.cash),
+    ];
+    expect(accountForMethod('UPI', list, 'b'), 'Bank account (Bani)');
+    expect(accountForMethod('UPI', list, 'a'), 'Bank account');
+    expect(accountForMethod('Cash', list, 'b'), 'Joint cash'); // joint
+    expect(accountForMethod('Wallet', list, 'b'), isNull); // none: default
+    expect(accountForMethod('UPI', list, null), isNull); // Personal Mode
+    expect(
+      mineFirst(list, 'b').map((x) => x.id),
+      ['2', '3', '1'],
+    );
+  });
 }

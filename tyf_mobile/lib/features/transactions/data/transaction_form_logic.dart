@@ -38,6 +38,7 @@ abstract final class TransactionFormLogic {
     required RepeatUnit repeatUnit,
     int? repeatTimes,
     String? goalAccount,
+    String? account,
   }) {
     String? clean(String s) => s.trim().isEmpty ? null : s.trim();
     final isMoneyFlow = type == EntryType.expense || type == EntryType.income;
@@ -64,6 +65,7 @@ abstract final class TransactionFormLogic {
             )
           : null,
       goalAccount: type == EntryType.goal ? goalAccount : null,
+      account: isMoneyFlow ? account : null,
       savedSoFarPaise: type == EntryType.goal
           ? parsePaise(savedSoFarText)
           : null,

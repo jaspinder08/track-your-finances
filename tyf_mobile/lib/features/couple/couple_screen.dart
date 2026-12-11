@@ -8,6 +8,7 @@ import '../../core/design/design.dart';
 import '../../core/utils/errors.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../account/data/account.dart';
+import '../accounts/data/account_repository.dart';
 import '../backup/backup_controller.dart';
 import '../transactions/data/entry_repository.dart';
 import 'data/couple_controller.dart';
@@ -358,8 +359,10 @@ Future<void> _join(BuildContext context, WidgetRef ref) async {
     final engine = ref.read(syncEngineProvider)!;
     if (choice == 'fresh') {
       await engine.startFresh();
+      ref.invalidate(accountsNotifierProvider);
+      await ref.read(coupleProvider.notifier).addOwnAccounts(_myName(ref));
     } else {
-      await engine.merge();
+      await engine.merge(suffix: _myName(ref));
     }
     ref.read(syncProvider.notifier).refreshLocal();
   } catch (e) {
