@@ -13,7 +13,6 @@ import 'data/analytics_data.dart';
 import 'forecast_screen.dart';
 import 'services/historical_comparison_engine.dart';
 import 'widgets/analytics_breakdown_cards.dart';
-import 'widgets/analytics_chart_cards.dart';
 import 'widgets/analytics_history_cards.dart';
 import 'widgets/analytics_money_cards.dart';
 import '../couple/data/members.dart';
@@ -46,9 +45,6 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   late int _selectedYear = DateTime.now().year;
   DateTimeRange? _customRange;
   bool _allCategories = false;
-  bool _showMoreCharts = false;
-  ComparisonBenchmark _benchmark = ComparisonBenchmark.previousMonth;
-  DateTime? _customBenchmarkMonth;
 
   DateTime get _currentMonth {
     final now = DateTime.now();
@@ -155,18 +151,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             _selectedMonth.year == _currentMonth.year &&
             _selectedMonth.month == _currentMonth.month;
 
-        final resolvedBudgets = resolveMonthBudgets(allBudgets, _selectedMonth);
-        final categorySpentMap = {
-          for (final c in data.categories) c.name: c.paise,
-        };
-        final monthBudgetProgress = [
-          for (final b in resolvedBudgets.categories)
-            BudgetProgress(
-              b,
-              categorySpentMap[b.category] ?? 0,
-              cats.expense.where((o) => o.name == b.category).firstOrNull,
-            ),
-        ]..sort((a, b) => b.ratio.compareTo(a.ratio));
+        // Budgets are shown on the Budgets tab via "See budgets".
 
         final history = HistoricalComparisonEngine.buildMonthlyHistory(
           entries,
@@ -215,8 +200,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                     const SizedBox(height: AppSpace.sm),
                   ],
-                  // 3. Financial summary
+                  // 1. Summary: money in, money out, saved & invested, vs last month
                   FadeSlideIn(
+                    index: 0,
                     child: AnalyticsFinancialSummaryCard(
                       data: data,
                       savedPaise: savedBetween(
@@ -227,18 +213,22 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpace.md),
-                  // Balances as of today (household-wide).
-                  const NetWorthPanel(),
-                  if (member == null)
-                    WhoSpentCard(
-                      entries: all,
-                      start: data.rangeStart,
-                      end: data.effectiveEndInclusive,
-                    ),
 
-                  // 4. Interactive historical financial graph
+                  // 2. Spending by category (tap to drill in)
                   FadeSlideIn(
                     index: 1,
+                    child: AnalyticsSpendingByCategory(
+                      data: data,
+                      showAll: _allCategories,
+                      onToggleAll: () =>
+                          setState(() => _allCategories = !_allCategories),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.md),
+
+                  // 3. Monthly history (single trend chart)
+                  FadeSlideIn(
+                    index: 2,
                     child: MonthlyHistoryGraphCard(
                       allHistory: history,
                       selectedMonth: _selectedMonth,
@@ -250,101 +240,26 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   ),
                   const SizedBox(height: AppSpace.md),
 
-                  // 5. Month-to-month comparison
-                  FadeSlideIn(
-                    index: 2,
-                    child: SmartComparisonCard(
-                      entries: entries,
-                      allHistory: history,
-                      selectedMonth: _selectedMonth,
-                      benchmark: _benchmark,
-                      customMonth: _customBenchmarkMonth,
-                      onBenchmarkChanged: (b, custom) => setState(() {
-                        _benchmark = b;
-                        _customBenchmarkMonth = custom;
-                      }),
+                  // 4. Who spent (Couple Mode only)
+                  if (member == null)
+                    WhoSpentCard(
+                      entries: all,
+                      start: data.rangeStart,
+                      end: data.effectiveEndInclusive,
                     ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
 
-                  // 6. Spending by category
-                  FadeSlideIn(
-                    index: 3,
-                    child: AnalyticsSpendingByCategory(
-                      data: data,
-                      showAll: _allCategories,
-                      onToggleAll: () =>
-                          setState(() => _allCategories = !_allCategories),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 7. Budget vs Actual (month-scoped)
-                  if (_period == AnalyticsPeriod.monthly) ...[
-                    FadeSlideIn(
-                      index: 4,
-                      child: AnalyticsBudgetVsActual(
-                        budgets: monthBudgetProgress,
-                        overallLimitPaise: resolvedBudgets.overall?.limitPaise,
-                        actualExpensePaise: data.expense,
-                        onConfigureBudget: widget.onOpenBudgets,
+                  if (widget.onOpenBudgets != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: widget.onOpenBudgets,
+                        icon: const Icon(
+                          AppIcons.pieChartOutlineRounded,
+                          size: 18,
+                        ),
+                        label: const Text('See budgets'),
                       ),
                     ),
-                    const SizedBox(height: AppSpace.md),
-                  ],
-
-                  // 8. Income vs Expenses
-                  FadeSlideIn(
-                    index: 5,
-                    child: AnalyticsIncomeVsExpense(
-                      key: ValueKey(
-                        '$_period$_selectedMonth$_selectedYear$_customRange',
-                      ),
-                      buckets: data.buckets,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 9. Payment methods
-                  FadeSlideIn(
-                    index: 6,
-                    child: AnalyticsPaymentMethods(data: data),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-
-                  // 10. Cumulative spending & expandable trend details
-                  FadeSlideIn(
-                    index: 7,
-                    child: CumulativeSpendCard(
-                      entries: entries,
-                      allHistory: history,
-                      selectedMonth: _selectedMonth,
-                      benchmark: _benchmark,
-                      customMonth: _customBenchmarkMonth,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpace.sm),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () =>
-                          setState(() => _showMoreCharts = !_showMoreCharts),
-                      icon: AnimatedRotation(
-                        turns: _showMoreCharts ? 0.5 : 0,
-                        duration: const Duration(milliseconds: 180),
-                        child: const Icon(AppIcons.expandMoreRounded, size: 18),
-                      ),
-                      label: Text(
-                        _showMoreCharts
-                            ? 'Hide net savings trend'
-                            : 'Show net savings trend',
-                      ),
-                    ),
-                  ),
-                  if (_showMoreCharts) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    AnalyticsTrendCard(buckets: data.buckets),
-                  ],
                 ],
               ),
             ),

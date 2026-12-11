@@ -8,6 +8,7 @@ import '../../app/shell/top_bar.dart' show hideBalanceProvider;
 import '../../core/design/design.dart';
 import '../../core/navigation/page_route.dart';
 import '../../core/utils/money.dart';
+import '../analytics/widgets/analytics_money_cards.dart' show NetWorthPanel;
 import '../history/history_screen.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/screens/add_transaction_screen.dart';
@@ -99,6 +100,7 @@ class AccountsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
+          const NetWorthPanel(),
           if (pending > 0) ...[
             AppCard(
               showShadow: false,
