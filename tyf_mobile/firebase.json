@@ -1,0 +1,36 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "tyf---track-your-finances",
+          "appId": "1:276498180118:android:56c9e34398df1d527dad37",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "emulators": {
+    "firestore": {
+      "port": 8080
+    },
+    "auth": {
+      "port": 9099
+    },
+    "ui": {
+      "enabled": false
+    }
+  },
+  "hosting": {
+    "site": "trackyourfinances",
+    "public": "legal",
+    "cleanUrls": false,
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ]
+  }
+}
