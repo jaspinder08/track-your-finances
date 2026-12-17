@@ -23,9 +23,14 @@ abstract class WorkspaceRemote {
     required String name,
   });
 
-  /// Removes [uid]. The last member to leave deletes the workspace. Each
-  /// phone keeps its own copy of the data either way.
+  /// Removes [uid]. The last member to leave deletes the workspace and its
+  /// shared records. Each phone keeps its own copy of the data either way.
   Future<void> leave({required String workspaceId, required String uid});
+
+  /// For "Delete account": removes every invite [uid] made or used, then
+  /// leaves [workspaceId] (deleting it and its records if [uid] is the
+  /// last member). Records still shared with a partner stay for them.
+  Future<void> deleteMyData({String? workspaceId, required String uid});
 
   /// The workspace as it changes (null once you're no longer in it).
   Stream<Workspace?> watch({required String workspaceId, required String uid});
@@ -137,17 +142,56 @@ class FirestoreWorkspaceRemote implements WorkspaceRemote {
   @override
   Future<void> leave({required String workspaceId, required String uid}) async {
     final ref = _workspaces.doc(workspaceId);
-    final snap = await ref.get();
+    final DocumentSnapshot<Map<String, dynamic>> snap;
+    try {
+      snap = await ref.get();
+    } on FirebaseException catch (e) {
+      // Already out of it (or it's gone): nothing left to remove.
+      if (e.code == 'permission-denied') return;
+      rethrow;
+    }
     final d = snap.data();
     if (d == null) return;
     final members = List<String>.from(d['members'] as List);
+    if (!members.contains(uid)) return;
     if (members.length <= 1) {
+      // Firestore doesn't delete subcollections with their parent, so the
+      // records go first, while the rules still see a member.
+      await _deleteRecords(ref);
       await ref.delete();
     } else {
       await ref.update({
         'members': FieldValue.arrayRemove([uid]),
         'names.$uid': FieldValue.delete(),
       });
+    }
+  }
+
+  Future<void> _deleteRecords(
+    DocumentReference<Map<String, dynamic>> workspace,
+  ) async {
+    final records = workspace.collection('records');
+    while (true) {
+      final page = await records.limit(400).get();
+      if (page.docs.isEmpty) return;
+      final batch = _db.batch();
+      for (final doc in page.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+    }
+  }
+
+  @override
+  Future<void> deleteMyData({String? workspaceId, required String uid}) async {
+    for (final field in ['createdBy', 'usedBy']) {
+      final mine = await _invites.where(field, isEqualTo: uid).get();
+      for (final doc in mine.docs) {
+        await doc.reference.delete();
+      }
+    }
+    if (workspaceId != null) {
+      await leave(workspaceId: workspaceId, uid: uid);
     }
   }
 
@@ -260,6 +304,17 @@ class InMemoryWorkspaceRemote implements WorkspaceRemote {
       );
     }
   }
+
+  @override
+  Future<void> deleteMyData({String? workspaceId, required String uid}) async {
+    _invites.removeWhere((_, i) => i.createdBy == uid || i.usedBy == uid);
+    if (workspaceId != null) {
+      await leave(workspaceId: workspaceId, uid: uid);
+    }
+  }
+
+  /// Invite codes still stored (for tests).
+  Iterable<String> get inviteCodes => _invites.keys;
 
   @override
   Stream<Workspace?> watch({

@@ -5,6 +5,7 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/design/design.dart';
 import '../../notifications/notifications.dart';
+import '../../sms/sms_disclosure.dart';
 import '../../sms/sms_tracking.dart';
 import 'setup_primitives.dart';
 
@@ -36,10 +37,13 @@ class SetupTrackingStep extends ConsumerWidget {
             icon: PhosphorIconsRegular.chatCircleText,
             title: 'Read bank SMS',
             body:
-                'Turns payment messages into entries. Only payment SMS, '
-                'read on your phone, never uploaded.',
+                'Turns payment messages into entries. Messages are read on '
+                'your phone and never uploaded; only entries you add are '
+                'saved (and shared with your partner in Couple Mode).',
             value: sms != SmsAccess.off,
-            onChanged: (v) => v ? smsCtl.enable() : smsCtl.disable(),
+            onChanged: (v) => v
+                ? enableSmsWithDisclosure(context, ref)
+                : smsCtl.disable(),
             footer: switch (sms) {
               SmsAccess.off => null,
               SmsAccess.allowed => Text(
@@ -60,7 +64,7 @@ class SetupTrackingStep extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   TextButton(
-                    onPressed: smsCtl.enable,
+                    onPressed: () => enableSmsWithDisclosure(context, ref),
                     style: TextButton.styleFrom(
                       minimumSize: const Size(48, 48),
                     ),

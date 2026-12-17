@@ -78,6 +78,31 @@ void main() {
       await remote.leave(workspaceId: ws.id, uid: 'a');
       expect(await remote.watch(workspaceId: ws.id, uid: 'a').first, isNull);
     });
+
+    test('a partner who left cannot rejoin with the old code', () async {
+      final ws = await remote.create(uid: 'a', name: 'Aman');
+      final invite = await remote.createInvite(workspace: ws, uid: 'a');
+      await remote.join(code: invite.code, uid: 'b', name: 'Bani');
+      await remote.leave(workspaceId: ws.id, uid: 'b');
+      await expectLater(
+        remote.join(code: invite.code, uid: 'b', name: 'Bani'),
+        throwsA(isA<JoinException>()),
+      );
+    });
+
+    test('deleting your data removes your invites and you', () async {
+      final ws = await remote.create(uid: 'a', name: 'Aman');
+      final invite = await remote.createInvite(workspace: ws, uid: 'a');
+      await remote.join(code: invite.code, uid: 'b', name: 'Bani');
+      await remote.deleteMyData(workspaceId: ws.id, uid: 'b');
+      expect(remote.inviteCodes, isEmpty);
+      expect(
+        (await remote.watch(workspaceId: ws.id, uid: 'a').first)!.members,
+        ['a'],
+      );
+      await remote.deleteMyData(workspaceId: ws.id, uid: 'a');
+      expect(await remote.watch(workspaceId: ws.id, uid: 'a').first, isNull);
+    });
   });
 
   test('Personal Mode by default; invite then join links two phones', () async {
@@ -115,5 +140,30 @@ void main() {
 
     await theirs.read(coupleProvider.notifier).leave();
     expect(theirs.read(coupleProvider).isCouple, isFalse);
+  });
+
+  test('Delete account leaves the workspace and signs out', () async {
+    SharedPreferences.setMockInitialValues({});
+    final remote = InMemoryWorkspaceRemote();
+    final auth = FakeCoupleAuth(nextUid: 'a');
+    final phone = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(
+          await SharedPreferences.getInstance(),
+        ),
+        workspaceRemoteProvider.overrideWithValue(remote),
+        coupleAuthProvider.overrideWithValue(auth),
+      ],
+    );
+    addTearDown(phone.dispose);
+    await phone.read(coupleProvider.notifier).invite(name: 'Aman');
+    final wsId = phone.read(coupleProvider).workspaceId!;
+
+    final done = await phone.read(coupleProvider.notifier).deleteAccount();
+    expect(done, isTrue);
+    expect(phone.read(coupleProvider).isCouple, isFalse);
+    expect(auth.uid, isNull);
+    expect(remote.inviteCodes, isEmpty);
+    expect(await remote.watch(workspaceId: wsId, uid: 'a').first, isNull);
   });
 }

@@ -35,6 +35,7 @@ Future<EntryDraft?> showAddTransactionScreen(
   DateTime? initialDate,
   Entry? editing,
   String? initialCategory,
+  EntryDraft? prefill,
 }) {
   return Navigator.of(context).push<EntryDraft>(
     appPageRoute(
@@ -43,6 +44,7 @@ Future<EntryDraft?> showAddTransactionScreen(
         initialDate: initialDate,
         editing: editing,
         initialCategory: initialCategory,
+        prefill: prefill,
       ),
     ),
   );
@@ -55,9 +57,14 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
     this.initialDate,
     this.editing,
     this.initialCategory,
+    this.prefill,
   });
 
   final EntryType initialType;
+
+  /// A new entry's details filled in from elsewhere (an SMS): amount, name,
+  /// note and payment method. The category is left for the person to pick.
+  final EntryDraft? prefill;
   final DateTime? initialDate;
 
   /// Category to pre-select when adding (ignored if it doesn't exist for
@@ -123,6 +130,16 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         final set = ref.read(categorySetProvider);
         final cats = _type == EntryType.income ? set.income : set.expense;
         _category = cats.where((c) => c.name == pick).firstOrNull;
+      }
+      final p = widget.prefill;
+      if (p != null) {
+        _amount.text = _rupees(p.amountPaise);
+        _name.text = p.name ?? '';
+        _description.text = p.description ?? '';
+        _showMore = _description.text.isNotEmpty;
+        if (paymentMethods.contains(p.paymentMethod)) {
+          _paymentMethod = p.paymentMethod!;
+        }
       }
       return;
     }

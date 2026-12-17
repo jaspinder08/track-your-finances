@@ -33,10 +33,14 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.members == [me()];
 
       // Join: add only yourself, to a workspace of one, in the same write
-      // that marks a valid invite for this workspace as used by you.
+      // that marks a valid invite for this workspace as used by you. The
+      // invite must be unused before this write, so an invite used once
+      // can't be replayed later (for example by a partner who left).
       function isJoin() {
         let after = request.resource.data;
         let invite = getAfter(
+          /databases/$(database)/documents/invites/$(after.joinCode)).data;
+        let inviteBefore = get(
           /databases/$(database)/documents/invites/$(after.joinCode)).data;
         return !(me() in resource.data.members)
           && resource.data.members.size() == 1
@@ -45,6 +49,7 @@ service cloud.firestore {
                .hasOnly(['members', 'names', 'joinCode'])
           && after.names.keys().hasOnly(after.members)
           && invite.workspaceId == wid
+          && inviteBefore.usedBy == null
           && invite.usedBy == me();
       }
 
@@ -75,7 +80,10 @@ service cloud.firestore {
     match /invites/{code} {
       // Knowing the code is what lets you look it up.
       allow get: if signedIn();
-      allow list: if false;
+      // Only your own invites (made or used by you), so "Delete account"
+      // can find and remove them.
+      allow list: if signedIn()
+        && (resource.data.createdBy == me() || resource.data.usedBy == me());
 
       allow create: if signedIn()
         && isMember(request.resource.data.workspaceId)
@@ -98,7 +106,9 @@ service cloud.firestore {
              .hasOnly(['usedBy', 'usedAt'])
         && request.resource.data.usedBy == me();
 
-      allow delete: if isMember(resource.data.workspaceId);
+      allow delete: if isMember(resource.data.workspaceId)
+        || (signedIn()
+            && (resource.data.createdBy == me() || resource.data.usedBy == me()));
     }
   }
 }

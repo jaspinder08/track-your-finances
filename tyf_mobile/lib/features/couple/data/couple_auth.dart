@@ -12,6 +12,14 @@ abstract class CoupleAuth {
   /// Signs in with Google and returns the user id, or null if cancelled.
   Future<String?> signIn();
   Future<void> signOut();
+
+  /// The cloud account left signed in on this phone, if any (starts
+  /// Firebase to find out). Null when there's none.
+  Future<String?> existingUid();
+
+  /// Deletes the signed-in cloud account itself. Google may ask to sign in
+  /// again first; returns false if that was cancelled.
+  Future<bool> deleteAccount();
 }
 
 class FirebaseCoupleAuth implements CoupleAuth {
@@ -61,6 +69,38 @@ class FirebaseCoupleAuth implements CoupleAuth {
     if (Firebase.apps.isEmpty) return;
     await FirebaseAuth.instance.signOut();
   }
+
+  @override
+  Future<String?> existingUid() async {
+    await ensureInitialized();
+    return FirebaseAuth.instance.currentUser?.uid;
+  }
+
+  @override
+  Future<bool> deleteAccount() async {
+    await ensureInitialized();
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return true;
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'requires-recent-login') rethrow;
+      // Deleting needs a fresh sign-in: get a new Google token (quietly if
+      // the account is already on this phone), then retry.
+      final google = _google;
+      final quiet = google is LiveGoogleAuthClient
+          ? await google.signInQuietly()
+          : null;
+      final token = quiet?.idToken ?? (await google.signIn())?.idToken;
+      if (token == null) return false;
+      await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(idToken: token),
+      );
+      await user.delete();
+    }
+    await FirebaseAuth.instance.signOut();
+    return true;
+  }
 }
 
 /// For tests: signs in as [nextUid].
@@ -77,4 +117,17 @@ class FakeCoupleAuth implements CoupleAuth {
 
   @override
   Future<void> signOut() async => _uid = null;
+
+  @override
+  Future<String?> existingUid() async => _uid;
+
+  /// Set false to act as if the re-sign-in was cancelled.
+  bool allowDelete = true;
+
+  @override
+  Future<bool> deleteAccount() async {
+    if (!allowDelete) return false;
+    _uid = null;
+    return true;
+  }
 }

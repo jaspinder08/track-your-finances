@@ -5,10 +5,6 @@ import 'package:flutter_sms_inbox/flutter_sms_inbox.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../accounts/data/account.dart';
-import '../accounts/data/account_repository.dart';
-import '../couple/data/members.dart';
-
 import '../../app/theme/app_theme.dart';
 import '../../core/design/app_icons.dart';
 import '../../core/design/design.dart';
@@ -16,14 +12,16 @@ import '../../core/utils/money.dart';
 import '../transactions/data/entry.dart';
 import '../transactions/data/entry_repository.dart';
 import '../transactions/data/transaction_options.dart';
+import '../transactions/screens/add_transaction_screen.dart';
 import 'sms_parser.dart';
 import 'data/pending_sms.dart';
+import 'sms_disclosure.dart';
 import 'sms_watch.dart';
 import '../../core/widgets/inner_app_bar.dart';
 import '../../core/widgets/round_icon_button.dart';
 
 /// Scans bank and UPI SMS as soon as it opens, then lists what moved.
-/// Transactions not seen before are labelled "New"; add one or all.
+/// Transactions not seen before are labelled "New"; add them one by one.
 /// Messages never leave the phone.
 class SmsScanScreen extends ConsumerStatefulWidget {
   const SmsScanScreen({super.key, this.onboarding = false});
@@ -62,6 +60,13 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
       _stage = _Stage.scanning;
       _read = 0;
     });
+    if (!await Permission.sms.isGranted) {
+      if (!mounted) return;
+      if (!await showSmsDisclosure(context)) {
+        if (mounted) setState(() => _stage = _Stage.denied);
+        return;
+      }
+    }
     final status = await Permission.sms.request();
     if (!mounted) return;
     if (!status.isGranted) {
@@ -112,32 +117,28 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
     }
   }
 
-  Future<void> _add(List<SmsTxn> list) async {
-    if (list.isEmpty) return;
-    HapticFeedback.mediumImpact();
-    final n = ref.read(entriesProvider.notifier);
-    for (final t in list) {
-      await n.add(
-        EntryDraft(
-          type: t.type,
-          amountPaise: t.amountPaise,
-          date: DateUtils.dateOnly(t.date),
-          name: t.party,
-          category: t.type == EntryType.income ? 'Other' : null,
-          paymentMethod: t.paymentMethod,
-          // Couple Mode: into this person's own account for that method.
-          account: accountForMethod(
-            t.paymentMethod,
-            ref.read(accountsProvider),
-            ref.read(membersProvider).me,
-          ),
-          description: 'From SMS',
-        ),
-      );
-    }
-    await markDone(list.map(smsKey));
+  /// Opens the add screen filled in from one message. The person picks the
+  /// category and saves, so nothing is filed under a guessed category.
+  /// Messages are added one at a time on purpose (no "add all").
+  Future<void> _add(SmsTxn t) async {
+    HapticFeedback.selectionClick();
+    final saved = await showAddTransactionScreen(
+      context,
+      initialType: t.type,
+      initialDate: DateUtils.dateOnly(t.date),
+      prefill: EntryDraft(
+        type: t.type,
+        amountPaise: t.amountPaise,
+        date: DateUtils.dateOnly(t.date),
+        name: t.party,
+        paymentMethod: t.paymentMethod,
+        description: 'From SMS',
+      ),
+    );
+    if (saved == null) return; // closed without saving
+    await markDone([smsKey(t)]);
     if (!mounted) return;
-    setState(() => _added.addAll(list.map(smsKey)));
+    setState(() => _added.add(smsKey(t)));
   }
 
   @override
@@ -168,18 +169,8 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: _stage == _Stage.done && toAdd.length > 1
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: AppButton(
-                  label: 'Add all ${toAdd.length}',
-                  icon: AppIcons.addRounded,
-                  onPressed: () => _add(toAdd),
-                ),
-              ),
-            )
-          : widget.onboarding && _stage == _Stage.done && toAdd.isEmpty
+      bottomNavigationBar:
+          widget.onboarding && _stage == _Stage.done && toAdd.isEmpty
           ? SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -238,7 +229,7 @@ class _SmsScanScreenState extends ConsumerState<SmsScanScreen> {
                   t: t,
                   isNew: _newKeys.contains(smsKey(t)),
                   added: _inTyf(t, entries),
-                  onAdd: () => _add([t]),
+                  onAdd: () => _add(t),
                 ),
               ),
           ],

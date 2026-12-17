@@ -9,11 +9,13 @@ import '../../../core/navigation/page_route.dart';
 import '../../../core/widgets/inner_app_bar.dart';
 import '../../../core/widgets/option_row.dart';
 import '../../notifications/notifications.dart';
+import '../../sms/sms_disclosure.dart';
 import '../../sms/sms_scan_screen.dart';
 import '../../sms/sms_tracking.dart';
 import '../../support/support.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
+import 'delete_account.dart';
 
 /// Settings, grouped: appearance (theme, currency), reminders, bank SMS
 /// (Android), privacy and about.
@@ -147,11 +149,13 @@ class SettingsScreen extends ConsumerWidget {
                       },
                       trailing: Switch(
                         value: sms != SmsAccess.off,
-                        onChanged: (v) => v ? ctl.enable() : ctl.disable(),
+                        onChanged: (v) => v
+                            ? enableSmsWithDisclosure(context, ref)
+                            : ctl.disable(),
                       ),
                       onTap: () => sms == SmsAccess.allowed
                           ? ctl.disable()
-                          : ctl.enable(),
+                          : enableSmsWithDisclosure(context, ref),
                     );
                   },
                 ),
@@ -180,6 +184,22 @@ class SettingsScreen extends ConsumerWidget {
                       ref.read(hideBalanceProvider.notifier).toggle(),
                 ),
                 onTap: () => ref.read(hideBalanceProvider.notifier).toggle(),
+              ),
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.verifiedUserOutlined,
+                color: scheme.primary,
+                title: 'Privacy policy',
+                subtitle: 'What TYF stores, where, and why',
+                onTap: openPrivacyPolicy,
+              ),
+              OptionRow(
+                grouped: true,
+                icon: AppIcons.deleteOutlineRounded,
+                color: scheme.error,
+                title: 'Delete account & cloud data',
+                subtitle: 'Removes your Couple Mode account from the cloud',
+                onTap: () => confirmDeleteAccount(context, ref),
               ),
             ],
           ),

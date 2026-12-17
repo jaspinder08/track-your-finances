@@ -37,7 +37,10 @@ android {
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 24
-        targetSdk = flutter.targetSdkVersion
+        // Google Play requires API 36 (Android 16) for new apps and updates
+        // since 31 Aug 2026. Set explicitly so an older Flutter default
+        // can't pull it back down.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

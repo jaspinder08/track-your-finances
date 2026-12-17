@@ -12,6 +12,18 @@ import 'package:url_launcher/url_launcher.dart';
 /// enabling Feedback / Report a Bug UI actions.
 const supportEmail = 'support@example.com';
 
+/// Public pages Google Play requires, served by Firebase Hosting from
+/// `tyf_mobile/legal/` (`firebase deploy --only hosting`). The same links
+/// go in Play Console: Store presence › Privacy policy, and Data safety ›
+/// account deletion URL.
+const legalSiteUrl = 'https://tyf---track-your-finances.web.app';
+const privacyPolicyUrl = '$legalSiteUrl/privacy.html';
+const accountDeletionUrl = '$legalSiteUrl/delete-account.html';
+
+/// Opens the privacy policy in the browser.
+Future<bool> openPrivacyPolicy() =>
+    launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication);
+
 /// True only when [supportEmail] is a non-placeholder address.
 bool get supportEmailConfigured =>
     supportEmail.trim().isNotEmpty && !supportEmail.endsWith('@example.com');

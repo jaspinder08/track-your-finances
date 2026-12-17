@@ -11,8 +11,13 @@ import {
   Timestamp,
   arrayUnion,
   doc,
+  collection,
+  deleteDoc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
+  where,
   setDoc,
   updateDoc,
   writeBatch,
@@ -165,4 +170,38 @@ test('you can leave, but cannot remove your partner', async () => {
     updateDoc(doc(as('b'), 'workspaces', WS), { members: ['a'], names: { a: 'Aman' } }),
   );
   await assertFails(getDoc(doc(as('b'), 'workspaces', WS, 'records', 'r1')));
+});
+
+test('a partner who left cannot rejoin with their old invite', async () => {
+  await assertSucceeds(joinBatch(as('b'), 'b').commit());
+  await assertSucceeds(
+    updateDoc(doc(as('b'), 'workspaces', WS), { members: ['a'], names: { a: 'Aman' } }),
+  );
+  // Replaying the join alone: the invite already says usedBy b.
+  await assertFails(
+    updateDoc(doc(as('b'), 'workspaces', WS), {
+      members: arrayUnion('b'),
+      'names.b': 'B',
+      joinCode: 'ABCD2345',
+    }),
+  );
+  // Replaying the whole batch: the invite is no longer unused.
+  await assertFails(joinBatch(as('b'), 'b').commit());
+});
+
+test('you can list and delete only your own invites', async () => {
+  await assertSucceeds(
+    getDocs(query(collection(as('a'), 'invites'), where('createdBy', '==', 'a'))),
+  );
+  await assertFails(getDocs(collection(as('z'), 'invites')));
+  await assertFails(
+    getDocs(query(collection(as('z'), 'invites'), where('createdBy', '==', 'a'))),
+  );
+  await assertFails(deleteDoc(doc(as('z'), 'invites', 'ABCD2345')));
+  await assertSucceeds(deleteDoc(doc(as('a'), 'invites', 'ABCD2345')));
+});
+
+test('the last member can delete the records and then the workspace', async () => {
+  await assertSucceeds(deleteDoc(doc(as('a'), 'workspaces', WS, 'records', 'r1')));
+  await assertSucceeds(deleteDoc(doc(as('a'), 'workspaces', WS)));
 });

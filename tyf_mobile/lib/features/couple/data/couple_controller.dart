@@ -197,4 +197,19 @@ class CoupleController extends Notifier<CoupleState> {
     await _remote.leave(workspaceId: s.workspaceId!, uid: s.uid!);
     await _save(null, null);
   });
+
+  /// "Delete account & cloud data": removes your invites, leaves the shared
+  /// workspace (deleting it and its records if you're the last one in it),
+  /// then deletes your cloud account. Everything on this phone stays as
+  /// Personal data. Returns false if Google's re-sign-in was cancelled; the
+  /// cloud data is gone by then, only the empty account is left.
+  Future<bool> deleteAccount() => _busy(() async {
+    final auth = ref.read(coupleAuthProvider);
+    final uid = state.uid ?? await auth.existingUid();
+    if (uid != null) {
+      await _remote.deleteMyData(workspaceId: state.workspaceId, uid: uid);
+    }
+    await _save(null, null);
+    return auth.deleteAccount();
+  });
 }
