@@ -16,7 +16,7 @@ const supportEmail = 'support@example.com';
 /// `tyf_mobile/legal/` (`firebase deploy --only hosting`). The same links
 /// go in Play Console: Store presence › Privacy policy, and Data safety ›
 /// account deletion URL.
-const legalSiteUrl = 'https://tyf---track-your-finances.web.app';
+const legalSiteUrl = 'https://trackyourfinances.web.app';
 const privacyPolicyUrl = '$legalSiteUrl/privacy.html';
 const accountDeletionUrl = '$legalSiteUrl/delete-account.html';
 

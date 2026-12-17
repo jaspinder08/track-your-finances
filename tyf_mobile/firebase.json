@@ -25,6 +25,7 @@
     }
   },
   "hosting": {
+    "site": "trackyourfinances",
     "public": "legal",
     "cleanUrls": false,
     "ignore": [
