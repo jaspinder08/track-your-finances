@@ -340,8 +340,18 @@ void main() {
         expect(find.text('Analytics'), findsOneWidget);
         expect(find.text('Forecast'), findsOneWidget);
         expect(find.text('Net Savings'), findsOneWidget);
+        await tester.scrollUntilVisible(
+          find.text('Monthly History'),
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('Monthly History'), findsOneWidget);
 
+        await tester.scrollUntilVisible(
+          find.text('Forecast'),
+          -300,
+          scrollable: find.byType(Scrollable).first,
+        );
         await tester.tap(find.text('Forecast'));
         await tester.pumpAndSettle();
 

@@ -30,6 +30,7 @@ class DatabaseHelper {
   ''';
 
   Database? _database;
+  Future<Database>? _initFuture;
   final String databaseName;
 
   /// Private constructor for singleton instance.
@@ -48,7 +49,8 @@ class DatabaseHelper {
     if (_database != null && _database!.isOpen) {
       return _database!;
     }
-    _database = await _initDatabase();
+    _initFuture ??= _initDatabase().whenComplete(() => _initFuture = null);
+    _database = await _initFuture;
     return _database!;
   }
 
@@ -79,7 +81,11 @@ class DatabaseHelper {
     if (databaseName == inMemoryDatabasePath) return;
     if (!await File(fullPath).exists()) return;
     final int oldVersion;
-    final probe = await openReadOnlyDatabase(fullPath);
+    final probe = await openDatabase(
+      fullPath,
+      readOnly: true,
+      singleInstance: false,
+    );
     try {
       oldVersion = await probe.getVersion();
     } finally {

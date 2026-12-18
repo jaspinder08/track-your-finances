@@ -179,33 +179,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ?.name;
   }
 
-  bool _focusScheduled = false;
-
-  /// Opens the keyboard only once the page has finished sliding in, so the
-  /// slide and the keyboard never animate at the same time.
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_focusScheduled || _isEditing) return;
-    _focusScheduled = true;
-    final animation = ModalRoute.of(context)?.animation;
-    void focus() {
-      if (mounted) _amountFocus.requestFocus();
-    }
-
-    if (animation == null || animation.isCompleted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => focus());
-    } else {
-      void listener(AnimationStatus s) {
-        if (s == AnimationStatus.completed) {
-          animation.removeStatusListener(listener);
-          focus();
-        }
-      }
-
-      animation.addStatusListener(listener);
-    }
-  }
 
   /// 25050 paise -> "250.50"; 25000 -> "250".
   static String _rupees(int paise) => paise % 100 == 0

@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tyf_mobile/app/theme/theme_controller.dart';
+import 'package:tyf_mobile/features/accounts/data/account_repository.dart';
 import 'package:tyf_mobile/features/couple/data/couple_auth.dart';
 import 'package:tyf_mobile/features/couple/data/couple_controller.dart';
 import 'package:tyf_mobile/features/couple/data/workspace.dart';
 import 'package:tyf_mobile/features/couple/data/workspace_remote.dart';
+import 'package:tyf_mobile/features/transactions/data/entry_repository.dart';
 
 void main() {
   group('invite codes', () {
@@ -116,6 +118,10 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           workspaceRemoteProvider.overrideWithValue(remote),
           coupleAuthProvider.overrideWithValue(FakeCoupleAuth(nextUid: uid)),
+          accountRepositoryProvider.overrideWithValue(
+            InMemoryAccountRepository(),
+          ),
+          entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
         ],
       );
     }
@@ -153,6 +159,10 @@ void main() {
         ),
         workspaceRemoteProvider.overrideWithValue(remote),
         coupleAuthProvider.overrideWithValue(auth),
+        accountRepositoryProvider.overrideWithValue(
+          InMemoryAccountRepository(),
+        ),
+        entryRepositoryProvider.overrideWithValue(InMemoryEntryRepository()),
       ],
     );
     addTearDown(phone.dispose);
